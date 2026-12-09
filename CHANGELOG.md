@@ -4,6 +4,10 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ## [Unreleased]
 
+### Added
+
+- E-mails can have the shop's own look: a raster logo in the header (`Config\Mail::$emailLogo`, `$emailLogoWidth`) and the colours and fonts of the frame (`$emailBackgroundColor`, `$emailCardColor`, `$emailBorderColor`, `$emailTextColor`, `$emailMutedColor`, `$emailBarColor`, `$emailButtonTextColor`, `$emailFont`, `$emailHeadingFont`), set in `.env` or a Registrar. With no settings the e-mails render as before ([#19](https://github.com/ignitershop/ignitershop/issues/19), points 1 and 2).
+
 ### Changed
 
 - The home page's main button leads to all products by default, not to whichever category happens to be first, and its URL from Settings › Home page is used without a label too ([#15](https://github.com/ignitershop/ignitershop/issues/15)).
