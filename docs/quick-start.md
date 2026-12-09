@@ -46,6 +46,9 @@ It prints a one-time password; the first login asks for a new one. Staff confirm
 | Country specifics | a country pack, e.g. `composer require ignitershop/country-sk` ([Country packs](country-packs.md)) |
 | Payment gateway, carrier, search engine | an add-on, e.g. `ignitershop/comgate`, `ignitershop/packeta`, `ignitershop/meilisearch` ([Add-ons](add-ons.md)) |
 
+!!! note
+    The Slovak country pack and the add-ons are not published yet; they follow after IgniterShop 0.1.
+
 After installing a country pack or an add-on, run `php spark app:init` again; an add-on with storefront views also needs its `@source` line in `resources/css/shop.css` and a `composer css:build`.
 
 [Building a shop](building-a-shop.md) explains what the skeleton contains, for a shop started from the CodeIgniter app starter or an existing application, and what to set before going live.

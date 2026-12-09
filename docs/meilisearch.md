@@ -4,6 +4,9 @@ The add-on `ignitershop/meilisearch` (namespace `IgniterShop\Meilisearch`) makes
 
 ## Install
 
+!!! note
+    The Slovak country pack and the add-ons are not published yet; they follow after IgniterShop 0.1.
+
 ```sh
 composer require ignitershop/meilisearch
 ```
