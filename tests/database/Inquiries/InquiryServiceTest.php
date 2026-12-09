@@ -105,6 +105,30 @@ final class InquiryServiceTest extends DatabaseTestCase
         $this->assertSame([InquiryMailer::RECEIVED, InquiryMailer::SELLER], $mails);
     }
 
+    public function testTheCustomersMailsShowTheShopNameAndTheSellersTheCompany(): void
+    {
+        service('settings')->set('Shop.name', 'Demo Shop');
+        service('settings')->set('Seller.companyName', 'Jan Demo - DEMO');
+        $this->setSellerEmail('dielna@example.com');
+
+        try {
+            $inquiry = $this->submitInquiry([], $this->requests);
+
+            (new InquiryMailJob(['id' => $inquiry->id, 'mail' => InquiryMailer::RECEIVED]))->process();
+            $customer = (string) $this->email->archive['body'];
+
+            (new InquiryMailJob(['id' => $inquiry->id, 'mail' => InquiryMailer::SELLER]))->process();
+            $seller = (string) $this->email->archive['body'];
+        } finally {
+            service('settings')->forget('Seller.companyName');
+            service('settings')->forget('Shop.name');
+        }
+
+        $this->assertStringContainsString('data-mail-brand>Demo Shop</td>', $customer);
+        $this->assertStringNotContainsString('data-mail-brand>Jan Demo', $customer);
+        $this->assertStringContainsString('data-mail-brand>Jan Demo - DEMO</td>', $seller);
+    }
+
     public function testTheSellerMailIsSkippedWithoutASellerAddress(): void
     {
         $this->submitInquiry([], $this->requests);

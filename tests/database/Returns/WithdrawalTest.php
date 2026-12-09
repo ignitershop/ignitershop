@@ -276,6 +276,34 @@ final class WithdrawalTest extends DatabaseTestCase
         $this->assertStringNotContainsString(substr($this->iban, 5, 9), $body);
     }
 
+    public function testTheCustomersMailShowsTheShopNameAndTheSellersTheCompany(): void
+    {
+        service('settings')->set('Shop.name', 'Demo Shop');
+        service('settings')->set('Seller.companyName', 'Jan Demo - DEMO');
+        $this->setSellerEmail('seller@example.com');
+
+        try {
+            $order      = (new OrderStatus())->markPaid($this->placeOrder([$this->makeVariant('A-1', 1000) => 1]));
+            $withdrawal = (new WithdrawalService())->submit($order, [$this->firstItemId($order->id) => 1], 'Wrong colour', $this->iban, true, null, Locales::default());
+
+            (new ReturnsMailJob(['kind' => 'withdrawal', 'id' => $withdrawal->id, 'mail' => 'received']))->process();
+            $customer = (string) $this->email->archive['body'];
+
+            (new ReturnsMailJob(['kind' => 'withdrawal', 'id' => $withdrawal->id, 'mail' => 'seller']))->process();
+            $seller = (string) $this->email->archive['body'];
+
+            $access = (new ReturnsMailer())->renderAccess('withdrawal', $order);
+        } finally {
+            service('settings')->forget('Seller.companyName');
+            service('settings')->forget('Shop.name');
+        }
+
+        $this->assertStringContainsString('data-mail-brand>Demo Shop</td>', $customer);
+        $this->assertStringContainsString('data-mail-brand>Demo Shop</td>', $access);
+        $this->assertStringNotContainsString('data-mail-brand>Jan Demo', $customer);
+        $this->assertStringContainsString('data-mail-brand>Jan Demo - DEMO</td>', $seller);
+    }
+
     public function testStatusChangesFollowTheWorkflowAndMailTheCustomer(): void
     {
         $order      = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);

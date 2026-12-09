@@ -18,6 +18,8 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ### Fixed
 
+- Every e-mail to a customer shows the shop's name at the top: the order, withdrawal, complaint and request e-mails used the seller's company name, which for a sole trader is a person's legal name. The seller's details stay in the footer, and the withdrawal, complaint and request e-mails to the seller keep the company name ([#13](https://github.com/ignitershop/ignitershop/issues/13), [#19](https://github.com/ignitershop/ignitershop/issues/19)).
+
 - The search page without a query lists all the shop's own products, with filters, sorting and pages as a category, so the "all products" links (the home page's "Všetky produkty →" and main button) no longer lead to an empty page asking for two characters. Products only in sections for businesses stay out, as on the home page ([#17](https://github.com/ignitershop/ignitershop/issues/17)).
 
 - The product gallery's photo fills its square frame on wide screens. The link around it was a flex box, so the picture kept the width the image asks for in `sizes` (560px) and a portrait photo left a band on both sides once the frame was wider, for example on a 2K screen ([#7](https://github.com/ignitershop/ignitershop/issues/7)).
