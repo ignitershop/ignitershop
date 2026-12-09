@@ -195,7 +195,7 @@ class Mail extends BaseConfig
     {
         $value = trim($value);
 
-        // Names separated by commas, each plain or in a pair of single quotes: an unbalanced quote (CodeIgniter's .env reader drops a leading one) would break the style attribute
+        // Names separated by commas, each plain or in a pair of single quotes: an unbalanced quote (what .env loading can leave of a stack that starts or ends with a single-quoted name) would break the style attribute
         $name = "(?:[\\w -]+|'[\\w -]+')";
 
         return $value !== '' && strlen($value) <= 200 && preg_match('/\A' . $name . '(?:\s*,\s*' . $name . ')*\z/', $value) === 1 ? $value : $default;

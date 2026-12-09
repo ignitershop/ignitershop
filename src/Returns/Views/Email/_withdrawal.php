@@ -10,10 +10,11 @@
  * @var array{items: int, shipping: int, total: int}|null $refund what the withdrawal refunds (WithdrawalRefund)
  */
 $label = 'margin: 0; color: #57534e; font-size: 14px;';
+$mailFont = config('Mail')->emailTheme()['font'];
 ?>
 <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width: 100%; margin: 0 0 16px; background-color: #fafaf9; border: 1px solid #e7e5e4; border-radius: 8px;" data-withdrawal-details>
     <tr>
-        <td style="padding: 16px; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #1c1917;">
+        <td style="padding: 16px; font-family: <?= $mailFont; ?>; font-size: 14px; line-height: 20px; color: #1c1917;">
             <p style="<?= $label; ?>"><?= esc(lang('Returns.fields.order')); ?>: <strong><?= esc($order->number); ?></strong></p>
             <p style="<?= $label; ?>"><?= esc(lang('Returns.fields.customer')); ?>: <strong><?= esc($record->name); ?></strong>, <?= esc($record->email); ?></p>
             <p style="<?= $label; ?>"><?= esc(lang('Returns.fields.submittedAt')); ?>: <strong data-submitted-at><?= esc($record->submitted_at->toLocalizedString(lang('App.formats.dateTimeSeconds'))); ?></strong></p>

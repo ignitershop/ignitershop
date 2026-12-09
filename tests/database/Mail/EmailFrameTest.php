@@ -134,6 +134,31 @@ final class EmailFrameTest extends DatabaseTestCase
         $this->assertStringNotContainsString('Jan Demo', $html);
     }
 
+    public function testTheLogoIsNarrowerThanTheCardAndShowsWithoutAShopName(): void
+    {
+        service('settings')->set('Shop.name', '');
+
+        $html = $this->withConfig(['emailLogo' => 'https://example.com/mail-logo.png', 'emailLogoWidth' => 560], fn (): string => $this->frame(['width' => 480]));
+
+        $this->assertStringContainsString('data-mail-brand><img', $html);
+        $this->assertStringContainsString('width="480"', $html);
+        $this->assertStringContainsString('width: 480px;', $html);
+    }
+
+    public function testContentBoxesUseTheMailFont(): void
+    {
+        $order = view('IgniterShop\\Orders\\Views\\Email\\_payment_instructions', [
+            'instructions' => ['message' => 'Pay', 'rows' => [['label' => 'IBAN', 'value' => 'XX00']], 'qr' => null], 'qrImageSrc' => null,
+        ], ['saveData' => false]);
+        $this->assertStringContainsString('font-family: Helvetica, Arial, sans-serif;', $order);
+
+        $themed = $this->withConfig(['emailFont' => 'Verdana, sans-serif'], static fn (): string => view('IgniterShop\\Orders\\Views\\Email\\_payment_instructions', [
+            'instructions' => ['message' => 'Pay', 'rows' => [['label' => 'IBAN', 'value' => 'XX00']], 'qr' => null], 'qrImageSrc' => null,
+        ], ['saveData' => false]));
+        $this->assertStringContainsString('font-family: Verdana, sans-serif;', $themed);
+        $this->assertStringNotContainsString('Helvetica', $themed);
+    }
+
     public function testACallerThatOmitsTheBrandGetsTheShopName(): void
     {
         service('settings')->set('Shop.name', 'Demo Shop');
@@ -174,7 +199,7 @@ final class EmailFrameTest extends DatabaseTestCase
 
         $this->assertSame("'Segoe UI', Arial, sans-serif", $fonts("'Segoe UI', Arial, sans-serif"));
         $this->assertSame("Georgia, 'Times New Roman', serif", $fonts("Georgia, 'Times New Roman', serif"));
-        // What CodeIgniter's .env reader leaves of a value that starts with a quote, and other unbalanced or double quotes
+        // A stack with a quote cut off at its start (as .env loading can leave it), and other unbalanced or double quotes
         $this->assertSame($default, $fonts("Segoe UI', Arial, sans-serif"));
         $this->assertSame($default, $fonts("'Segoe UI, Arial"));
         $this->assertSame($default, $fonts("'Segoe UI', 'Arial"));

@@ -40,8 +40,9 @@ $accent   = $theme['button'];
 $font     = 'font-family: ' . $theme['font'] . ';';        // checked by emailTheme(): letters, digits, space, comma, quote, hyphen
 $headFont = 'font-family: ' . $theme['headingFont'] . ';';
 
+$logoWidth = min($theme['logoWidth'], (int) $width);
 $brandCell = $theme['logo'] !== ''
-    ? '<td align="center" style="padding-bottom: 24px;" data-mail-brand><img src="' . esc($theme['logo'], 'attr') . '" alt="' . esc((string) setting('Shop.name'), 'attr') . '" width="' . $theme['logoWidth'] . '" style="display: block; margin: 0 auto; border: 0; height: auto; max-width: 100%; width: ' . $theme['logoWidth'] . 'px;"></td>' . "\n"
+    ? '<td align="center" style="padding-bottom: 24px;" data-mail-brand><img src="' . esc($theme['logo'], 'attr') . '" alt="' . esc((string) setting('Shop.name'), 'attr') . '" width="' . $logoWidth . '" style="display: block; margin: 0 auto; border: 0; height: auto; max-width: 100%; width: ' . $logoWidth . 'px;"></td>' . "\n"
     : '<td align="center" style="padding-bottom: 24px; ' . $headFont . ' font-size: 18px; font-weight: bold; color: ' . $theme['text'] . ';" data-mail-brand>' . esc($brand) . '</td>' . "\n";
 
 if ($theme['headingFont'] !== $theme['font']) {
@@ -62,7 +63,7 @@ if ($theme['headingFont'] !== $theme['font']) {
         <tr>
             <td align="center" style="padding: 32px 16px;">
                 <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width: 100%; max-width: <?= (int) $width; ?>px;">
-                    <?php if ($brand !== '') : ?>
+                    <?php if ($brand !== '' || $theme['logo'] !== '') : ?>
                         <tr>
                             <?= $brandCell; ?>
                         </tr>

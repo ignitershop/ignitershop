@@ -7,7 +7,8 @@
  * @var string|null                                                                     $qrImageSrc
  * @var string                                                                          $locale
  */
-$cell  = 'padding: 6px 0; border-bottom: 1px solid #e7e5e4; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #1c1917;';
+$mailFont = config('Mail')->emailTheme()['font'];
+$cell  = 'padding: 6px 0; border-bottom: 1px solid #e7e5e4; font-family: ' . $mailFont . '; font-size: 14px; line-height: 20px; color: #1c1917;';
 $right = $cell . ' text-align: right; white-space: nowrap;';
 $money = static fn (int $cents): string => format_money($cents, $locale);
 ?>
