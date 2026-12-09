@@ -81,6 +81,37 @@ Tokens and switches the theme leaves out keep the default theme's values: Inter 
 
 Inter is declared by the core with `@font-face`; a theme with other fonts never references it, so browsers never download it.
 
+## Overriding a view
+
+Tokens change the look; when a view's content has to differ (an order e-mail that follows the shop's own design, a storefront partial), an installation replaces the whole view with CodeIgniter's view overrides: a file under `app/Views/overrides/` with the namespaced view's path is rendered instead of the platform's.
+
+```
+IgniterShop\Orders\Views\Email\confirmation
+app/Views/overrides/IgniterShop/Orders/Views/Email/confirmation.php
+```
+
+The framework's renderer does this since CodeIgniter 4.7, but the renderer of `michalsn/codeigniter-htmx` 2.x, which the platform uses for htmx, predates it. `IgniterShop\Core\Libraries\View` adds the same lookup on top of the htmx one. An installation turns it on in its `app/Config/Services.php`; a shared service is always built by the application's own `Config\Services` when it has the method, so this wins over the htmx package's:
+
+```php
+use Config\Paths;
+use Config\View as ViewConfig;
+use IgniterShop\Core\Libraries\View;
+
+public static function renderer(?string $viewPath = null, ?ViewConfig $config = null, bool $getShared = true): View
+{
+    if ($getShared) {
+        return static::getSharedInstance('renderer', $viewPath, $config);
+    }
+
+    return new View($config ?? config(ViewConfig::class), $viewPath ?? (new Paths())->viewDirectory, service('locator'), CI_DEBUG, service('logger'));
+}
+```
+
+- The override applies wherever the view is rendered: `view()`, `$this->include()` and `$this->extend()` inside other views, in web requests and in queue workers alike.
+- The replacement gets the same data as the original. It may render the original's partials (`$this->include('IgniterShop\Orders\Views\Email\_pickup_point')`), and partials of its own may live next to it.
+- The folder is `Config\View::$appOverridesFolder` (`overrides`); an empty string turns overrides off.
+- An override is a copy: after a platform upgrade, compare it with the original (the variables in its docblock, the CHANGELOG) and keep it in step. Override as little as you can, a partial rather than a whole page, and prefer tokens and settings where they reach.
+
 ## The admin
 
 The admin (Tabler) is the same for every shop and wears the IgniterShop theme: Inter, the ink scale and the electric blue, in a light and a dark mode. A shop sets its own logo, name and primary colour through Settings or `.env` (`Admin.logo`, `Admin.name`, `Admin.primaryColor`); without them the sidebar shows the IgniterShop logo. See [Admin UI](admin-ui.md#theme).
