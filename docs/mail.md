@@ -73,6 +73,17 @@ public static function Mail(): array
 }
 ```
 
+### Signature, help line and links
+
+For e-mails to customers only (not the staff's), all optional and off until set:
+
+- **Signature** at the end of the card: a short line, the signature itself in a script font (`emailSignatureFont`, a web-safe stack) and a line under it. The three texts are language keys, `Mail.email.signature.line`, `.name` and `.tagline`, empty by default; a shop sets them in its own `app/Language/<locale>/Mail.php` (`['email' => ['signature' => ['name' => 'Jane and Joe']]]`), so each language has its own. All three empty: no signature.
+- **Help line** under the card, "Questions? Just reply to this e-mail." (`Mail.email.helpLine`), when `emailHelpLine` is on.
+- **Social link** under the card: `emailSocialUrl` (an `http(s)` address) with the label `Mail.email.social.label`; both must be set.
+- **Footer links** to the terms, returns (withdrawal) and contact pages when `emailFooterLinks` is on and the pages are published. The links come from providers listed in `linkProviders` (`Contracts\EmailLinkProviderInterface`), Pages registers its own; another domain adds more the same way. The seller's legal details stay as they were.
+
+A domain's layout opts in with `'customer' => true` among the frame variables; the shipped customer layouts (orders, returns, requests, cart reminders, wishlist offers, review requests) do, the staff ones pass `false`.
+
 ## Configuration
 
 `IgniterShop\Mail\Config\Mail`, overridable in `.env` with the prefix `mail.`. The admin page stores its own values with codeigniter4/settings, which take precedence.

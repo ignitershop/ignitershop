@@ -71,4 +71,5 @@ ob_start();
     'footer'     => lang('Cart.reminder.mail.why'),
     'footerHtml' => $footerHtml,
     'width'      => null,
+    'customer'   => true,
 ], ['saveData' => false]); ?>

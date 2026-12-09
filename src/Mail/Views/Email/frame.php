@@ -25,6 +25,7 @@
  * @var string|null                                                    $footer     plain text
  * @var string|null                                                    $footerHtml HTML under the footer text, already escaped (seller details, who signed in)
  * @var int|null                                                       $width      of the card in pixels, default 600
+ * @var bool|null                                                      $customer   whether the e-mail goes to a customer: it gets the optional signature, help line, social link and footer links (EmailExtras)
  */
 $locale ??= service('request')->getLocale();
 $brand ??= (string) setting('Shop.name');
@@ -34,6 +35,13 @@ $footerHtml ??= '';
 $width ??= 600;
 $accent = config('Mail')->accentColor();
 $font   = 'font-family: Helvetica, Arial, sans-serif;';
+?>
+<?php
+$customer ??= false;
+$extras     = $customer ? new IgniterShop\Mail\Libraries\EmailExtras() : null;
+$signature  = $extras?->signature($locale) ?? '';
+$help       = $extras?->help($locale) ?? '';
+$footerHtml = ($extras?->footerLinks($locale) ?? '') . $footerHtml;
 ?>
 <!DOCTYPE html>
 <html lang="<?= esc($locale, 'attr'); ?>">
@@ -68,8 +76,14 @@ $font   = 'font-family: Helvetica, Arial, sans-serif;';
                             <?php elseif ($action !== null) : ?>
                                 <p style="margin: 24px 0 0;"><a href="<?= esc($action['url'], 'attr'); ?>" style="color: #1c1917; font-weight: bold;"><?= esc($action['label']); ?></a></p>
                             <?php endif; ?>
+                            <?= $signature; ?>
                         </td>
                     </tr>
+                    <?php if ($help !== '') : ?>
+                        <tr>
+                            <td align="center" style="<?= $font; ?> color: #78716c;"><?= $help; ?></td>
+                        </tr>
+                    <?php endif; ?>
                     <?php if ($footer !== '' || $footerHtml !== '') : ?>
                         <tr>
                             <td align="center" style="padding-top: 16px; <?= $font; ?> font-size: 12px; line-height: 18px; color: #78716c;" data-mail-footer>

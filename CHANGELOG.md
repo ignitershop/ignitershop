@@ -4,6 +4,10 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ## [Unreleased]
 
+### Added
+
+- Customer e-mails can end with a signature (language keys `Mail.email.signature.*`, empty means none), and have a help line under the card (`Config\Mail::$emailHelpLine`), a social link (`$emailSocialUrl` with the label `Mail.email.social.label`) and links to the terms, returns and contact pages in the footer (`$emailFooterLinks`; `Mail\Contracts\EmailLinkProviderInterface` and `$linkProviders` for more). All off by default, staff e-mails never get them. A layout that renders `Mail\Views\Email\frame` should pass the new `customer` variable ([#19](https://github.com/ignitershop/ignitershop/issues/19), points 3 and 4).
+
 ### Changed
 
 - The home page's main button leads to all products by default, not to whichever category happens to be first, and its URL from Settings › Home page is used without a label too ([#15](https://github.com/ignitershop/ignitershop/issues/15)).

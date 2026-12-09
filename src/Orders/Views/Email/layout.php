@@ -18,5 +18,6 @@
     'action'     => ['url' => $link, 'label' => lang('Orders.mail.viewOrder')],
     'footer'     => lang('Orders.mail.footer', [(string) setting('Shop.name')]),
     'footerHtml' => $seller === [] ? '' : view('IgniterShop\Mail\Views\Email\_seller', ['seller' => $seller]),
-    'width' => null,
+    'width'      => null,
+    'customer'   => true,
 ], ['saveData' => false]); ?>
