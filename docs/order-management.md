@@ -38,7 +38,9 @@ A genuine link past its expiry opens the expired-link page (`ExpiredLinkPage`, s
 
 ## Order e-mails
 
-The customer gets an e-mail when the order moves to a status in `Orders::$statusMails` that has a template: `shipped` and `cancelled` by default, and `processing`, which is off. A made-to-order shop turns it on from its `Config\Orders` (`public array $statusMails = ['processing', 'shipped', 'cancelled'];`, or `orders.statusMails` in `.env`) to tell the customer that work has started. The texts are language keys, `Orders.mail.processing.*`; `timing` is empty by default and a shop fills it in its own `app/Language/<locale>/Orders.php` to say when the parcel should leave ("We usually send it within 5 working days."), which then shows as a second paragraph.
+The customer gets an e-mail when the order moves to a status in `Orders::$statusMails` that has a template: `shipped` and `cancelled` by default, and `processing`, which is off. A made-to-order shop turns it on by listing it in its `app/Config/Orders.php` (`public array $statusMails = ['processing', 'shipped', 'cancelled'];`) or by appending it from a Registrar (`return ['statusMails' => ['processing']];`; a list is appended to). `.env` cannot add entries to a list. This tells the customer that work has started. The texts are language keys, `Orders.mail.processing.*`; `timing` is empty by default and a shop fills it in its own `app/Language/<locale>/Orders.php` to say when the parcel should leave ("We usually send it within 5 working days."), which then shows as a second paragraph.
+
+A status mail is dropped when it is sent if the order has moved on (the queue ran late, or a carrier sync stepped the order from pending through processing to shipped at once, so the customer gets the shipped mail only), and a status listed in `statusMails` that has no template is logged and skipped.
 
 ## Print pages
 

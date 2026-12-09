@@ -103,7 +103,7 @@ This is the v1 model of the shop. It was distilled from Lunar (Laravel), Sylius 
 - Payment status (`pending`, `paid`, `failed`, `refunded`) changes through the same `OrderStatus` service and is written to the history with `field = payment_status`. Events: `order.statusChanged`, `order.paymentStatusChanged`.
 - `stock_deducted` marks the lines whose stock was taken, so cancelling returns exactly that, once.
 - Customers see an order through a signed URL (guests) or while signed in as its owner; the ULID alone shows nothing.
-- Order e-mails (confirmation, shipped, cancelled) go through the queue (codeigniter4/queue, job `order-mail`, queue `emails`): `php spark queue:work emails`.
+- Order e-mails (confirmation, processing (off by default), shipped, cancelled, and the new-link mail) go through the queue (codeigniter4/queue, job `order-mail`, queue `emails`): `php spark queue:work emails`.
 
 ## Returns (domain `Returns`)
 

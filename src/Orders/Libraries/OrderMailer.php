@@ -8,6 +8,7 @@ use Closure;
 use CodeIgniter\Email\Email;
 use IgniterShop\Orders\Config\Orders as OrdersConfig;
 use IgniterShop\Orders\Entities\Order;
+use IgniterShop\Orders\Enums\Status;
 use IgniterShop\Orders\Jobs\OrderMailJob;
 use IgniterShop\Orders\Models\OrderItemModel;
 use IgniterShop\Orders\Models\OrderModel;
@@ -70,6 +71,12 @@ final class OrderMailer
 
         if (! $order instanceof Order) {
             log_message('warning', 'Order mail {mail}: order {id} does not exist.', ['mail' => $mail, 'id' => $orderId]);
+
+            return;
+        }
+
+        if (! self::stillApplies($order, $mail)) {
+            log_message('info', 'Order mail {mail}: order {number} is {status} now, skipped.', ['mail' => $mail, 'number' => $order->number, 'status' => $order->status]);
 
             return;
         }
@@ -166,6 +173,22 @@ final class OrderMailer
             $cid = $email->setAttachmentCID($name);
 
             return is_string($cid) ? 'cid:' . $cid : null;
+        };
+    }
+
+    /**
+     * Whether a status mail still tells the truth when it is sent: the
+     * queue may run it late or retry it, and a carrier sync steps an order
+     * through several statuses at once, so a "processing" mail for an order
+     * that has shipped or been cancelled in the meantime is dropped.
+     */
+    private static function stillApplies(Order $order, string $mail): bool
+    {
+        return match ($mail) {
+            self::PROCESSING => $order->status() === Status::Processing,
+            self::SHIPPED    => $order->status() === Status::Shipped || $order->status() === Status::Completed,
+            self::CANCELLED  => $order->isCancelled(),
+            default          => true,
         };
     }
 

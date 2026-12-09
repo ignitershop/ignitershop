@@ -48,9 +48,18 @@ Events::on('order.statusChanged', static function (Order $order, ?Status $from =
         return;
     }
 
-    if (in_array($to->value, config(OrdersConfig::class)->statusMails, true)) {
-        (new OrderMailer())->queue($order, $to->value);
+    if (! in_array($to->value, config(OrdersConfig::class)->statusMails, true)) {
+        return;
     }
+
+    // A status without a template listed in statusMails is a configuration slip: log it, do not break the status change
+    if (! in_array($to->value, OrderMailer::MAILS, true)) {
+        log_message('error', 'Orders::$statusMails lists "{status}", which has no e-mail template; no e-mail for order {number}.', ['status' => $to->value, 'number' => $order->number]);
+
+        return;
+    }
+
+    (new OrderMailer())->queue($order, $to->value);
 });
 
 // Audit log: status and payment status, by staff or by the system (user
