@@ -5,11 +5,9 @@
 name: Docs
 
 on:
+  # Every pull request: "Build documentation" is a required check of
+  # develop, so a pull request that skipped it could never be merged.
   pull_request:
-    paths:
-      - 'docs/**'
-      - 'mkdocs.yml'
-      - '.github/workflows/docs.yml'
   push:
     branches:
       - develop
