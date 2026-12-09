@@ -4,6 +4,8 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-09
+
 ### Fixed
 
 - The product gallery's photo fills its square frame on wide screens. The link around it was a flex box, so the picture kept the width the image asks for in `sizes` (560px) and a portrait photo left a band on both sides once the frame was wider, for example on a 2K screen ([#7](https://github.com/ignitershop/ignitershop/issues/7)).
