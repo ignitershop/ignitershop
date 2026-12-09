@@ -88,6 +88,11 @@ final class ProductMediaSafetyTest extends DatabaseTestCase
         $this->assertSame(1, preg_match('#<section aria-label="' . preg_quote(lang('Shop.gallery.label'), '#') . '".*?</section>#s', $body, $gallery));
         $this->assertStringNotContainsString('style=', $gallery[0]);
         $this->assertStringNotContainsString('<script', $gallery[0]);
+        // The links around the main images are blocks, so a photo fills the
+        // square frame at any width: a flex item would keep the width the
+        // image asks for in `sizes` and leave a band on a wide screen.
+        $this->assertSame(2, preg_match_all('#data-lightbox="product"[^>]*class="block aspect-square #', $gallery[0]));
+        $this->assertSame(0, preg_match('#data-lightbox="product"[^>]*class="[^"]*\bflex\b#', $gallery[0]));
     }
 
     public function testSingleImageNeedsNoGalleryScript(): void

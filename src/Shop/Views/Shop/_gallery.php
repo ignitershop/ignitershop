@@ -11,6 +11,11 @@
  * Without JavaScript the main image and the thumbnails link to the
  * full-size image; htmx leaves those links alone (hx-boost="false").
  *
+ * The link around the main image is a block, not a flex box: a flex item
+ * would keep the width the image asks for in `sizes`, and on a wide screen a
+ * portrait photo would leave a band beside it instead of filling the square
+ * and being cropped (object-cover).
+ *
  * @var list<IgniterShop\Shop\ViewModels\ImageView> $images
  */
 $count = count($images);
@@ -20,7 +25,7 @@ $count = count($images);
         <?php foreach ($images as $index => $image): ?>
             <figure class="gallery-slide relative" data-gallery-slide data-variant-id="<?= esc((string) ($image->variantId ?? '')); ?>" <?= $index === 0 ? '' : 'hidden'; ?>>
                 <a href="<?= esc($image->largest); ?>" hx-boost="false" data-lightbox="product" data-caption="<?= esc($image->alt); ?>"<?= $image->badge !== null ? ' data-note="' . esc($image->badge . ': ' . $image->badgeHint, 'attr') . '"' : ''; ?>
-                   class="flex aspect-square cursor-zoom-in items-center justify-center overflow-hidden rounded-[10px] bg-surface-muted relative after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[10px] after:content-[''] focus-visible:outline-none focus-visible:after:ring-3 focus-visible:after:ring-ink focus-visible:after:ring-inset"
+                   class="block aspect-square cursor-zoom-in overflow-hidden rounded-[10px] bg-surface-muted relative after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[10px] after:content-[''] focus-visible:outline-none focus-visible:after:ring-3 focus-visible:after:ring-ink focus-visible:after:ring-inset"
                    aria-label="<?= esc(lang('Shop.gallery.enlarge', [$image->alt])); ?>">
                     <?= $this->setVar('image', $image)
                         ->setVar('sizes', '(min-width: 768px) 560px, 100vw')
