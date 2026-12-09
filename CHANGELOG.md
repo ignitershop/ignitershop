@@ -14,7 +14,7 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ### Fixed
 
-- The customer's order e-mails show the shop's name at the top, as every other e-mail does, not the seller's company name, which for a sole trader is a person's legal name. The seller's details stay in the footer ([#13](https://github.com/ignitershop/ignitershop/issues/13), [#19](https://github.com/ignitershop/ignitershop/issues/19)).
+- Every e-mail to a customer shows the shop's name at the top: the order, withdrawal, complaint and request e-mails used the seller's company name, which for a sole trader is a person's legal name. The seller's details stay in the footer, and the e-mails to the seller keep the company name ([#13](https://github.com/ignitershop/ignitershop/issues/13), [#19](https://github.com/ignitershop/ignitershop/issues/19)).
 
 - The search page without a query lists all the shop's own products, with filters, sorting and pages as a category, so the "all products" links (the home page's "Všetky produkty →" and main button) no longer lead to an empty page asking for two characters. Products only in sections for businesses stay out, as on the home page ([#17](https://github.com/ignitershop/ignitershop/issues/17)).
 
