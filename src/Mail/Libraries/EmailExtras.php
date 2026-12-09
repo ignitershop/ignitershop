@@ -86,8 +86,9 @@ final readonly class EmailExtras
                 }
 
                 foreach ($provider->links($locale) as $link) {
-                    if (self::isUrl($link['url'])) {
-                        $links[] = $link;
+                    // A link needs a label and an http(s) address, whatever a provider returns
+                    if (is_string($link['url'] ?? null) && is_string($link['label'] ?? null) && trim($link['label']) !== '' && self::isUrl($link['url'])) {
+                        $links[] = ['label' => trim($link['label']), 'url' => $link['url']];
                     }
                 }
             } catch (Throwable $e) {

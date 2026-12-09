@@ -23,6 +23,11 @@ class EmailLinks implements EmailLinkProviderInterface
     {
         $service = new PageService();
         $links   = [];
+        // A language the shop has stopped offering falls back to the default one: its pages and routes are gone
+        if (! ShopLocales::isEnabled($locale)) {
+            $locale = ShopLocales::default();
+        }
+
         // The page's route of the e-mail's language, so a prefixed language gets its own slug and prefix
         $route = in_array($locale, ShopLocales::prefixed(), true) ? ShopLocales::routeName($locale, 'page') : 'page';
 

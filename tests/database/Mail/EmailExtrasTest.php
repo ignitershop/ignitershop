@@ -6,7 +6,6 @@ namespace Tests\Database\Mail;
 
 use CodeIgniter\Config\Factories;
 use CodeIgniter\Config\Services;
-use CodeIgniter\Shield\Entities\User;
 use IgniterShop\Core\Config\Texts;
 use IgniterShop\Core\Libraries\ShopLocales;
 use IgniterShop\Mail\Config\Mail;
@@ -14,6 +13,7 @@ use IgniterShop\Mail\Contracts\EmailLinkProviderInterface;
 use IgniterShop\Pages\Libraries\EmailLinks;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Testing\Locales;
+use IgniterShop\Users\Models\UserModel;
 use RuntimeException;
 use stdClass;
 
@@ -146,15 +146,14 @@ final class EmailExtrasTest extends DatabaseTestCase
         $views = [
             'IgniterShop\Users\Views\Email\magic_link_email'     => ['token' => 'abc'],
             'IgniterShop\Users\Views\Email\email_activate_email' => ['code' => '123456'],
-            'IgniterShop\Users\Views\Email\email_2fa_email'      => ['code' => '123456'],
             'IgniterShop\Users\Views\Email\staff_invite_email'   => ['link' => 'https://example.com/invite', 'days' => 3],
         ];
 
-        $who    = ['user' => new User(['username' => 'jane']), 'ipAddress' => '127.0.0.1', 'userAgent' => 'Test', 'date' => '2026-12-09'];
-        $htmlOf = fn (string $view, array $data): string => $this->withConfig(['emailHelpLine' => true], static fn (): string => view($view, $data + $who, ['saveData' => false]));
+        $customer = fake(UserModel::class);
+        $customer->addGroup('customer');
 
         foreach ($views as $view => $data) {
-            $html = $htmlOf($view, $data);
+            $html = $this->accountMail($view, $data, $customer);
 
             if (str_ends_with($view, 'staff_invite_email')) {
                 $this->assertStringNotContainsString('data-mail-help', $html, $view);
@@ -162,6 +161,79 @@ final class EmailExtrasTest extends DatabaseTestCase
                 $this->assertStringContainsString('data-mail-help', $html, $view);
             }
         }
+    }
+
+    public function testAStaffAccountsEmailsNeverGetTheExtras(): void
+    {
+        $staff = fake(UserModel::class);
+        $staff->addGroup('admin');
+
+        $this->assertStringNotContainsString('data-mail-help', $this->accountMail('IgniterShop\Users\Views\Email\magic_link_email', ['token' => 'abc'], $staff));
+        $this->assertStringNotContainsString('data-mail-help', $this->accountMail('IgniterShop\Users\Views\Email\email_2fa_email', ['code' => '123456'], $staff));
+        $this->assertStringNotContainsString('data-mail-help', $this->accountMail('IgniterShop\Users\Views\Email\email_activate_email', ['code' => '123456'], $staff));
+    }
+
+    public function testTheSignInCodeEmailIsNotACustomerEmail(): void
+    {
+        // The code e-mail goes only to staff (StaffEmail2FA), so the view does not ask for the extras
+        $customer = fake(UserModel::class);
+        $customer->addGroup('customer');
+
+        $this->assertStringNotContainsString('data-mail-help', $this->accountMail('IgniterShop\Users\Views\Email\email_2fa_email', ['code' => '123456'], $customer));
+    }
+
+    public function testALinkNeedsALabelAndAnAddressOfTheRightKind(): void
+    {
+        $provider = new class () implements EmailLinkProviderInterface {
+            /**
+             * @return list<array<string, mixed>>
+             */
+            public function links(string $locale): array
+            {
+                return [
+                    ['label' => '', 'url' => 'https://example.com/empty-label'],
+                    ['label' => '  ', 'url' => 'https://example.com/blank-label'],
+                    ['label' => 'No address', 'url' => ''],
+                    ['label' => 'Array', 'url' => ['x']],
+                    ['url' => 'https://example.com/no-label'],
+                    ['label' => 'Fine', 'url' => 'https://example.com/fine'],
+                ];
+            }
+        };
+
+        $html = $this->withConfig(['emailFooterLinks' => true, 'linkProviders' => [$provider::class]], fn (): string => $this->frame(true));
+
+        foreach (['empty-label', 'blank-label', 'no-label'] as $dropped) {
+            $this->assertStringNotContainsString($dropped, $html);
+        }
+
+        $this->assertStringContainsString('>Fine</a>', $html);
+    }
+
+    public function testOnlyABooleanTrueMakesAnEmailACustomerEmail(): void
+    {
+        foreach (['yes', 1, '1', []] as $value) {
+            $html = $this->withConfig(['emailHelpLine' => true], static fn (): string => view('IgniterShop\Mail\Views\Email\frame', [
+                'subject' => 'S', 'locale' => Locales::default(), 'brand' => null, 'content' => '<p>C</p>',
+                'action'  => null, 'footer' => null, 'footerHtml' => null, 'width' => null, 'customer' => $value,
+            ], ['saveData' => false]));
+
+            $this->assertStringNotContainsString('data-mail-help', $html, var_export($value, true));
+        }
+    }
+
+    public function testAPageLinkOfALanguageThatIsNoLongerOfferedUsesTheDefaultLanguage(): void
+    {
+        $second = Locales::second();
+        $this->publishPage('terms', 'Terms', 'terms-default', [Locales::default() => 'terms-default', $second => 'terms-second']);
+        $this->db->table('settings')->where('class', 'IgniterShop\\Languages\\Config\\Languages')->delete();
+        setting('Languages.enabled', []);
+
+        $html = $this->withConfig(['emailFooterLinks' => true], fn (): string => $this->frame(true, $second));
+
+        $this->assertStringContainsString('terms-default', $html);
+        $this->assertStringNotContainsString('terms-second', $html);
+        $this->assertStringContainsString('>Terms (' . Locales::default() . ')</a>', $html);
     }
 
     public function testThePagesProviderIsRegistered(): void
@@ -207,6 +279,16 @@ final class EmailExtrasTest extends DatabaseTestCase
 
         $this->assertStringContainsString('>Blog</a>', $html);
         $this->assertStringNotContainsString('Bad', $html);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function accountMail(string $view, array $data, object $user): string
+    {
+        $who = ['user' => $user, 'ipAddress' => '127.0.0.1', 'userAgent' => 'Test', 'date' => '2026-12-09'];
+
+        return $this->withConfig(['emailHelpLine' => true], static fn (): string => view($view, $data + $who, ['saveData' => false]));
     }
 
     private function frame(bool $customer, ?string $locale = null): string

@@ -82,7 +82,7 @@ For e-mails to customers only (not the staff's), all optional and off until set:
 - **Social link** under the card: `emailSocialUrl` (an `http(s)` address) with the label `Mail.email.social.label`; both must be set.
 - **Footer links** to the terms, returns (withdrawal) and contact pages when `emailFooterLinks` is on and the pages are published. The links come from providers listed in `linkProviders` (`Contracts\EmailLinkProviderInterface`), Pages registers its own; another domain adds more the same way. The seller's legal details stay as they were.
 
-A domain's layout opts in with `'customer' => true` among the frame variables; the shipped customer layouts (orders, returns, requests, cart reminders, wishlist offers, review requests) do, the staff ones pass `false`. The account layout decides per view: the activation, sign-in code and magic link e-mails have a `customer` section (`1`), the staff invite has none.
+A domain's layout opts in with `'customer' => true` among the frame variables; the shipped customer layouts (orders, returns, requests, cart reminders, wishlist offers, review requests) do, the staff ones pass `false`. The account layout decides per view: the activation and magic link e-mails have a `customer` section (`1`); the sign-in code (it goes only to staff) and the staff invite have none. An account e-mail to a staff account never gets the extras, whatever its view says.
 
 ## Configuration
 

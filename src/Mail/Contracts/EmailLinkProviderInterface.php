@@ -16,7 +16,10 @@ interface EmailLinkProviderInterface
     /**
      * Absolute URLs of public pages only.
      *
-     * @return list<array{label: string, url: string}>
+     * Each link has a `label` and a `url`; one without a non-empty label or
+     * an http(s) address is left out of the footer.
+     *
+     * @return list<array<string, mixed>>
      */
     public function links(string $locale): array;
 }

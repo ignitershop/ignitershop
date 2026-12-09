@@ -38,7 +38,7 @@ $accent = config('Mail')->accentColor();
 $font   = 'font-family: Helvetica, Arial, sans-serif;';
 ?>
 <?php
-$customer ??= false;
+$customer = ($customer ?? false) === true;
 $extras     = $customer ? new IgniterShop\Mail\Libraries\EmailExtras() : null;
 $signature  = $extras?->signature($locale) ?? '';
 $help       = $extras?->help($locale) ?? '';
