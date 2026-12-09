@@ -20,7 +20,7 @@ use IgniterShop\Shop\Enums\SearchSort;
 <?= $this->section('main'); ?>
 <main class="mx-auto max-w-5xl space-y-8 px-4 py-8">
     <div class="space-y-4">
-        <h1 class="text-4xl sm:text-5xl"><?= esc($query === '' ? lang('Shop.search.title') : lang('Shop.search.resultsFor', [$query])); ?></h1>
+        <h1 class="text-4xl sm:text-5xl"><?= esc($query === '' ? lang('Shop.search.all') : lang('Shop.search.resultsFor', [$query])); ?></h1>
         <form method="get" action="<?= esc(url_to('search')); ?>" role="search" class="flex max-w-xl gap-2">
             <label for="search-page-query" class="sr-only"><?= esc(lang('Shop.search.label')); ?></label>
             <input type="search" id="search-page-query" name="q" value="<?= esc($query); ?>" maxlength="100"

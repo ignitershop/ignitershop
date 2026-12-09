@@ -16,6 +16,8 @@ use IgniterShop\Shop\ViewModels\SearchResults;
 /**
  * Storefront search: the results page (`search?q=`) with facets, sorting
  * and pagination, and the live results under the header search field.
+ * Without a query the page lists all the shop's own products, the target
+ * of the "all products" links.
  *
  * Both work without JavaScript (a plain GET form); with htmx the filters
  * swap only the results (`#search-results`) and typing in the header
@@ -35,22 +37,30 @@ class SearchController extends ShopController
         $sort     = SearchSort::fromQuery($this->request->getGet('sort'));
         $page     = Pagination::pageFrom($this->request->getGet('page'));
         $min      = $this->search()->minQueryLength();
-        $tooShort = mb_strlen($query) < $min;
+        $all      = $query === '';
+        $tooShort = ! $all && mb_strlen($query) < $min;
 
-        $results = $tooShort
-            ? SearchResults::none()
-            : $this->search()->search($query, $filters, $sort, $this->locale(), self::PER_PAGE, $page);
+        $results = match (true) {
+            $tooShort => SearchResults::none(),
+            $all      => $this->search()->allProducts($filters, $sort, $this->locale(), self::PER_PAGE, $page),
+            default   => $this->search()->search($query, $filters, $sort, $this->locale(), self::PER_PAGE, $page),
+        };
 
         $pagination = new Pagination($page, self::PER_PAGE, $results->total);
         $sortUrls   = [];
 
         foreach (SearchSort::cases() as $option) {
+            // Without a query nothing is more relevant than the rest
+            if ($all && $option === SearchSort::Relevance) {
+                continue;
+            }
+
             $sortUrls[$option->value] = self::url($query, $filters, $option, 1);
         }
 
         $data = [
             'meta' => new PageMeta(
-                $query === '' ? lang('Shop.search.title') : lang('Shop.search.resultsFor', [$query]),
+                $all ? lang('Shop.search.all') : lang('Shop.search.resultsFor', [$query]),
                 '',
                 self::url($query, new ProductFilters(), SearchSort::Relevance, 1),
             ),
@@ -61,6 +71,7 @@ class SearchController extends ShopController
             'filters'     => $filters,
             'sort'        => $sort,
             'sortUrls'    => $sortUrls,
+            'shownSort'   => $all && $sort === SearchSort::Relevance ? SearchSort::Newest : $sort,
             'pagination'  => $pagination,
             'clearUrl'    => self::url($query, new ProductFilters(), $sort, 1),
             'previousUrl' => $pagination->hasPrevious() ? self::url($query, $filters, $sort, $page - 1) : null,

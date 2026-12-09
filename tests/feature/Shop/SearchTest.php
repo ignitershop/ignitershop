@@ -161,6 +161,60 @@ final class SearchTest extends DatabaseTestCase
         $plain->assertRedirectTo(url_to('search') . '?q=tric');
     }
 
+    public function testWithoutAQueryThePageListsAllTheShopsOwnProducts(): void
+    {
+        [, , , , $category] = $this->catalog();
+        $this->products->setCategories($this->product('Mikina', 'HOOD-RED'), [$category]);
+        $business = (new CategoryService())->create(['is_business' => 1], [Locales::default() => ['name' => 'Pre firmy']]);
+        $this->products->setCategories($this->product('Reklamné pero', 'PEN-9'), [$business]);
+        $this->useDatabaseSearch();
+
+        $result = $this->get('search');
+
+        $result->assertOK();
+        $result->assertSee(lang('Shop.search.all'));
+        $result->assertDontSee(lang('Shop.search.tooShort', [2]));
+        $this->assertInBody($result, 'href="' . url_to('shop-product', 'tricko') . '"');
+        $this->assertInBody($result, 'href="' . url_to('shop-product', 'mikina') . '"');
+        $this->assertNotInBody($result, url_to('shop-product', 'reklamne-pero'));
+        $result->assertSee(lang('Shop.search.count', [2]));
+
+        // Nothing is more relevant without a query: the newest come first
+        $body = $this->body($result);
+        $this->assertStringNotContainsString('>' . lang('Shop.sort.relevance') . '<', $body);
+        $this->assertMatchesRegularExpression('#aria-current="true">' . preg_quote(lang('Shop.sort.newest'), '#') . '<#', $body);
+        $this->assertLessThan(strpos($body, url_to('shop-product', 'tricko')), strpos($body, url_to('shop-product', 'mikina')));
+    }
+
+    public function testAllProductsTakeTheFacetCountsFromTheEngine(): void
+    {
+        [, , $small, $large, $category] = $this->catalog();
+        $business                       = (new CategoryService())->create(['is_business' => 1], [Locales::default() => ['name' => 'Pre firmy']]);
+        $fake                           = $this->useFakeSearch()->searchReturns(new SearchResponse(
+            [],
+            0,
+            ['category_ids' => [$category => 1], 'option_value_ids' => [$small => 1, $large => 1]],
+            ['price_min' => ['min' => 2490, 'max' => 2490]],
+        ));
+
+        $result = $this->get('search?value[]=' . $small);
+
+        // The list comes from the database, the counts from the engine
+        $this->assertInBody($result, 'href="' . url_to('shop-product', 'tricko') . '"');
+        $this->assertInBody($result, 'name="value[]" value="' . $small . '" checked');
+        $this->assertInBody($result, 'name="category[]" value="' . $category . '"');
+
+        $search = $fake->lastQuery();
+        $this->assertSame('', $search->text);
+        $this->assertSame(0, $search->perPage);
+        $this->assertSame([
+            ['locale', '=', Locales::default()],
+            ['option_value_ids', 'in', [$small]],
+            ['category_ids', 'in', [$category]],
+        ], self::filters($search->filters));
+        $this->assertNotContains($business, $search->filters[2]->value);
+    }
+
     public function testATooShortQueryDoesNotSearch(): void
     {
         $fake = $this->useFakeSearch();

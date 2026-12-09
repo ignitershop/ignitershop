@@ -135,6 +135,48 @@ final readonly class ProductSearch
         );
     }
 
+    /**
+     * One page of all the shop's own products, filtered: the search page
+     * without a query. Products only in sections for businesses stay out,
+     * as on the home page. The list comes from the database; a search
+     * engine, when one is available, adds the facet counts.
+     */
+    public function allProducts(ProductFilters $filters, SearchSort $sort, string $locale, int $perPage, int $page): SearchResults
+    {
+        $scope   = $this->catalog->retailScope();
+        $listing = $this->catalog->filteredProducts($scope, $filters, null, $sort->listingSort(), $locale, $perPage, ($page - 1) * $perPage);
+        $hits    = array_map(self::plainHit(...), $listing['cards']);
+
+        $filter = $this->filters($locale, null, $filters);
+
+        if ($scope !== null) {
+            $filter[] = SearchFilter::in('category_ids', $scope);
+        }
+
+        $result = $this->engine->search(ProductIndexer::UID, new SearchQuery(
+            filters: $filter,
+            facets: ['category_ids', 'option_value_ids', 'price_min'],
+            perPage: 0,
+        ));
+
+        if ($result instanceof SearchResponse) {
+            return new SearchResults($hits, $listing['total'], $this->facets($result, $filters, $locale, true), true);
+        }
+
+        $available = $this->catalog->listingFacets($scope ?? $this->catalog->visibleCategoryIds());
+
+        return new SearchResults(
+            $hits,
+            $listing['total'],
+            new Facets(
+                $this->valueGroups(array_fill_keys($available['valueIds'], null), $filters, $locale, false),
+                $available['priceMin'],
+                $available['priceMax'],
+            ),
+            false,
+        );
+    }
+
     private function databaseSearch(string $query, SearchSort $sort, string $locale, int $perPage, int $page): SearchResults
     {
         $listing = $this->catalog->filteredProducts(null, new ProductFilters(), $query, $sort->listingSort(), $locale, $perPage, ($page - 1) * $perPage);

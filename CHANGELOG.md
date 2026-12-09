@@ -4,7 +4,17 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ## [Unreleased]
 
+### Changed
+
+- The home page's main button leads to all products by default, not to whichever category happens to be first, and its URL from Settings › Home page is used without a label too ([#15](https://github.com/ignitershop/ignitershop/issues/15)).
+
+### Removed
+
+- The language key `Shop.search.title` ("Vyhľadávanie"): the search page without a query is now "Všetky produkty" (`Shop.search.all`).
+
 ### Fixed
+
+- The search page without a query lists all the shop's own products, with filters, sorting and pages as a category, so the "all products" links (the home page's "Všetky produkty →" and main button) no longer lead to an empty page asking for two characters. Products only in sections for businesses stay out, as on the home page ([#17](https://github.com/ignitershop/ignitershop/issues/17)).
 
 - The product gallery's photo fills its square frame on wide screens. The link around it was a flex box, so the picture kept the width the image asks for in `sizes` (560px) and a portrait photo left a band on both sides once the frame was wider, for example on a 2K screen ([#7](https://github.com/ignitershop/ignitershop/issues/7)).
 
