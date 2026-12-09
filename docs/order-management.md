@@ -36,6 +36,15 @@ A link signed without an expiry (made before links expired, or while the lifetim
 
 A genuine link past its expiry opens the expired-link page (`ExpiredLinkPage`, status 410) instead of the order. It shows nothing about the order; it offers a sign-in button when the order belongs to an account, and a form "send me a new link" asking for the order's e-mail address, posting to `orders/{public id}/link`. When the address matches the order's (case-insensitive), `OrderLinkRequests` queues the `link` e-mail with a fresh link, always to the order's own address. The answer is the same whether the order exists and the address matched or not. Limits: `Orders::$linkResendsPerHour` requests per client an hour (default 10, IPv6 counted by /64, see `ClientAddress`), and per order one mail every `Orders::$linkResendCooldown` seconds (300) and at most `Orders::$linkResendDailyLimit` a day (5). A tampered or foreign link is still a plain 404.
 
+## Order e-mails
+
+Two optional details, both off so the e-mails stay as they were (`Config\Orders`, `.env`: `orders.<property>`):
+
+- `mailItemImages` puts a small picture (`mailItemImageWidth` pixels, an absolute URL of a JPEG rendition) in each item row of the confirmation: the variant's own first image, else the product's first general one, else its first at all. An item without a picture has none.
+- `mailProgress` shows four steps above the content of the confirmation, shipped and invoice e-mails: received, paid, being prepared, shipped. The latest reached step is highlighted, the others are done or still to come (an order can be shipped before it is paid, cash on delivery). A cancelled order shows none. The labels are language keys, `Orders.mail.progress.*`.
+
+An add-on adds a line to an item row through the `orders.mail.item` [slot](slots.md) (`order`, `item`), for example the text a customer asked to print on a personalised item: the cell returns inline-styled HTML, or `''`.
+
 ## Print pages
 
 `admin/orders/print/packing-slips?order_ids[]=…` and `admin/orders/print/pick-list?order_ids[]=…` (`PrintController`) render without the admin layout (`Views/Admin/print/layout.php`), with `public/assets/css/print.css` (A4, one order per page on paper) and a print button (`public/assets/js/print-page.js`).

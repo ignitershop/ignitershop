@@ -4,6 +4,10 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ## [Unreleased]
 
+### Added
+
+- Order e-mails can show a small picture in each item row of the confirmation (`Orders::$mailItemImages`, `$mailItemImageWidth`) and the steps of the order (received, paid, being prepared, shipped) with the current one highlighted in the confirmation, shipped and invoice e-mails (`Orders::$mailProgress`). Both are off by default. An add-on can add a line to an item row through the new slot `orders.mail.item` ([#19](https://github.com/ignitershop/ignitershop/issues/19), point 5).
+
 ### Changed
 
 - The home page's main button leads to all products by default, not to whichever category happens to be first, and its URL from Settings › Home page is used without a label too ([#15](https://github.com/ignitershop/ignitershop/issues/15)).
