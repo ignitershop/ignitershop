@@ -88,6 +88,6 @@ Subscriptions, digital downloads, bundles, multi-vendor marketplace, point of sa
 - ~~A standalone test harness, so the package's tests run without an installation~~ (done: `composer test` in the package).
 - Its own repository, a licence, Packagist, semantic versions and an upgrade guide.
 - The documentation site on ignitershop.com and an example installation.
-- Theme view overrides (a theme replacing a whole view, not only tokens).
+- ~~Theme view overrides (a theme replacing a whole view, not only tokens)~~ (done: CodeIgniter's `app/Views/overrides`, see [Themes](themes.md#overriding-a-view)).
 - A browser smoke test in CI and a monthly check of the pinned front-end libraries.
 - A retention job that anonymises old guest data (GDPR).

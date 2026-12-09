@@ -18,6 +18,7 @@
             <directory name="build" />
             <directory name="src/Testing/app" />
             <directory name="src/*/Views" />
+            <directory name="tests/_support/*/Views" />
             <file name="src/Testing/php-cs-fixer.php" />
             <file name="src/Testing/rector.php" />
         </ignoreFiles>

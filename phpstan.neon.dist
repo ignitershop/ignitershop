@@ -12,6 +12,7 @@ parameters:
 	excludePaths:
 		- src/Testing/app/*
 		- src/*/Views/*
+		- tests/_support/*/Views/*
 		# The shared tool configs: configuration, not code
 		- src/Testing/php-cs-fixer.php
 		- src/Testing/rector.php
