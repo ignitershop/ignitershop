@@ -76,9 +76,14 @@ final class OrderMailDetailsTest extends DatabaseTestCase
 
     public function testAnotherVariantsPictureIsNotShown(): void
     {
-        $other   = $this->makeVariant('OTHER', 1000);
         $variant = $this->makeVariant('MINE', 1000);
-        // The only picture of the product belongs to a different variant (a colour of its own)
+        // A second variant of the same product, with a picture of its own (a colour) as the product's only picture
+        $row = $this->db->table('product_variants')->where('id', $variant)->get()->getRowArray();
+        unset($row['id']);
+        $row['sku'] = 'OTHER';
+        $this->db->table('product_variants')->insert($row);
+        $other = (int) $this->db->insertID();
+        $this->assertSame($this->productOf($variant), $this->productOf($other));
         $this->addImage($this->productOf($variant), $other, 'other-colour.jpg', 0);
         $order = $this->placeOrder([$variant => 1]);
 
@@ -96,6 +101,18 @@ final class OrderMailDetailsTest extends DatabaseTestCase
         $html = $this->withConfig(['mailItemImages' => true], static fn (): string => (new OrderMailer())->render($order, OrderMailer::CONFIRMATION));
 
         $this->assertStringContainsString('gone.jpg-', $html);
+    }
+
+    public function testARefundedOrderStillHasItsPaidStep(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $this->db->table('orders')->where('id', $order->id)->update(['payment_status' => 'refunded']);
+        $order = model(OrderModel::class, false)->find($order->id);
+
+        $states = $this->withConfig(['mailProgress' => true], fn (): array => $this->states($order));
+
+        $this->assertSame('current', $states['paid']);
+        $this->assertSame('done', $states['received']);
     }
 
     public function testTheStepsFollowTheOrder(): void

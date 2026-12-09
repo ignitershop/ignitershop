@@ -6,6 +6,7 @@ namespace IgniterShop\Orders\Libraries;
 
 use IgniterShop\Orders\Config\Orders as OrdersConfig;
 use IgniterShop\Orders\Entities\Order;
+use IgniterShop\Orders\Enums\PaymentStatus;
 use IgniterShop\Orders\Enums\Status;
 
 /**
@@ -29,8 +30,9 @@ final class OrderProgress
 
         $status  = $order->status();
         $reached = [
-            'received'   => true,
-            'paid'       => $order->isPaid(),
+            'received' => true,
+            // A refunded order was paid: the step stays reached
+            'paid'       => $order->isPaid() || $order->paymentStatus() === PaymentStatus::Refunded,
             'processing' => $status !== Status::Pending,
             'shipped'    => $status === Status::Shipped || $status === Status::Completed,
         ];
