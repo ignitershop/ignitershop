@@ -216,7 +216,7 @@ deptrac:
     Shop: [Core, ShopContracts, Cart, Catalog, Media, Reviews, Search, Settings, Tax, Wishlist]
     Reviews: [Core, ShopContracts, Catalog, Customers, Orders]
     Wishlist: [Core, ShopContracts, Catalog, Customers, Discounts]
-    Pages: [Core, ShopContracts, Audit, Catalog, Languages, Settings, Shop]
+    Pages: [Core, ShopContracts, Audit, Catalog, Languages, Mail, Settings, Shop]
     Feeds: [Core, Catalog, Shop]
     Inquiries: [Core, AdminContracts, ShopContracts, Cart, Catalog, Customers, Orders, Pages, Returns, Settings, Shop, Tax]
     Account: [Core, Checkout, Customers, Orders, Returns, Reviews, Users]

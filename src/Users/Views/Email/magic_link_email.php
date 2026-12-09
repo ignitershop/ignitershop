@@ -6,6 +6,7 @@ $link = url_to('verify-magic-link') . '?token=' . urlencode($token);
 <?= $this->extend('IgniterShop\Users\Views\Email\layout'); ?>
 
 <?= $this->section('title'); ?><?= lang('Auth.magicLinkSubject'); ?><?= $this->endSection(); ?>
+<?= $this->section('customer'); ?>1<?= $this->endSection(); ?>
 
 <?= $this->section('content'); ?>
 <p style="margin: 0 0 24px;"><?= esc(lang('Users.magicLinkMailBody', [setting('Auth.magicLinkLifetime') / 60])); ?></p>

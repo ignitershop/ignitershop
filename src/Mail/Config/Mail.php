@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace IgniterShop\Mail\Config;
 
 use CodeIgniter\Config\BaseConfig;
+use IgniterShop\Mail\Contracts\EmailLinkProviderInterface;
 use IgniterShop\Mail\Contracts\MailProviderInterface;
 use IgniterShop\Mail\Drivers\EnvProvider;
 use IgniterShop\Mail\Drivers\GoogleWorkspaceRelayProvider;
@@ -88,6 +89,48 @@ class Mail extends BaseConfig
      * Where customers' replies go. Empty: the sender.
      */
     public string $replyTo = '';
+
+    /**
+     * Whether customer e-mails (not the staff's) have the help line under
+     * the card, "Questions? Just reply to this e-mail." (language key
+     * `Mail.email.helpLine`).
+     */
+    public bool $emailHelpLine = false;
+
+    /**
+     * Address of the social link under the card of customer e-mails (an
+     * http(s) URL), shown with the label `Mail.email.social.label`. Empty:
+     * no link. The signature at the end of the card is set with the
+     * language keys `Mail.email.signature.line`, `.name` and `.tagline`
+     * (empty = none).
+     */
+    public string $emailSocialUrl = '';
+
+    /**
+     * Font stack of the signature: web-safe script fonts, names with spaces
+     * in single quotes, at most 200 characters.
+     */
+    public string $emailSignatureFont = "'Brush Script MT', 'Segoe Script', cursive";
+
+    /**
+     * Links to the terms, the returns and the contact pages in the footer
+     * of customer e-mails, when those pages are published.
+     */
+    public bool $emailFooterLinks = false;
+
+    /**
+     * Classes that supply the footer links. Another domain appends its own
+     * from its Config/Registrar.php (the list is appended to, written out
+     * by `order`, 100 when left out):
+     *
+     *     public static function Mail(): array
+     *     {
+     *         return ['linkProviders' => [['class' => EmailLinks::class, 'order' => 30]]];
+     *     }
+     *
+     * @var list<array{class: class-string<EmailLinkProviderInterface>, order?: int}|class-string<EmailLinkProviderInterface>>
+     */
+    public array $linkProviders = [];
 
     /**
      * Seconds to wait for the SMTP server.

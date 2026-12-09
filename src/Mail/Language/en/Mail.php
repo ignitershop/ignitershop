@@ -82,6 +82,17 @@ return [
         'host'  => 'Enter a host name or an IP address, e.g. smtp.example.com.',
         'noKey' => 'The password cannot be stored: the server has no encryption key (encryption.key).',
     ],
+    'email' => [
+        'signature' => [
+            'line'    => '',
+            'name'    => '',
+            'tagline' => '',
+        ],
+        'helpLine' => 'Questions? Just reply to this e-mail.',
+        'social'   => [
+            'label' => '',
+        ],
+    ],
     'seller' => [
         'companyId' => 'Company ID',
         'taxId'     => 'Tax ID',

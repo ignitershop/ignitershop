@@ -22,4 +22,5 @@
     'footer'  => $seller ? '' : lang('Returns.mail.footer', [(string) setting('Shop.name')]),
     'footerHtml' => null,
     'width' => null,
+    'customer' => ! $seller,
 ], ['saveData' => false]); ?>

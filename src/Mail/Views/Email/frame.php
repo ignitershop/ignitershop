@@ -11,6 +11,7 @@
  *         'content' => $this->renderSection('content'),
  *         'action'  => ['url' => $link, 'label' => lang('Orders.mail.viewOrder')],
  *         'footer'  => lang('Orders.mail.footer', [setting('Shop.name')]),
+ *         'customer' => true, // an e-mail to a customer: the optional signature, help line and links
  *     ]); ?>
  *
  * Pass every variable below, null where there is none: the renderer keeps
@@ -25,6 +26,7 @@
  * @var string|null                                                    $footer     plain text
  * @var string|null                                                    $footerHtml HTML under the footer text, already escaped (seller details, who signed in)
  * @var int|null                                                       $width      of the card in pixels, default 600
+ * @var bool|null                                                      $customer   whether the e-mail goes to a customer: it gets the optional signature, help line, social link and footer links (EmailExtras)
  *
  * The colours, the fonts and the logo come from Config\Mail (emailTheme()).
  * The logo, when one is set, replaces the header's text.
@@ -48,6 +50,13 @@ $brandCell = $theme['logo'] !== ''
 if ($theme['headingFont'] !== $theme['font']) {
     $content = str_replace(['<h1 style="', '<h2 style="'], ['<h1 style="' . $headFont . ' ', '<h2 style="' . $headFont . ' '], $content);
 }
+?>
+<?php
+$customer = ($customer ?? false) === true;
+$extras     = $customer ? new IgniterShop\Mail\Libraries\EmailExtras() : null;
+$signature  = $extras?->signature($locale) ?? '';
+$help       = $extras?->help($locale) ?? '';
+$footerHtml = ($extras?->footerLinks($locale) ?? '') . $footerHtml;
 ?>
 <!DOCTYPE html>
 <html lang="<?= esc($locale, 'attr'); ?>">
@@ -82,8 +91,14 @@ if ($theme['headingFont'] !== $theme['font']) {
                             <?php elseif ($action !== null) : ?>
                                 <p style="margin: 24px 0 0;"><a href="<?= esc($action['url'], 'attr'); ?>" style="color: <?= $theme['text']; ?>; font-weight: bold;"><?= esc($action['label']); ?></a></p>
                             <?php endif; ?>
+                            <?= $signature; ?>
                         </td>
                     </tr>
+                    <?php if ($help !== '') : ?>
+                        <tr>
+                            <td align="center" style="<?= $font; ?> color: <?= $theme['muted']; ?>;"><?= $help; ?></td>
+                        </tr>
+                    <?php endif; ?>
                     <?php if ($footer !== '' || $footerHtml !== '') : ?>
                         <tr>
                             <td align="center" style="padding-top: 16px; <?= $font; ?> font-size: 12px; line-height: 18px; color: <?= $theme['muted']; ?>;" data-mail-footer>

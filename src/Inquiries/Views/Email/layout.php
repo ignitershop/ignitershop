@@ -20,4 +20,5 @@
     'footer'  => $seller ? '' : lang('Inquiries.mail.footer'),
     'footerHtml' => null,
     'width' => null,
+    'customer' => ! $seller,
 ], ['saveData' => false]); ?>
