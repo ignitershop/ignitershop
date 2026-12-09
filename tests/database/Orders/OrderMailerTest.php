@@ -203,6 +203,7 @@ final class OrderMailerTest extends DatabaseTestCase
             (new OrderMailer())->send($order->id, OrderMailer::CONFIRMATION);
         } finally {
             service('settings')->forget('Seller.companyName');
+            service('settings')->forget('Shop.name');
         }
 
         $body = (string) ($this->email->archive['body'] ?? '');
