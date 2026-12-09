@@ -130,6 +130,13 @@ return [
             'heading' => 'Ďakujeme za objednávku {0}',
             'intro'   => 'Vašu objednávku sme prijali a pripravíme ju. Tu je jej súhrn.',
         ],
+        'processing' => [
+            'subject' => 'Začali sme pripravovať objednávku {0}',
+            'heading' => 'Pripravujeme objednávku {0}',
+            'body'    => 'Začali sme pripravovať vašu objednávku. Ak máte otázky, stačí odpovedať na tento e-mail.',
+            // Nepovinné, prázdne znamená bez riadku: kedy balík odíde, napr. „Zvyčajne ho odošleme do 5 pracovných dní.“
+            'timing' => '',
+        ],
         'shipped' => [
             'subject' => 'Objednávka {0} je na ceste',
             'heading' => 'Objednávka {0} bola odoslaná',

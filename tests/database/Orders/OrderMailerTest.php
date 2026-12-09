@@ -8,6 +8,7 @@ use CodeIgniter\Config\Services;
 use CodeIgniter\Test\Mock\MockEmail;
 use Config\Email;
 use IgniterShop\Mail\Config\Mail;
+use IgniterShop\Orders\Config\Orders as OrdersConfig;
 use IgniterShop\Orders\Enums\Status;
 use IgniterShop\Orders\Jobs\OrderMailJob;
 use IgniterShop\Orders\Libraries\OrderMailer;
@@ -97,7 +98,7 @@ final class OrderMailerTest extends DatabaseTestCase
         $this->assertStringContainsString('Scan the fake payment QR (' . Locales::default() . ')', $body);
 
         // The next mail of the same worker does not carry the QR along.
-        (new OrderMailer())->send($order->id, OrderMailer::CANCELLED);
+        (new OrderMailer())->send($order->id, OrderMailer::LINK);
         $this->assertSame([], $this->email->archive['attachments'] ?? null);
     }
 
@@ -169,8 +170,95 @@ final class OrderMailerTest extends DatabaseTestCase
         (new OrderMailer())->send($order->id, OrderMailer::SHIPPED);
         $this->assertSame(lang('Orders.mail.shipped.subject', [$order->number]), $this->email->archive['subject'] ?? null);
 
+        $order = (new OrderStatus())->change($order, Status::Cancelled);
         (new OrderMailer())->send($order->id, OrderMailer::CANCELLED);
         $this->assertSame(lang('Orders.mail.cancelled.subject', [$order->number]), $this->email->archive['subject'] ?? null);
+    }
+
+    public function testAStatusMailForAStatusTheOrderHasLeftIsSkipped(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $order = (new OrderStatus())->change($order, Status::Processing);
+        $order = (new OrderStatus())->change($order, Status::Shipped);
+
+        // What a carrier sync does: the order went through processing to shipped before the queue ran
+        (new OrderMailer())->send($order->id, OrderMailer::PROCESSING);
+        $this->assertNull($this->email->archive);
+
+        (new OrderMailer())->send($order->id, OrderMailer::SHIPPED);
+        $this->assertNotNull($this->email->archive);
+    }
+
+    public function testALateProcessingOrShippedMailAfterACancellationIsSkipped(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $order = (new OrderStatus())->change($order, Status::Processing);
+        $order = (new OrderStatus())->change($order, Status::Cancelled);
+
+        foreach ([OrderMailer::PROCESSING, OrderMailer::SHIPPED] as $mail) {
+            (new OrderMailer())->send($order->id, $mail);
+            $this->assertNull($this->email->archive, $mail);
+        }
+
+        (new OrderMailer())->send($order->id, OrderMailer::CANCELLED);
+        $this->assertNotNull($this->email->archive);
+    }
+
+    public function testAStatusWithoutATemplateInStatusMailsDoesNotBreakTheStatusChange(): void
+    {
+        $order  = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $config = config(OrdersConfig::class);
+        $kept   = $config->statusMails;
+
+        $config->statusMails = [...$kept, 'completed'];
+
+        try {
+            $order = (new OrderStatus())->change($order, Status::Processing);
+            $order = (new OrderStatus())->change($order, Status::Shipped);
+            $order = (new OrderStatus())->change($order, Status::Completed);
+        } finally {
+            $config->statusMails = $kept;
+        }
+
+        $this->assertSame(Status::Completed, $order->status());
+        $this->assertSame(0, db_connect()->table('queue_jobs')->like('payload', '"completed"')->countAllResults());
+    }
+
+    public function testTheProcessingMailIsRenderedInTheOrdersLanguage(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1], ['locale' => Locales::second()]);
+        $order = (new OrderStatus())->change($order, Status::Processing);
+
+        (new OrderMailer())->send($order->id, OrderMailer::PROCESSING);
+
+        $this->assertSame(lang('Orders.mail.processing.subject', [$order->number], Locales::second()), $this->email->archive['subject'] ?? null);
+        $body = (string) ($this->email->archive['body'] ?? '');
+        $this->assertStringContainsString(lang('Orders.mail.processing.heading', [$order->number], Locales::second()), $body);
+        $this->assertStringContainsString(lang('Orders.mail.processing.body', [], Locales::second()), $body);
+        $this->assertStringNotContainsString('data-processing-timing', $body, 'the timing line is empty unless a shop sets it');
+    }
+
+    public function testTheProcessingMailIsOffByDefaultAndQueuedWhenListed(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $jobs  = static fn (): int => db_connect()->table('queue_jobs')->like('payload', 'processing')->countAllResults();
+
+        (new OrderStatus())->change($order, Status::Processing);
+        $this->assertSame(0, $jobs());
+
+        $second = $this->placeOrder([$this->makeVariant('B-1', 1000) => 1]);
+        $config = config(OrdersConfig::class);
+        $kept   = $config->statusMails;
+
+        $config->statusMails = [...$kept, 'processing'];
+
+        try {
+            (new OrderStatus())->change($second, Status::Processing);
+        } finally {
+            $config->statusMails = $kept;
+        }
+
+        $this->assertSame(1, $jobs());
     }
 
     public function testTheFooterShowsTheSellerFromTheSettings(): void

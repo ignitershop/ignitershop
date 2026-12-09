@@ -168,6 +168,19 @@ final class OrderMailDetailsTest extends DatabaseTestCase
         }
     }
 
+    public function testTheProcessingEmailShowsTheStepsWithProcessingCurrent(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $order = (new OrderStatus())->change($order, Status::Processing);
+
+        $on  = $this->withConfig(['mailProgress' => true], static fn (): string => (new OrderMailer())->render($order, OrderMailer::PROCESSING));
+        $off = (new OrderMailer())->render($order, OrderMailer::PROCESSING);
+
+        $this->assertStringContainsString('data-order-progress', $on);
+        $this->assertMatchesRegularExpression('/data-step="processing"[^>]*data-state="current"|data-state="current"[^>]*data-step="processing"/', $on);
+        $this->assertStringNotContainsString('data-order-progress', $off);
+    }
+
     public function testTheStepsAreInTheCustomersLanguage(): void
     {
         $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1], ['locale' => Locales::second()]);

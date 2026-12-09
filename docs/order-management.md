@@ -41,9 +41,13 @@ A genuine link past its expiry opens the expired-link page (`ExpiredLinkPage`, s
 Two optional details, both off so the e-mails stay as they were (`Config\Orders`, `.env`: `orders.<property>`):
 
 - `mailItemImages` puts a small picture (`mailItemImageWidth` pixels, an absolute URL of a JPEG rendition) in each item row of the confirmation: the variant's own first image, else the product's first general one, never another variant's. An item without such a picture has none; a variant that was deleted since still gets its picture.
-- `mailProgress` shows four steps above the content of the confirmation, shipped and invoice e-mails: received, paid, being prepared, shipped. The latest reached step is highlighted, the others are done or still to come (an order can be shipped before it is paid, cash on delivery). A cancelled order shows none. The labels are language keys, `Orders.mail.progress.*`.
+- `mailProgress` shows four steps above the content of the confirmation, processing, shipped and invoice e-mails: received, paid, being prepared, shipped. The latest reached step is highlighted, the others are done or still to come (an order can be shipped before it is paid, cash on delivery). A cancelled order shows none. The labels are language keys, `Orders.mail.progress.*`.
 
 An add-on adds a line to an item row through the `orders.mail.item` [slot](slots.md) (`order`, `item`), for example the text a customer asked to print on a personalised item: the cell returns inline-styled HTML, or `''`.
+
+The customer gets an e-mail when the order moves to a status in `Orders::$statusMails` that has a template: `shipped` and `cancelled` by default, and `processing`, which is off. A made-to-order shop turns it on by listing it in its `app/Config/Orders.php` (`public array $statusMails = ['processing', 'shipped', 'cancelled'];`) or by appending it from a Registrar (`return ['statusMails' => ['processing']];`; a list is appended to). `.env` cannot add entries to a list. This tells the customer that work has started. The texts are language keys, `Orders.mail.processing.*`; `timing` is empty by default and a shop fills it in its own `app/Language/<locale>/Orders.php` to say when the parcel should leave ("We usually send it within 5 working days."), which then shows as a second paragraph.
+
+A status mail is dropped when it is sent if the order has moved on by then: the processing mail never goes out for an order that has already shipped or been cancelled (the queue ran late, or a carrier sync stepped the order from pending through processing to shipped at once), and the customer gets only the mails of the later statuses that are switched on. A status listed in `statusMails` that has no template is logged and skipped.
 
 ## Print pages
 

@@ -516,7 +516,7 @@ CodeIgniter's own `Config\Email` (`.env`: `email.*`) is where the default `env` 
 | Property | Type | Default | Kind | Meaning |
 |---|---|---|---|---|
 | `mailQueue` | `string` | `"emails"` |  | Queue the order e-mails are pushed to. |
-| `statusMails` | `array` | `["shipped","cancelled"]` |  | Status changes the customer gets an e-mail about. |
+| `statusMails` | `array` | `["shipped","cancelled"]` |  | Status changes the customer gets an e-mail about: those with a template (`shipped`, `cancelled`, `processing`). |
 | `mailItemImages` | `bool` | `false` |  | Order e-mails show a small picture in each item row (the variant's or the product's first image). |
 | `mailItemImageWidth` | `int` | `64` |  | Width in pixels of those pictures. |
 | `mailProgress` | `bool` | `false` |  | Order e-mails show the steps of the order (received, paid, being prepared, shipped) with the current one highlighted. |
