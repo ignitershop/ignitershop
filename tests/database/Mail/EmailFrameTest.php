@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Database\Mail;
 
+use CodeIgniter\Shield\Entities\User;
 use IgniterShop\Mail\Config\Mail;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Testing\Locales;
@@ -122,12 +123,64 @@ final class EmailFrameTest extends DatabaseTestCase
         }
     }
 
-    public function testABrandOfItsOwnKeepsTheTextHeader(): void
+    public function testTheLogoShowsWhateverTheBrandPassedIs(): void
     {
+        service('settings')->set('Shop.name', 'Demo Shop');
+
         $html = $this->withConfig(['emailLogo' => 'https://example.com/mail-logo.png'], fn (): string => $this->frame(['brand' => 'Jan Demo - DEMO']));
 
-        $this->assertStringContainsString('data-mail-brand>Jan Demo - DEMO</td>', $html);
-        $this->assertStringNotContainsString('<img', $html);
+        $this->assertStringContainsString('data-mail-brand><img', $html);
+        $this->assertStringContainsString('alt="Demo&#x20;Shop"', $html);
+        $this->assertStringNotContainsString('Jan Demo', $html);
+    }
+
+    public function testACallerThatOmitsTheBrandGetsTheShopName(): void
+    {
+        service('settings')->set('Shop.name', 'Demo Shop');
+        // Earlier tests of the run may have left data in the shared renderer
+        service('renderer')->resetData();
+
+        $html = view('IgniterShop\Mail\Views\Email\frame', [
+            'subject' => 'S', 'locale' => null, 'content' => '<p>C</p>',
+            'action'  => null, 'footer' => null, 'footerHtml' => null, 'width' => null,
+        ], ['saveData' => false]);
+
+        $this->assertStringContainsString('data-mail-brand>Demo Shop</td>', $html);
+    }
+
+    public function testTheTextHeaderUsesTheHeadingFont(): void
+    {
+        service('settings')->set('Shop.name', 'Demo Shop');
+
+        $html = $this->withConfig(['emailHeadingFont' => 'Georgia, serif'], fn (): string => $this->frame(['brand' => 'Jan Demo - DEMO']));
+
+        $this->assertStringContainsString('font-family: Georgia, serif; font-size: 18px; font-weight: bold; color: #1c1917;" data-mail-brand>Jan Demo - DEMO</td>', $html);
+    }
+
+    public function testFontStacksNeedBalancedSingleQuotes(): void
+    {
+        $fonts = static function (string $stack): string {
+            $config            = config(Mail::class);
+            $before            = $config->emailFont;
+            $config->emailFont = $stack;
+
+            try {
+                return $config->emailTheme()['font'];
+            } finally {
+                $config->emailFont = $before;
+            }
+        };
+        $default = 'Helvetica, Arial, sans-serif';
+
+        $this->assertSame("'Segoe UI', Arial, sans-serif", $fonts("'Segoe UI', Arial, sans-serif"));
+        $this->assertSame("Georgia, 'Times New Roman', serif", $fonts("Georgia, 'Times New Roman', serif"));
+        // What CodeIgniter's .env reader leaves of a value that starts with a quote, and other unbalanced or double quotes
+        $this->assertSame($default, $fonts("Segoe UI', Arial, sans-serif"));
+        $this->assertSame($default, $fonts("'Segoe UI, Arial"));
+        $this->assertSame($default, $fonts("'Segoe UI', 'Arial"));
+        $this->assertSame($default, $fonts('"Segoe UI", Arial'));
+        $this->assertSame($default, $fonts('Arial,, serif'));
+        $this->assertSame($default, $fonts(str_repeat('Arial, ', 40) . 'serif'), 'more than 200 characters');
     }
 
     public function testColoursAndFontsComeFromTheConfig(): void
@@ -153,6 +206,28 @@ final class EmailFrameTest extends DatabaseTestCase
         $this->assertStringContainsString("font-family: Georgia, 'Times New Roman', serif; font-size: 18px; font-weight: bold; color: #3b2f2a;\" data-mail-brand>Demo Shop", $html);
         $this->assertStringContainsString("<h1 style=\"font-family: Georgia, 'Times New Roman', serif; margin: 0;\">Nadpis</h1>", $html);
         $this->assertStringContainsString('<p>Text</p>', $html);
+    }
+
+    public function testTheButtonsOfAccountEmailsFollowTheTheme(): void
+    {
+        $who  = ['user' => new User(['username' => 'jane']), 'ipAddress' => '127.0.0.1', 'userAgent' => 'Test', 'date' => '2026-12-09'];
+        $mail = [
+            'IgniterShop\Users\Views\Email\magic_link_email'   => ['token' => 'abc'],
+            'IgniterShop\Users\Views\Email\staff_invite_email' => ['link' => 'https://example.com/invite', 'days' => 3],
+        ];
+
+        foreach ($mail as $view => $data) {
+            $default = view($view, $data + $who, ['saveData' => false]);
+            $this->assertStringContainsString('bgcolor="#1c1917"', $default, $view);
+            $this->assertStringContainsString('font-weight: bold; color: #ffffff; text-decoration: none;', $default, $view);
+
+            $themed = $this->withConfig(
+                ['emailAccentColor' => '#b45309', 'emailButtonTextColor' => '#fefce8', 'emailFont' => 'Verdana, sans-serif'],
+                static fn (): string => view($view, $data + $who, ['saveData' => false]),
+            );
+            $this->assertStringContainsString('bgcolor="#b45309"', $themed, $view);
+            $this->assertStringContainsString('font-family: Verdana, sans-serif; font-size: 15px; font-weight: bold; color: #fefce8;', $themed, $view);
+        }
     }
 
     public function testInvalidValuesFallBackToTheDefaults(): void

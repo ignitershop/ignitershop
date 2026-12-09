@@ -139,7 +139,9 @@ class Mail extends BaseConfig
 
     /**
      * Font stack of the e-mails (a CSS font-family value; web-safe fonts
-     * only, mail clients do not load web fonts).
+     * only, mail clients do not load web fonts): names separated by commas,
+     * a name with spaces in single quotes (never double), at most 200
+     * characters. Anything else falls back to the default.
      */
     public string $emailFont = 'Helvetica, Arial, sans-serif';
 
@@ -193,7 +195,10 @@ class Mail extends BaseConfig
     {
         $value = trim($value);
 
-        return $value !== '' && strlen($value) <= 200 && preg_match('/\A[\w ,\'-]+\z/', $value) === 1 ? $value : $default;
+        // Names separated by commas, each plain or in a pair of single quotes: an unbalanced quote (CodeIgniter's .env reader drops a leading one) would break the style attribute
+        $name = "(?:[\\w -]+|'[\\w -]+')";
+
+        return $value !== '' && strlen($value) <= 200 && preg_match('/\A' . $name . '(?:\s*,\s*' . $name . ')*\z/', $value) === 1 ? $value : $default;
     }
 
     private function logoUrl(): string

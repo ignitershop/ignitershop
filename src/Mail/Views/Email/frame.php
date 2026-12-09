@@ -27,11 +27,10 @@
  * @var int|null                                                       $width      of the card in pixels, default 600
  *
  * The colours, the fonts and the logo come from Config\Mail (emailTheme()).
- * The logo replaces the header only when it is the shop's name (no own brand).
+ * The logo, when one is set, replaces the header's text.
  */
 $locale ??= service('request')->getLocale();
-$ownBrand = $brand !== null && $brand !== (string) setting('Shop.name');
-$brand ??= (string) setting('Shop.name');
+$brand = isset($brand) ? $brand : (string) setting('Shop.name');
 $action ??= null;
 $footer ??= '';
 $footerHtml ??= '';
@@ -41,9 +40,9 @@ $accent   = $theme['button'];
 $font     = 'font-family: ' . $theme['font'] . ';';        // checked by emailTheme(): letters, digits, space, comma, quote, hyphen
 $headFont = 'font-family: ' . $theme['headingFont'] . ';';
 
-$brandCell = $theme['logo'] !== '' && ! $ownBrand
-    ? '<td align="center" style="padding-bottom: 24px;" data-mail-brand><img src="' . esc($theme['logo'], 'attr') . '" alt="' . esc($brand, 'attr') . '" width="' . $theme['logoWidth'] . '" style="display: block; margin: 0 auto; border: 0; height: auto; max-width: 100%; width: ' . $theme['logoWidth'] . 'px;"></td>' . "\n"
-    : '<td align="center" style="padding-bottom: 24px; ' . ($ownBrand ? $font : $headFont) . ' font-size: 18px; font-weight: bold; color: ' . $theme['text'] . ';" data-mail-brand>' . esc($brand) . '</td>' . "\n";
+$brandCell = $theme['logo'] !== ''
+    ? '<td align="center" style="padding-bottom: 24px;" data-mail-brand><img src="' . esc($theme['logo'], 'attr') . '" alt="' . esc((string) setting('Shop.name'), 'attr') . '" width="' . $theme['logoWidth'] . '" style="display: block; margin: 0 auto; border: 0; height: auto; max-width: 100%; width: ' . $theme['logoWidth'] . 'px;"></td>' . "\n"
+    : '<td align="center" style="padding-bottom: 24px; ' . $headFont . ' font-size: 18px; font-weight: bold; color: ' . $theme['text'] . ';" data-mail-brand>' . esc($brand) . '</td>' . "\n";
 
 if ($theme['headingFont'] !== $theme['font']) {
     $content = str_replace(['<h1 style="', '<h2 style="'], ['<h1 style="' . $headFont . ' ', '<h2 style="' . $headFont . ' '], $content);

@@ -55,7 +55,7 @@ Every e-mail shares one frame, `IgniterShop\Mail\Views\Email\frame`: the shop na
 
 ### Look of the e-mails
 
-Every setting is optional; with none, the e-mails look as they always did. Set them in `.env` (`mail.emailCardColor = #fffdf9`) or, for several at once, from a `Config/Registrar.php` of the installation:
+Every setting is optional; with none, the e-mails look as they always did. The theme covers the frame (page, card, header, footer) and the buttons of the e-mails; colours written inside a content view (for example the grey of a note or a code box) are not part of it. Set them in `.env` (`mail.emailCardColor = #fffdf9`) or, for several at once, from a `Config/Registrar.php` of the installation:
 
 ```php
 public static function Mail(): array
@@ -71,9 +71,9 @@ public static function Mail(): array
 }
 ```
 
-- **Logo**: `emailLogo` is a raster image (PNG or JPEG: Outlook and Gmail do not show SVG, which is why it is not the storefront's `Shop.logo`) as an absolute `http(s)` URL, or a path on the site (`/img/mail.png`) that is made absolute. It replaces the shop's name in the header, with the shop's name as alt text, at `emailLogoWidth` pixels (upload an image twice as wide for sharp screens). An e-mail with a header of its own (the seller's name in returns and requests) keeps the text. Anything that is not an `http(s)` address is ignored.
+- **Logo**: `emailLogo` is a raster image (PNG or JPEG: Outlook and Gmail do not show SVG, which is why it is not the storefront's `Shop.logo`) as an absolute `http(s)` URL, or a path on the site (`/img/mail.png`) that is made absolute. It replaces the shop's name in the header, with the shop's name as alt text, at `emailLogoWidth` pixels (upload an image twice as wide for sharp screens). Every e-mail with a header shows the logo, whatever brand it passes; without a logo the header is the text. Anything that is not an `http(s)` address is ignored.
 - **Colours** are hex colours (`#abc` or `#aabbcc`): `emailBackgroundColor`, `emailCardColor`, `emailBorderColor`, `emailTextColor`, `emailMutedColor` (the footer), `emailBarColor` (a bar along the top of the card, empty for none), `emailAccentColor` (the button) and `emailButtonTextColor`. A value that is not a hex colour falls back to the default.
-- **Fonts**: `emailFont` for the text and `emailHeadingFont` for the headings and the header's name (empty: the same as the text). Use web-safe stacks, mail clients do not load web fonts; a stack with characters other than letters, digits, spaces, commas, hyphens and quotes is ignored.
+- **Fonts**: `emailFont` for the text and `emailHeadingFont` for the headings and the header's name (empty: the same as the text). Use web-safe stacks, mail clients do not load web fonts. Separate the names with commas and put a name with spaces in **single** quotes (`'Segoe UI', Arial, sans-serif`); a stack with double quotes, an unbalanced quote (also what `.env` leaves of a value that starts with a quote: put such a stack in a Registrar), other characters or more than 200 characters is ignored and the default is used.
 
 Each domain keeps a thin layout that its e-mail views extend (`IgniterShop\Orders\Views\Email\layout`, `seller_layout`, `IgniterShop\Returns\…`, `IgniterShop\Inquiries\…`, `IgniterShop\Users\…`); the layout renders the frame with its section. Pass every frame variable, `null` where there is none: CI4's renderer keeps the data of earlier views in the same request, so a missing one would show the previous e-mail's value in a queue worker.
 
