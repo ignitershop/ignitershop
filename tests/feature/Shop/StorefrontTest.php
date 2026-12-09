@@ -95,6 +95,26 @@ final class StorefrontTest extends DatabaseTestCase
         $this->assertStringNotContainsString('Reklamné pero', $newest);
     }
 
+    public function testHomeMainButtonGoesToAllProducts(): void
+    {
+        $this->category('Darčeky', 'Gifts');
+
+        $body = (string) $this->get('/')->response()->getBody();
+
+        // Not the first category: all the shop's products
+        $this->assertStringContainsString('<a href="' . esc(url_to('search'), 'attr') . '" class="btn btn-primary">' . lang('Shop.home.shopNow') . ' →</a>', $body);
+    }
+
+    public function testHomeMainButtonUsesItsUrlWithoutALabel(): void
+    {
+        $this->category('Darčeky', 'Gifts');
+        service('settings')->set('Home.heroPrimaryUrl', '/c/darceky');
+
+        $body = (string) $this->get('/')->response()->getBody();
+
+        $this->assertStringContainsString('<a href="' . esc(site_url('c/darceky'), 'attr') . '" class="btn btn-primary">' . lang('Shop.home.shopNow') . ' →</a>', $body);
+    }
+
     public function testHomeListsTopLevelCategories(): void
     {
         $parent = $this->category('Doplnky', 'Accessories');

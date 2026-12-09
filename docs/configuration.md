@@ -720,8 +720,8 @@ CodeIgniter's own `Config\Email` (`.env`: `email.*`) is where the default `env` 
 | `heroTitle` | `string` | `''` | Settings | Hero title. |
 | `heroAccent` | `string` | `''` | Settings | Words after the title in the accent colour, e.g. the last word. |
 | `heroText` | `string` | `''` | Settings | Text beside the title. |
-| `heroPrimaryLabel` | `string` | `''` | Settings | Main button. |
-| `heroPrimaryUrl` | `string` | `''` | Settings | URL of the main button. |
+| `heroPrimaryLabel` | `string` | `''` | Settings | Main button. Empty: "Do obchodu" (`Shop.home.shopNow`). |
+| `heroPrimaryUrl` | `string` | `''` | Settings | URL of the main button. Empty: all products (the search page without a query). |
 | `heroSecondaryLabel` | `string` | `''` | Settings | Second button. |
 | `heroSecondaryUrl` | `string` | `''` | Settings | URL of the second button. |
 | `heroSecondaryDefault` | `array` | `[]` |  | The second button while its label is empty: `['route' => …, 'label' => …]`, a named storefront route and the language key of its label, set by the package that owns the page. |

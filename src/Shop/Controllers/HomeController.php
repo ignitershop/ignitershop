@@ -58,10 +58,15 @@ class HomeController extends ShopController
         // The current language's text, else the default language's
         $text = static fn (string $field): string => $settings->value($field, $locale);
 
-        $primaryUrl = $text('heroPrimaryUrl');
-        $primary    = $text('heroPrimaryLabel') !== ''
-            ? ['label' => $text('heroPrimaryLabel'), 'url' => $primaryUrl !== '' ? $this->link($primaryUrl) : url_to('search')]
-            : ['label' => lang('Shop.home.shopNow'), 'url' => $categories === [] ? url_to('search') : url_to('shop-category', $categories[0]->slug)];
+        // Each part has its own default: the URL is used without a label too.
+        // The default target is all the shop's products (the search page
+        // without a query), not whichever category happens to be first.
+        $primaryUrl   = $text('heroPrimaryUrl');
+        $primaryLabel = $text('heroPrimaryLabel');
+        $primary      = [
+            'label' => $primaryLabel !== '' ? $primaryLabel : lang('Shop.home.shopNow'),
+            'url'   => $primaryUrl !== '' ? $this->link($primaryUrl) : url_to('search'),
+        ];
 
         $secondary = null;
 

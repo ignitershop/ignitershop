@@ -107,6 +107,28 @@ final readonly class StorefrontCatalog
     }
 
     /**
+     * The categories of the shop's own products: every visible category
+     * outside the sections for businesses, or null when there is no such
+     * section (every product is the shop's own).
+     *
+     * @return list<int>|null
+     */
+    public function retailScope(): ?array
+    {
+        return $this->categories->retailScope();
+    }
+
+    /**
+     * Every visible category.
+     *
+     * @return list<int>
+     */
+    public function visibleCategoryIds(): array
+    {
+        return array_keys($this->categories->all());
+    }
+
+    /**
      * One page of the products in any of the given categories.
      *
      * @param list<int> $categoryIds

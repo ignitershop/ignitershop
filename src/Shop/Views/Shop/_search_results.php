@@ -11,8 +11,9 @@
  * @var string|null                            $previousUrl
  * @var string                                 $query
  * @var IgniterShop\Shop\ViewModels\SearchResults   $results
+ * @var IgniterShop\Shop\Enums\SearchSort      $shownSort the order marked as current
  * @var IgniterShop\Shop\Enums\SearchSort      $sort
- * @var array<string, string>                  $sortUrls
+ * @var array<string, string>                  $sortUrls  sort value => URL, the orders offered
  * @var bool                                   $tooShort
  */
 
@@ -36,17 +37,17 @@ use IgniterShop\Shop\Enums\SearchSort;
         <?php if ($tooShort): ?>
             <p class="text-stone-600"><?= esc(lang('Shop.search.tooShort', [$minLength])); ?></p>
         <?php elseif ($results->hits === []): ?>
-            <p class="text-stone-600"><?= esc(lang('Shop.search.empty', [$query])); ?></p>
+            <p class="text-stone-600"><?= esc($query === '' ? lang('Shop.search.none') : lang('Shop.search.empty', [$query])); ?></p>
         <?php else: ?>
             <div class="flex flex-wrap items-baseline justify-between gap-4">
                 <p class="text-sm text-stone-600" aria-live="polite"><?= esc(lang('Shop.search.count', [$results->total])); ?></p>
                 <nav aria-label="<?= esc(lang('Shop.category.sortLabel')); ?>">
                     <ul class="flex flex-wrap gap-3 text-sm">
-                        <?php foreach (SearchSort::cases() as $option): ?>
+                        <?php foreach ($sortUrls as $value => $url): ?>
                             <li>
-                                <a href="<?= esc($sortUrls[$option->value]); ?>"
-                                   class="underline-offset-4 hover:underline <?= $option === $sort ? 'font-semibold underline' : ''; ?>"
-                                   <?= $option === $sort ? 'aria-current="true"' : ''; ?>><?= esc($option->label()); ?></a>
+                                <a href="<?= esc($url); ?>"
+                                   class="underline-offset-4 hover:underline <?= $value === $shownSort->value ? 'font-semibold underline' : ''; ?>"
+                                   <?= $value === $shownSort->value ? 'aria-current="true"' : ''; ?>><?= esc(SearchSort::from($value)->label()); ?></a>
                             </li>
                         <?php endforeach; ?>
                     </ul>
