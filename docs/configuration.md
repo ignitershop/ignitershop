@@ -475,6 +475,17 @@ Paths shown as `WRITEPATH/…` and `FCPATH/…` are relative to CodeIgniter's `w
 | `linkProviders` | `array` | `[]` | registry | Classes that supply the footer links. |
 | `timeout` | `int` | `10` |  | Seconds to wait for the SMTP server. |
 | `emailAccentColor` | `string` | `"#1c1917"` |  | Background of the main button in e-mails (Views/Email/frame), a hex colour. |
+| `emailLogo` | `string` | `''` |  | A raster logo (PNG, JPEG) for the header of e-mails, in place of the shop's name: an absolute URL, or a path on this site, which is made absolute. Empty: the name as text. |
+| `emailLogoWidth` | `int` | `160` |  | Width of `emailLogo` in pixels (24 to 600). |
+| `emailBackgroundColor` | `string` | `"#f5f5f4"` |  | Colour of the page behind the card in e-mails, a hex colour. |
+| `emailCardColor` | `string` | `"#ffffff"` |  | Colour of the card, a hex colour. |
+| `emailBorderColor` | `string` | `"#e7e5e4"` |  | Colour of the card's border, a hex colour. |
+| `emailTextColor` | `string` | `"#1c1917"` |  | Text colour, a hex colour. |
+| `emailMutedColor` | `string` | `"#78716c"` |  | Colour of the muted text in the footer, a hex colour. |
+| `emailBarColor` | `string` | `''` |  | A bar across the top of the card, a hex colour. Empty: no bar. |
+| `emailButtonTextColor` | `string` | `"#ffffff"` |  | Text colour of the main button (`emailAccentColor` is its background). |
+| `emailFont` | `string` | `"Helvetica, Arial, sans-serif"` |  | Font stack of the e-mails (web-safe fonts only). |
+| `emailHeadingFont` | `string` | `''` |  | Font stack of the headings and the header's name. Empty: `emailFont`. |
 
 CodeIgniter's own `Config\Email` (`.env`: `email.*`) is where the default `env` provider reads its connection. The platform sets `mailType = html` everywhere and a local mail catcher (SMTP `localhost:2525`, sender `shop@example.test`) only in the development environment; production must set `email.*` or pick a provider in the admin. See [Mail](mail.md#defaults-per-environment).
 

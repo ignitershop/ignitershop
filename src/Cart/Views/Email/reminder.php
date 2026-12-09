@@ -16,8 +16,9 @@
  * @var string                                                                                                          $expires        when the restore link expires
  * @var int                                                                                                             $imageWidth
  */
-$font   = 'font-family: Helvetica, Arial, sans-serif;';
-$accent = config('Mail')->accentColor();
+$theme  = config('Mail')->emailTheme();
+$font   = 'font-family: ' . $theme['font'] . ';';
+$accent = $theme['button'];
 ob_start();
 ?>
 <h1 style="margin: 0 0 16px; font-size: 20px; line-height: 28px;"><?= esc(lang('Cart.reminder.mail.heading')); ?></h1>
@@ -48,7 +49,7 @@ ob_start();
 <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin: 24px auto 8px;">
     <tr>
         <td align="center" bgcolor="<?= $accent; ?>" style="border-radius: 6px;">
-            <a href="<?= esc($restoreUrl, 'attr'); ?>" style="display: inline-block; padding: 12px 24px; <?= $font; ?> font-size: 15px; font-weight: bold; color: #ffffff; text-decoration: none; border-radius: 6px;" data-reminder-restore><?= esc(lang('Cart.reminder.mail.button')); ?></a>
+            <a href="<?= esc($restoreUrl, 'attr'); ?>" style="display: inline-block; padding: 12px 24px; <?= $font; ?> font-size: 15px; font-weight: bold; color: <?= $theme['buttonText']; ?>; text-decoration: none; border-radius: 6px;" data-reminder-restore><?= esc(lang('Cart.reminder.mail.button')); ?></a>
         </td>
     </tr>
 </table>

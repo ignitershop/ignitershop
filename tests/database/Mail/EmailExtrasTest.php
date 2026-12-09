@@ -103,6 +103,13 @@ final class EmailExtrasTest extends DatabaseTestCase
         $this->assertStringNotContainsString('data-mail-help', $this->withConfig(['emailHelpLine' => true], fn (): string => $this->frame(false)));
     }
 
+    public function testTheHelpRowUsesTheThemesMutedColour(): void
+    {
+        $html = $this->withConfig(['emailHelpLine' => true, 'emailMutedColor' => '#8a7a6e'], fn (): string => $this->frame(true));
+
+        $this->assertMatchesRegularExpression('#color: \#8a7a6e;">\s*(?:<!--[^>]*-->\s*)?<p style="margin: 16px 0 0;[^>]*data-mail-help#', $html);
+    }
+
     public function testASocialLinkNeedsALabelAndAnHttpAddress(): void
     {
         $this->assertStringNotContainsString('data-mail-help', $this->withConfig(['emailSocialUrl' => 'https://example.com'], fn (): string => $this->frame(true)));
