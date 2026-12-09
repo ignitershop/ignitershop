@@ -112,7 +112,7 @@ final class AccountAccessTest extends DatabaseTestCase
         $result = $this->actingAs($user)->get('account');
 
         $result->assertOK();
-        $result->assertSee(lang('Account.title'));
+        $this->assertMatchesRegularExpression('#<h1[^>]*>\s*' . preg_quote(esc(lang('Account.title')), '#') . '\s*</h1>#', (string) $result->getBody());
         $result->assertDontSee(lang('Account.dashboard.greeting', ['noname@example.com']));
         $result->assertSee(lang('Account.dashboard.shop'));
     }

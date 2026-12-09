@@ -65,7 +65,7 @@ $action = $address === null ? url_to('account-address-create') : url_to('account
             id="account-country-code"
             name="country_code"
             autocomplete="country"
-            required<?= $countryError ? ' aria-invalid="true"' : ''; ?>
+            required<?= $countryError ? ' aria-invalid="true" aria-describedby="account-country-code-error"' : ''; ?>
             class="field-input field-select"
         >
             <?php if ($form['country_code'] === '') : ?>
@@ -81,6 +81,9 @@ $action = $address === null ? url_to('account-address-create') : url_to('account
             ><?= esc($name); ?></option>
             <?php endforeach; ?>
         </select>
+        <?php if ($countryError) : ?>
+            <p id="account-country-code-error" class="field-error"><?= esc((string) $flashed['country_code']); ?></p>
+        <?php endif; ?>
     </div>
     <?= $field('phone', lang('Customers.fields.phone'), false, 'tel', 'tel'); ?>
 
