@@ -468,9 +468,9 @@ Paths shown as `WRITEPATH/…` and `FCPATH/…` are relative to CodeIgniter's `w
 | `fromEmail` | `string` | `''` | Settings | Sender. |
 | `fromName` | `string` | `''` | Settings | Sender name. |
 | `replyTo` | `string` | `''` | Settings | Where customers' replies go. |
-| `emailHelpLine` | `bool` | `false` |  | Customer e-mails (not the staff's) can end with a signature, have a help line under the card, a social link and links in the footer. |
-| `emailSocialUrl` | `string` | `''` |  | Address of the social link under the card (an http(s) URL), shown with the label `Mail.email.social.label`. |
-| `emailSignatureFont` | `string` | `"'Brush Script MT', 'Segoe Script', cursive"` |  | Font stack of the signature. |
+| `emailHelpLine` | `bool` | `false` |  | Whether customer e-mails (not the staff's) have the help line under the card, "Questions? Just reply to this e-mail." |
+| `emailSocialUrl` | `string` | `''` |  | Address of the social link under the card of customer e-mails (an http(s) URL), shown with the label `Mail.email.social.label`. |
+| `emailSignatureFont` | `string` | `"'Brush Script MT', 'Segoe Script', cursive"` |  | Font stack of the signature: web-safe script fonts, names with spaces in single quotes, at most 200 characters. |
 | `emailFooterLinks` | `bool` | `false` |  | Links to the terms, the returns and the contact pages in the footer of customer e-mails, when those pages are published. |
 | `linkProviders` | `array` | `[]` | registry | Classes that supply the footer links. |
 | `timeout` | `int` | `10` |  | Seconds to wait for the SMTP server. |

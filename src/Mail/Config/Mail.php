@@ -91,25 +91,24 @@ class Mail extends BaseConfig
     public string $replyTo = '';
 
     /**
-     * Customer e-mails (not the staff's) can end with a signature, have a
-     * help line under the card, a social link and links in the footer. All
-     * are off until set; the texts are language keys (Mail.email.*), so
-     * they are translated: the signature (`signature.line`, `.name`,
-     * `.tagline`, empty = none) and the social link's label
-     * (`social.label`).
-     *
-     * "Questions? Just reply to this e-mail." under the card.
+     * Whether customer e-mails (not the staff's) have the help line under
+     * the card, "Questions? Just reply to this e-mail." (language key
+     * `Mail.email.helpLine`).
      */
     public bool $emailHelpLine = false;
 
     /**
-     * Address of the social link under the card (an http(s) URL), shown
-     * with the label `Mail.email.social.label`. Empty: no link.
+     * Address of the social link under the card of customer e-mails (an
+     * http(s) URL), shown with the label `Mail.email.social.label`. Empty:
+     * no link. The signature at the end of the card is set with the
+     * language keys `Mail.email.signature.line`, `.name` and `.tagline`
+     * (empty = none).
      */
     public string $emailSocialUrl = '';
 
     /**
-     * Font stack of the signature. Web-safe script fonts only.
+     * Font stack of the signature: web-safe script fonts, names with spaces
+     * in single quotes, at most 200 characters.
      */
     public string $emailSignatureFont = "'Brush Script MT', 'Segoe Script', cursive";
 

@@ -3,7 +3,9 @@
 /**
  * Layout of the account e-mails (sign-in codes, magic links, staff
  * invites): the shared frame (IgniterShop\Mail), narrower, with who triggered
- * the e-mail under the content.
+ * the e-mail under the content. A view that goes to a customer says so with a
+ * `customer` section containing 1 (it then gets the optional signature and
+ * links); staff e-mails leave it out.
  */
 ?>
 <?= view('IgniterShop\Mail\Views\Email\frame', [
@@ -15,5 +17,5 @@
     'action' => null,
     'footer' => null,
     'footerHtml' => null,
-    'customer' => false,
+    'customer' => trim($this->renderSection('customer')) === '1',
 ], ['saveData' => false]); ?>

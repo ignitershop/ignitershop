@@ -6,14 +6,15 @@ namespace Tests\Database\Mail;
 
 use CodeIgniter\Config\Factories;
 use CodeIgniter\Config\Services;
+use CodeIgniter\Shield\Entities\User;
 use IgniterShop\Core\Config\Texts;
+use IgniterShop\Core\Libraries\ShopLocales;
 use IgniterShop\Mail\Config\Mail;
 use IgniterShop\Mail\Contracts\EmailLinkProviderInterface;
-use IgniterShop\Mail\Libraries\EmailExtras;
 use IgniterShop\Pages\Libraries\EmailLinks;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Testing\Locales;
-use InvalidArgumentException;
+use RuntimeException;
 use stdClass;
 
 /**
@@ -26,9 +27,18 @@ final class EmailExtrasTest extends DatabaseTestCase
 {
     private const string TEXTS = 'Tests\Support\Texts\Signature';
 
+    /**
+     * @var list<string>
+     */
+    private array $namespaces = [];
+
     protected function tearDown(): void
     {
-        service('autoloader')->removeNamespace(self::TEXTS);
+        foreach ($this->namespaces as $namespace) {
+            service('autoloader')->removeNamespace($namespace);
+        }
+
+        $this->namespaces = [];
         Factories::reset('config');
         Services::resetSingle('language');
 
@@ -69,9 +79,14 @@ final class EmailExtrasTest extends DatabaseTestCase
         $this->assertStringNotContainsString('Jane', $html);
     }
 
-    public function testASignatureWithOnlyAnEmptyLineIsNone(): void
+    public function testASignatureOfOnlyBlankLinesIsNone(): void
     {
-        $this->assertStringNotContainsString('data-mail-signature', $this->frame(true));
+        $this->withTexts('BlankSignature', 'Tests\Support\Texts\BlankSignature');
+
+        $html = $this->frame(true);
+
+        $this->assertStringNotContainsString('data-mail-signature', $html);
+        $this->assertStringNotContainsString('<p style="margin: 0 0 4px;"></p>', $html);
     }
 
     public function testTheHelpLineAndTheSocialLinkSitUnderTheCard(): void
@@ -107,10 +122,46 @@ final class EmailExtrasTest extends DatabaseTestCase
 
         $on = $this->withConfig(['emailFooterLinks' => true], fn (): string => $this->frame(true));
         $this->assertStringContainsString('data-mail-links', $on);
-        $this->assertStringContainsString('>Terms and conditions</a>', $on);
-        $this->assertStringContainsString('>Contact</a>', $on);
+        $this->assertStringContainsString('>Terms and conditions (' . Locales::default() . ')</a>', $on);
+        $this->assertStringContainsString('>Contact (' . Locales::default() . ')</a>', $on);
         $this->assertStringContainsString(esc(url_to('page', 'terms-and-conditions'), 'attr'), $on);
         $this->assertStringNotContainsString('data-mail-links', $this->withConfig(['emailFooterLinks' => true], fn (): string => $this->frame(false)));
+    }
+
+    public function testThePageLinksUseTheSlugAndRouteOfTheEmailsLanguage(): void
+    {
+        $second = Locales::second();
+        $this->publishPage('terms', 'Terms', 'terms-default', [Locales::default() => 'terms-default', $second => 'terms-second']);
+
+        $html = $this->withConfig(['emailFooterLinks' => true], fn (): string => $this->frame(true, $second));
+
+        $url = url_to(ShopLocales::routeName($second, 'page'), 'terms-second');
+        $this->assertStringContainsString('href="' . esc($url, 'attr') . '"', $html);
+        $this->assertStringContainsString('>Terms (' . $second . ')</a>', $html);
+        $this->assertStringNotContainsString('terms-default', $html);
+    }
+
+    public function testAccountEmailsToACustomerGetTheExtrasAndTheStaffInviteDoesNot(): void
+    {
+        $views = [
+            'IgniterShop\Users\Views\Email\magic_link_email'     => ['token' => 'abc'],
+            'IgniterShop\Users\Views\Email\email_activate_email' => ['code' => '123456'],
+            'IgniterShop\Users\Views\Email\email_2fa_email'      => ['code' => '123456'],
+            'IgniterShop\Users\Views\Email\staff_invite_email'   => ['link' => 'https://example.com/invite', 'days' => 3],
+        ];
+
+        $who    = ['user' => new User(['username' => 'jane']), 'ipAddress' => '127.0.0.1', 'userAgent' => 'Test', 'date' => '2026-12-09'];
+        $htmlOf = fn (string $view, array $data): string => $this->withConfig(['emailHelpLine' => true], static fn (): string => view($view, $data + $who, ['saveData' => false]));
+
+        foreach ($views as $view => $data) {
+            $html = $htmlOf($view, $data);
+
+            if (str_ends_with($view, 'staff_invite_email')) {
+                $this->assertStringNotContainsString('data-mail-help', $html, $view);
+            } else {
+                $this->assertStringContainsString('data-mail-help', $html, $view);
+            }
+        }
     }
 
     public function testThePagesProviderIsRegistered(): void
@@ -120,11 +171,27 @@ final class EmailExtrasTest extends DatabaseTestCase
         $this->assertContains(EmailLinks::class, $classes);
     }
 
-    public function testAProviderMustImplementTheContract(): void
+    public function testABrokenProviderIsSkippedAndTheOthersStillCount(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $throwing = new class () implements EmailLinkProviderInterface {
+            public function links(string $locale): array
+            {
+                throw new RuntimeException('provider down');
+            }
+        };
+        $fine = new class () implements EmailLinkProviderInterface {
+            public function links(string $locale): array
+            {
+                return [['label' => 'Blog', 'url' => 'https://example.com/blog']];
+            }
+        };
 
-        $this->withConfig(['emailFooterLinks' => true, 'linkProviders' => [stdClass::class]], static fn (): string => (new EmailExtras())->footerLinks('en'));
+        $html = $this->withConfig(
+            ['emailFooterLinks' => true, 'linkProviders' => [stdClass::class, $throwing::class, $fine::class, 'No\\Such\\Provider']],
+            fn (): string => $this->frame(true),
+        );
+
+        $this->assertStringContainsString('>Blog</a>', $html);
     }
 
     public function testAProviderOfItsOwnAddsLinks(): void
@@ -155,24 +222,28 @@ final class EmailExtrasTest extends DatabaseTestCase
      * Language lines for the signature and the social label, as a shop
      * would put them in its own Language folder.
      */
-    private function withTexts(): void
+    private function withTexts(string $folder = 'Signature', string $namespace = self::TEXTS): void
     {
-        service('autoloader')->addNamespace(self::TEXTS, rtrim(SUPPORTPATH, '\\/') . '/Texts/Signature');
+        $this->namespaces[] = $namespace;
+        service('autoloader')->addNamespace($namespace, rtrim(SUPPORTPATH, '\\/') . '/Texts/' . $folder);
 
         $config            = new Texts();
-        $config->overrides = [self::TEXTS];
+        $config->overrides = [$namespace];
         Factories::injectMock('config', Texts::class, $config);
         Services::resetSingle('language');
     }
 
-    private function publishPage(string $code, string $title, string $slug): void
+    /**
+     * @param array<string, string>|null $slugs slug per locale, default: the same everywhere
+     */
+    private function publishPage(string $code, string $title, string $slug, ?array $slugs = null): void
     {
         $now = date('Y-m-d H:i:s');
         $this->db->table('pages')->insert(['code' => $code, 'is_published' => 1, 'show_in_footer' => 0, 'position' => 0, 'created_at' => $now, 'updated_at' => $now]);
         $id = (int) $this->db->insertID();
 
         foreach ([Locales::default(), Locales::second()] as $locale) {
-            $this->db->table('page_translations')->insert(['page_id' => $id, 'locale' => $locale, 'title' => $title, 'slug' => $slug, 'body' => 'Text', 'created_at' => $now, 'updated_at' => $now]);
+            $this->db->table('page_translations')->insert(['page_id' => $id, 'locale' => $locale, 'title' => $title . ' (' . $locale . ')', 'slug' => $slugs[$locale] ?? $slug, 'body' => 'Text', 'created_at' => $now, 'updated_at' => $now]);
         }
     }
 

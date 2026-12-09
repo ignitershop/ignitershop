@@ -5,6 +5,7 @@
 <?= $this->extend('IgniterShop\Users\Views\Email\layout'); ?>
 
 <?= $this->section('title'); ?><?= lang('Auth.email2FASubject'); ?><?= $this->endSection(); ?>
+<?= $this->section('customer'); ?>1<?= $this->endSection(); ?>
 
 <?= $this->section('content'); ?>
 <p style="margin: 0 0 16px;"><?= esc(lang('Auth.email2FAMailBody')); ?></p>

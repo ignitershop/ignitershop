@@ -8,6 +8,7 @@ use IgniterShop\Core\Libraries\OrderedList;
 use IgniterShop\Mail\Config\Mail;
 use IgniterShop\Mail\Contracts\EmailLinkProviderInterface;
 use InvalidArgumentException;
+use Throwable;
 
 /**
  * What a customer e-mail gets on top of the frame, each part optional: the
@@ -76,16 +77,21 @@ final readonly class EmailExtras
         $links = [];
 
         foreach (OrderedList::classes($this->config->linkProviders) as $class) {
-            $provider = new $class();
+            // A broken provider must not stop the e-mail: the queue would retry it for ever
+            try {
+                $provider = new $class();
 
-            if (! $provider instanceof EmailLinkProviderInterface) {
-                throw new InvalidArgumentException($class . ' does not implement ' . EmailLinkProviderInterface::class . '.');
-            }
-
-            foreach ($provider->links($locale) as $link) {
-                if (self::isUrl($link['url'])) {
-                    $links[] = $link;
+                if (! $provider instanceof EmailLinkProviderInterface) {
+                    throw new InvalidArgumentException($class . ' does not implement ' . EmailLinkProviderInterface::class . '.');
                 }
+
+                foreach ($provider->links($locale) as $link) {
+                    if (self::isUrl($link['url'])) {
+                        $links[] = $link;
+                    }
+                }
+            } catch (Throwable $e) {
+                log_message('error', 'E-mail footer links: provider {class} skipped: {message}', ['class' => $class, 'message' => $e->getMessage()]);
             }
         }
 

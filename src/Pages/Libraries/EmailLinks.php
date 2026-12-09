@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IgniterShop\Pages\Libraries;
 
+use IgniterShop\Core\Libraries\ShopLocales;
 use IgniterShop\Mail\Contracts\EmailLinkProviderInterface;
 use IgniterShop\Pages\Services\PageService;
 
@@ -22,12 +23,14 @@ class EmailLinks implements EmailLinkProviderInterface
     {
         $service = new PageService();
         $links   = [];
+        // The page's route of the e-mail's language, so a prefixed language gets its own slug and prefix
+        $route = in_array($locale, ShopLocales::prefixed(), true) ? ShopLocales::routeName($locale, 'page') : 'page';
 
         foreach (self::CODES as $code) {
             $page = $service->publishedByCode($code, $locale);
 
             if ($page !== null) {
-                $links[] = ['label' => $page->title, 'url' => url_to('page', $page->slug)];
+                $links[] = ['label' => $page->title, 'url' => url_to($route, $page->slug)];
             }
         }
 

@@ -11,6 +11,7 @@
  *         'content' => $this->renderSection('content'),
  *         'action'  => ['url' => $link, 'label' => lang('Orders.mail.viewOrder')],
  *         'footer'  => lang('Orders.mail.footer', [setting('Shop.name')]),
+ *         'customer' => true, // an e-mail to a customer: the optional signature, help line and links
  *     ]); ?>
  *
  * Pass every variable below, null where there is none: the renderer keeps
