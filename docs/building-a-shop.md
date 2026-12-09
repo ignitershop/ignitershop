@@ -17,16 +17,7 @@ Start from the CodeIgniter 4 app starter and require the package:
 composer require ignitershop/ignitershop
 ```
 
-While IgniterShop is not on Packagist, require it from its Git repository (a VCS repository), or from a local checkout through a path repository while you work on the platform itself:
-
-```json
-"repositories": {
-    "ignitershop": {"type": "vcs", "url": "<the IgniterShop repository URL>"}
-},
-"require": {"ignitershop/ignitershop": "dev-develop"},
-"minimum-stability": "dev",
-"prefer-stable": true
-```
+To work on the platform itself, require it from a local checkout through a path repository:
 
 ```json
 "repositories": {

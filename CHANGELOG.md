@@ -4,6 +4,8 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-09
+
 The first public release.
 
 ### Added

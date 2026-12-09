@@ -1,5 +1,8 @@
 # Country packs
 
+!!! note
+    The Slovak country pack and the add-ons are not published yet; they follow after IgniterShop 0.1.
+
 IgniterShop assumes no country. Whatever differs from one country to the next sits behind an interface or a config value with a neutral default, and a **country pack** is a Composer package that fills those in for one country: tax rates, payment QR codes, public holidays, formats of business identifiers, invoicing obligations, legal texts and integrations with local services.
 
 A shop installs the pack of the country it sells from:

@@ -24,7 +24,7 @@ Rules that hold for every event:
 
 ## Stability
 
-The platform has no release yet, so no event is frozen. Two groups differ in intent:
+Until 1.0 no event is frozen. Two groups differ in intent:
 
 - **Extension points**: the domain events below (`order.*`, `invoice.issued`, `inquiry.*`, `withdrawal.*`, `complaint.*`, `review.changed`, `wishlist.*`, `account.deleted`, `customer.erased`, the `catalog.*` signals and `settings.saved`). They describe what happened in the business and are meant for add-ons and installations.
 - **Audit signals**: `customer.updated`, `customer.exported`, `customer.anonymised`, `staff.*` and `user.passwordSet`. They exist mainly so the Audit domain can log staff actions without depending on the domains that perform them; their payloads are shaped for the log. You may listen to them, but expect them to follow the audit log's needs. Like the domain events they are fired by the services, so your own code calling the same service fires them too.

@@ -2,10 +2,10 @@
 
 IgniterShop is an e-commerce platform for [CodeIgniter 4](https://codeigniter.com/). It is a Composer package, `ignitershop/ignitershop`, that a CodeIgniter application requires and builds a shop on: catalogue, cart, checkout, orders, invoices, payments, shipping, customer accounts and an admin.
 
-The storefront is server-rendered and fast. It uses htmx for page navigation and in-page updates, Alpine.js (CSP build) for small components and Tailwind CSS for the look. The admin uses Tabler. Node is not needed: front-end libraries come as checksum-verified Composer packages.
+The storefront is server-rendered and fast. It uses htmx for page navigation and in-page updates, Alpine.js (CSP build) for small components and Tailwind CSS for the look. The admin uses Tabler. Node is not needed: the front-end libraries ship inside the package.
 
 !!! note "Status"
-    IgniterShop was developed inside its first installation, a shop in production. It has no release yet and is not on Packagist: a shop requires it from its Git repository, see [Building a shop](building-a-shop.md).
+    IgniterShop was developed inside its first installation. It is at 0.x: until 1.0 a minor version may break an installation, and the CHANGELOG says what to change.
 
 ## What is in the package
 

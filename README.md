@@ -33,22 +33,15 @@ Details: [docs/requirements.md](docs/requirements.md).
 
 A new shop starts from the skeleton: `composer create-project ignitershop/skeleton myshop`, see [docs/quick-start.md](docs/quick-start.md). To add IgniterShop to an application of your own:
 
-IgniterShop has no release yet and is not on Packagist, so require it from its Git repository:
-
-```json
-"repositories": {
-    "ignitershop": {"type": "vcs", "url": "<this repository's URL>"}
-},
-"require": {"ignitershop/ignitershop": "dev-develop"},
-"minimum-stability": "dev",
-"prefer-stable": true
+```bash
+composer require ignitershop/ignitershop
 ```
 
 No other repository is needed. The front-end libraries (htmx, Alpine.js CSP and sort, Tabler, the Inter font and the Tabler Icons the platform uses) ship inside the package (`resources/libraries`) and `php spark publish` copies them to `public/assets/vendor`; the Tailwind standalone CLI comes as `vendor/bin/tailwind`, and a prebuilt neutral storefront CSS stands in until the shop builds its own. [docs/building-a-shop.md](docs/building-a-shop.md) walks through the rest: config, theme, the optional full icon set, `php spark app:init`.
 
 ## Status and licence
 
-IgniterShop was developed inside its first installation and runs that shop. It has no stable release yet: until 1.0, minor versions may break an installation, and [CHANGELOG.md](CHANGELOG.md) says what to change. IgniterShop is released under the MIT licence, see [LICENSE](LICENSE).
+IgniterShop was developed inside its first installation and runs that shop. It is at 0.x: until 1.0, minor versions may break an installation, and [CHANGELOG.md](CHANGELOG.md) says what to change. IgniterShop is released under the MIT licence, see [LICENSE](LICENSE).
 
 Contributions: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md). Changes: [CHANGELOG.md](CHANGELOG.md).
 

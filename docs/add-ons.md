@@ -1,5 +1,8 @@
 # Add-ons
 
+!!! note
+    The Slovak country pack and the add-ons are not published yet; they follow after IgniterShop 0.1.
+
 The platform ships what every shop needs and names no outside provider. An integration with one provider (a payment gateway, a carrier, a search engine) is an add-on: a Composer package that a shop requires next to IgniterShop. Like a [country pack](country-packs.md) it is plain CodeIgniter code discovered by its namespace; nothing is enabled or installed by hand:
 
 - its `Config/Registrar.php` registers its implementations in the platform's configs (payment drivers in `Payments::$drivers`, carriers and shipping drivers in `Shipping::$carriers` and `::$drivers`, a search engine in `Search::$engine`) and its base data under its own key in `Install::$seeders`, which `php spark app:init` runs after the platform's ([Install data](install-data.md));
