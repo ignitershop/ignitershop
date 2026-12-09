@@ -8,6 +8,7 @@ use CodeIgniter\Config\Factories;
 use CodeIgniter\Test\CIUnitTestCase;
 use IgniterShop\Checkout\Libraries\CheckoutForm;
 use IgniterShop\Customers\Config\Customers as CustomersConfig;
+use IgniterShop\Customers\Validation\CustomerRules;
 use Tests\Support\Customers\DigitsBusinessIdFormat;
 
 /**
@@ -59,6 +60,36 @@ final class CheckoutFormTest extends CIUnitTestCase
         $this->assertSame(1, preg_match('#' . $patterns['DE'] . '#', '10115'));
         $this->assertSame(0, preg_match('#' . $patterns['DE'] . '#', '1011'));
         $this->assertSame(1, preg_match('#' . $patterns[''] . '#', 'SW1A 1AA'));
+    }
+
+    public function testPostalCodePatternsCompileInTheBrowser(): void
+    {
+        // Browsers compile the pattern attribute with the `v` flag, where a
+        // stray `-` in a character class is a syntax error and the browser
+        // drops the pattern. Checked for the patterns of this installation
+        // (country packs included) and for the pinned ones.
+        $installed = CheckoutForm::zipPatterns();
+        Factories::reset('config');
+        $installed += CheckoutForm::zipPatterns();
+
+        foreach ($installed as $country => $pattern) {
+            $this->assertNull(self::vFlagClassError($pattern), sprintf('Postal code pattern of "%s": %s', $country, $pattern));
+        }
+    }
+
+    public function testTheBrowserFallbackPostalCodeCheckMatchesTheServer(): void
+    {
+        $pattern = '#' . CheckoutForm::zipPatterns()[''] . '#';
+
+        foreach (['SW1A 1AA', '1010', 'K1A-0B1', '12345-6789', 'A'] as $zip) {
+            $this->assertSame(1, preg_match($pattern, $zip), $zip);
+            $this->assertSame(1, preg_match(CustomerRules::ZIP_FALLBACK_PATTERN, $zip), $zip);
+        }
+
+        foreach (['', '-1010', '1010-', ' 1010', '12345678901', '<b>1</b>', '10_10'] as $zip) {
+            $this->assertSame(0, preg_match($pattern, $zip), $zip);
+            $this->assertSame(0, preg_match(CustomerRules::ZIP_FALLBACK_PATTERN, $zip), $zip);
+        }
     }
 
     public function testOffersTheBusinessIdFormatsOfTheCountriesForTheBrowser(): void
@@ -165,6 +196,88 @@ final class CheckoutFormTest extends CIUnitTestCase
         $validation->setRules(CheckoutForm::rules($input))->run($input);
 
         return $validation->getErrors();
+    }
+
+    /**
+     * Why a character class of a JavaScript pattern is invalid under the
+     * `v` flag, or null. Covers what postal code patterns use: escapes,
+     * ranges and the characters that must be escaped inside a class
+     * (`( ) [ ] { } / - \ |` and doubled punctuators); nested classes and
+     * set operations count as errors.
+     */
+    private static function vFlagClassError(string $pattern): ?string
+    {
+        $length = strlen($pattern);
+        $i      = 0;
+
+        while ($i < $length) {
+            if ($pattern[$i] === '\\') {
+                $i += 2;
+
+                continue;
+            }
+
+            if ($pattern[$i++] !== '[') {
+                continue;
+            }
+
+            if (($pattern[$i] ?? '') === '^') {
+                $i++;
+            }
+
+            // Class atoms: true for a single character, false for a class
+            // escape such as \d, null for the `-` between them.
+            $atoms = [];
+
+            while (true) {
+                $char = $pattern[$i] ?? null;
+
+                if ($char === null) {
+                    return 'unterminated class';
+                }
+
+                if ($char === ']') {
+                    $i++;
+
+                    break;
+                }
+
+                if ($char === '\\') {
+                    $escaped = $pattern[$i + 1] ?? '';
+                    $atoms[] = ! in_array($escaped, ['d', 'D', 'w', 'W', 's', 'S', 'p', 'P', 'q'], true);
+                    $i += 2;
+
+                    continue;
+                }
+
+                if (str_contains('()[]{}/|', $char)) {
+                    return sprintf('unescaped "%s" at offset %d', $char, $i);
+                }
+
+                if (str_contains('&!#$%*+,.:;<=>?@^`~', $char) && ($pattern[$i + 1] ?? '') === $char) {
+                    return sprintf('doubled "%s" at offset %d', $char, $i);
+                }
+
+                $atoms[] = $char === '-' ? null : true;
+                $i++;
+            }
+
+            foreach ($atoms as $index => $atom) {
+                if ($atom !== null) {
+                    continue;
+                }
+
+                $before  = $atoms[$index - 1] ?? false;
+                $after   = $atoms[$index + 1] ?? false;
+                $chained = $index >= 2 && $atoms[$index - 2] === null;
+
+                if (! $before || ! $after || $chained) {
+                    return 'unescaped "-" that is not a range';
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

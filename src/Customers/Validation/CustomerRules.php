@@ -46,7 +46,7 @@ final class CustomerRules
      * The postal code of a country without a pattern in
      * Config\Customers::$postalCodePatterns.
      */
-    public const string ZIP_FALLBACK_PATTERN = '/\A[A-Za-z0-9](?:[A-Za-z0-9 -]{0,8}[A-Za-z0-9])?\z/';
+    public const string ZIP_FALLBACK_PATTERN = '/\A[A-Za-z0-9](?:[A-Za-z0-9 \-]{0,8}[A-Za-z0-9])?\z/';
 
     /**
      * Company id in the format of the country named by another field, e.g.
