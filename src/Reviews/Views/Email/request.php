@@ -22,4 +22,5 @@ $footerHtml = '<br><a href="' . esc($unsubscribeUrl, 'attr') . '" style="color: 
     'footer'     => lang('Reviews.request.why'),
     'footerHtml' => $footerHtml,
     'width'      => null,
+    'customer'   => true,
 ], ['saveData' => false]); ?>

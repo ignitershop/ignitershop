@@ -51,7 +51,29 @@ The SMTP password is encrypted with the app's encryption key (CI4 Encryption, `e
 
 ## E-mail frame
 
-Every e-mail shares one frame, `IgniterShop\Mail\Views\Email\frame`: the shop name (`setting('Shop.name')`) or a given brand on top, the content in a white card, an optional button or bold link, and an optional footer text with extra HTML under it (the seller's details, who signed in). Inline styles only, as mail clients ignore stylesheets. The button colour is `mail.emailAccentColor` (a hex colour, neutral by default).
+Every e-mail shares one frame, `IgniterShop\Mail\Views\Email\frame`: the shop name (`setting('Shop.name')`) or a given brand on top, the content in a white card, an optional button or bold link, and an optional footer text with extra HTML under it (the seller's details, who signed in). Inline styles only, as mail clients ignore stylesheets. The look is neutral by default and a shop makes it its own in `Config\Mail` (see below).
+
+### Look of the e-mails
+
+Every setting is optional; with none, the e-mails look as they always did. The theme covers the frame (page, card, header, footer) and the buttons of the e-mails; colours written inside a content view (for example the grey of a note or a code box) are not part of it. Set them in `.env` (`mail.emailCardColor = #fffdf9`) or, for several at once, from a `Config/Registrar.php` of the installation:
+
+```php
+public static function Mail(): array
+{
+    return [
+        'emailLogo'        => 'https://example.com/mail-logo.png',
+        'emailLogoWidth'   => 140,
+        'emailBackgroundColor' => '#faf5ee',
+        'emailBarColor'    => '#b45309',
+        'emailAccentColor' => '#b45309',
+        'emailHeadingFont' => "Georgia, 'Times New Roman', serif",
+    ];
+}
+```
+
+- **Logo**: `emailLogo` is a raster image (PNG or JPEG: Outlook and Gmail do not show SVG, which is why it is not the storefront's `Shop.logo`) as an absolute `http(s)` URL, or a path on the site (`/img/mail.png`) that is made absolute. It replaces the shop's name in the header, with the shop's name as alt text, at `emailLogoWidth` pixels (upload an image twice as wide for sharp screens). Every e-mail with a header shows the logo, whatever brand it passes; without a logo the header is the text. Anything that is not an `http(s)` address is ignored.
+- **Colours** are hex colours (`#abc` or `#aabbcc`): `emailBackgroundColor`, `emailCardColor`, `emailBorderColor`, `emailTextColor`, `emailMutedColor` (the footer), `emailBarColor` (a bar along the top of the card, empty for none), `emailAccentColor` (the button) and `emailButtonTextColor`. A value that is not a hex colour falls back to the default.
+- **Fonts**: `emailFont` for the text and `emailHeadingFont` for the headings and the header's name (empty: the same as the text). Use web-safe stacks, mail clients do not load web fonts. Separate the names with commas and put a name with spaces in **single** quotes (`'Segoe UI', Arial, sans-serif`). A stack with double quotes, an unbalanced quote, other characters or more than 200 characters is ignored and the default is used. In `.env` the whole value must be in double quotes, because it has spaces: `mail.emailFont = "Verdana, Geneva, sans-serif"`; and do not start or end the stack with a single-quoted name there (`.env` loading keeps only the first quoted part of such a value and trims quotes at its ends), put a plain name first and last (`"Verdana, 'Segoe UI', sans-serif"`) or set the stack from a Registrar instead. The font reaches the frame, the buttons and the content boxes of the order, withdrawal, complaint and account e-mails. The heading font is applied to the header's name and to the `<h1>` and `<h2>` tags that start with an inline `style`, which is how the shipped e-mails write their headings; a heading an add-on writes another way keeps the text font.
 
 Each domain keeps a thin layout that its e-mail views extend (`IgniterShop\Orders\Views\Email\layout`, `seller_layout`, `IgniterShop\Returns\…`, `IgniterShop\Inquiries\…`, `IgniterShop\Users\…`); the layout renders the frame with its section. Pass every frame variable, `null` where there is none: CI4's renderer keeps the data of earlier views in the same request, so a missing one would show the previous e-mail's value in a queue worker.
 
@@ -72,6 +94,17 @@ public static function Mail(): array
     return ['providers' => ['postmark' => PostmarkProvider::class]];
 }
 ```
+
+### Signature, help line and links
+
+For e-mails to customers only (not the staff's), all optional and off until set:
+
+- **Signature** at the end of the card: a short line, the signature itself in a script font (`emailSignatureFont`, a web-safe stack; quote names with spaces in single quotes, never double quotes, and keep it under 200 characters) and a line under it. The three texts are language keys, `Mail.email.signature.line`, `.name` and `.tagline`, empty by default; a shop sets them in its own `app/Language/<locale>/Mail.php` (`['email' => ['signature' => ['name' => 'Jane and Joe']]]`), so each language has its own. All three empty: no signature.
+- **Help line** under the card, "Questions? Just reply to this e-mail." (`Mail.email.helpLine`), when `emailHelpLine` is on.
+- **Social link** under the card: `emailSocialUrl` (an `http(s)` address) with the label `Mail.email.social.label`; both must be set.
+- **Footer links** to the terms, returns (withdrawal) and contact pages when `emailFooterLinks` is on and the pages are published. The links come from providers listed in `linkProviders` (`Contracts\EmailLinkProviderInterface`), Pages registers its own; another domain adds more the same way. The seller's legal details stay as they were.
+
+A domain's layout opts in with `'customer' => true` among the frame variables; the shipped customer layouts (orders, returns, requests, cart reminders, wishlist offers, review requests) do, the staff ones pass `false`. The account layout decides per view: the activation and magic link e-mails have a `customer` section (`1`); the sign-in code (it goes only to staff) and the staff invite have none. An account e-mail to a staff account never gets the extras, whatever its view says.
 
 ## Configuration
 

@@ -117,7 +117,13 @@ return [
         'thanksBody' => 'We have sent a confirmation to {0}. Keep the link from the e-mail to see your order later.',
     ],
     'mail' => [
-        'viewOrder'    => 'View your order',
+        'viewOrder' => 'View your order',
+        'progress'  => [
+            'received'   => 'Received',
+            'paid'       => 'Paid',
+            'processing' => 'Being prepared',
+            'shipped'    => 'Shipped',
+        ],
         'footer'       => 'You are receiving this e-mail because you placed an order at {0}.',
         'confirmation' => [
             'subject' => 'Order {0} received',

@@ -36,4 +36,5 @@ $footerHtml = '<br><a href="' . esc($unsubscribeUrl, 'attr') . '" style="color: 
     'footer'     => lang('Wishlist.mail.why'),
     'footerHtml' => $footerHtml,
     'width'      => null,
+    'customer'   => true,
 ], ['saveData' => false]); ?>

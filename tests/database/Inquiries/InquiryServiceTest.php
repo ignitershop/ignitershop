@@ -23,6 +23,7 @@ use IgniterShop\Inquiries\Libraries\InquiryMailer;
 use IgniterShop\Inquiries\Libraries\InquiryPhotos;
 use IgniterShop\Inquiries\Services\InquiryRequests;
 use IgniterShop\Inquiries\Services\InquiryService;
+use IgniterShop\Mail\Config\Mail;
 use IgniterShop\Orders\Services\OrderPlacementService;
 use IgniterShop\Testing\Cart\CartFixtures;
 use IgniterShop\Testing\DatabaseTestCase;
@@ -102,6 +103,30 @@ final class InquiryServiceTest extends DatabaseTestCase
 
         $mails = array_column($this->queuedJobs(InquiryMailer::JOB), 'mail');
         $this->assertSame([InquiryMailer::RECEIVED, InquiryMailer::SELLER], $mails);
+    }
+
+    public function testTheCustomersMailsShowTheShopNameAndTheSellersTheCompany(): void
+    {
+        service('settings')->set('Shop.name', 'Demo Shop');
+        service('settings')->set('Seller.companyName', 'Jan Demo - DEMO');
+        $this->setSellerEmail('dielna@example.com');
+
+        try {
+            $inquiry = $this->submitInquiry([], $this->requests);
+
+            (new InquiryMailJob(['id' => $inquiry->id, 'mail' => InquiryMailer::RECEIVED]))->process();
+            $customer = (string) $this->email->archive['body'];
+
+            (new InquiryMailJob(['id' => $inquiry->id, 'mail' => InquiryMailer::SELLER]))->process();
+            $seller = (string) $this->email->archive['body'];
+        } finally {
+            service('settings')->forget('Seller.companyName');
+            service('settings')->forget('Shop.name');
+        }
+
+        $this->assertStringContainsString('data-mail-brand>Demo Shop</td>', $customer);
+        $this->assertStringNotContainsString('data-mail-brand>Jan Demo', $customer);
+        $this->assertStringContainsString('data-mail-brand>Jan Demo - DEMO</td>', $seller);
     }
 
     public function testTheSellerMailIsSkippedWithoutASellerAddress(): void
@@ -422,6 +447,24 @@ final class InquiryServiceTest extends DatabaseTestCase
 
         $this->expectException(InquiryException::class);
         $this->service->accept($revised, 1, (new CartService())->create());
+    }
+
+    public function testTheQuoteButtonFollowsTheMailTheme(): void
+    {
+        $inquiry = $this->submitInquiry([], $this->requests);
+        $quoted  = $this->service->quote($inquiry, $this->quoteInput(), null);
+        $config  = config(Mail::class);
+        $before  = [$config->emailAccentColor, $config->emailButtonTextColor, $config->emailFont];
+
+        [$config->emailAccentColor, $config->emailButtonTextColor, $config->emailFont] = ['#b45309', '#fefce8', 'Verdana, sans-serif'];
+
+        try {
+            (new InquiryMailJob(['id' => $quoted->id, 'mail' => InquiryMailer::QUOTE]))->process();
+        } finally {
+            [$config->emailAccentColor, $config->emailButtonTextColor, $config->emailFont] = $before;
+        }
+
+        $this->assertMatchesRegularExpression('#background-color: \#b45309; color: \#fefce8; font-family: Verdana, sans-serif; font-weight: bold;[^>]*data-quote-link#', (string) $this->email->archive['body']);
     }
 
     public function testAnExpiredQuoteCannotBeAccepted(): void

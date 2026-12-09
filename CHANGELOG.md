@@ -7,6 +7,9 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 ### Added
 
 - An e-mail when an order moves to `processing`: a template and language keys (`Orders.mail.processing.*`, with an optional `timing` line for when the parcel should leave). It is off until `processing` is added to `Orders::$statusMails` ([#19](https://github.com/ignitershop/ignitershop/issues/19), point 6).
+- Order e-mails can show a small picture in each item row of the confirmation (`Orders::$mailItemImages`, `$mailItemImageWidth`) and the steps of the order (received, paid, being prepared, shipped) with the current one highlighted in the confirmation, shipped and invoice e-mails (`Orders::$mailProgress`). Both are off by default. An add-on can add a line to an item row through the new slot `orders.mail.item` ([#19](https://github.com/ignitershop/ignitershop/issues/19), point 5).
+- Customer e-mails can end with a signature (language keys `Mail.email.signature.*`, empty means none), and have a help line under the card (`Config\Mail::$emailHelpLine`), a social link (`$emailSocialUrl` with the label `Mail.email.social.label`) and links to the terms, returns and contact pages in the footer (`$emailFooterLinks`; `Mail\Contracts\EmailLinkProviderInterface` and `$linkProviders` for more). All off by default, staff e-mails never get them. A layout that renders `Mail\Views\Email\frame` should pass the new `customer` variable ([#19](https://github.com/ignitershop/ignitershop/issues/19), points 3 and 4).
+- E-mails can have the shop's own look: a raster logo in the header (`Config\Mail::$emailLogo`, `$emailLogoWidth`) and the colours and fonts of the frame (`$emailBackgroundColor`, `$emailCardColor`, `$emailBorderColor`, `$emailTextColor`, `$emailMutedColor`, `$emailBarColor`, `$emailButtonTextColor`, `$emailFont`, `$emailHeadingFont`), set in `.env` or a Registrar. With no settings the e-mails render as before ([#19](https://github.com/ignitershop/ignitershop/issues/19), points 1 and 2).
 
 ### Changed
 
@@ -17,6 +20,8 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 - The language key `Shop.search.title` ("Vyhľadávanie"): the search page without a query is now "Všetky produkty" (`Shop.search.all`).
 
 ### Fixed
+
+- Every e-mail to a customer shows the shop's name at the top: the order, withdrawal, complaint and request e-mails used the seller's company name, which for a sole trader is a person's legal name. The seller's details stay in the footer, and the withdrawal, complaint and request e-mails to the seller keep the company name ([#13](https://github.com/ignitershop/ignitershop/issues/13), [#19](https://github.com/ignitershop/ignitershop/issues/19)).
 
 - The search page without a query lists all the shop's own products, with filters, sorting and pages as a category, so the "all products" links (the home page's "Všetky produkty →" and main button) no longer lead to an empty page asking for two characters. Products only in sections for businesses stay out, as on the home page ([#17](https://github.com/ignitershop/ignitershop/issues/17)).
 

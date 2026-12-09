@@ -11,6 +11,7 @@
  *         'content' => $this->renderSection('content'),
  *         'action'  => ['url' => $link, 'label' => lang('Orders.mail.viewOrder')],
  *         'footer'  => lang('Orders.mail.footer', [setting('Shop.name')]),
+ *         'customer' => true, // an e-mail to a customer: the optional signature, help line and links
  *     ]); ?>
  *
  * Pass every variable below, null where there is none: the renderer keeps
@@ -25,15 +26,37 @@
  * @var string|null                                                    $footer     plain text
  * @var string|null                                                    $footerHtml HTML under the footer text, already escaped (seller details, who signed in)
  * @var int|null                                                       $width      of the card in pixels, default 600
+ * @var bool|null                                                      $customer   whether the e-mail goes to a customer: it gets the optional signature, help line, social link and footer links (EmailExtras)
+ *
+ * The colours, the fonts and the logo come from Config\Mail (emailTheme()).
+ * The logo, when one is set, replaces the header's text.
  */
 $locale ??= service('request')->getLocale();
-$brand ??= (string) setting('Shop.name');
+$brand = isset($brand) ? $brand : (string) setting('Shop.name');
 $action ??= null;
 $footer ??= '';
 $footerHtml ??= '';
 $width ??= 600;
-$accent = config('Mail')->accentColor();
-$font   = 'font-family: Helvetica, Arial, sans-serif;';
+$theme    = config('Mail')->emailTheme();
+$accent   = $theme['button'];
+$font     = 'font-family: ' . $theme['font'] . ';';        // checked by emailTheme(): letters, digits, space, comma, quote, hyphen
+$headFont = 'font-family: ' . $theme['headingFont'] . ';';
+
+$logoWidth = min($theme['logoWidth'], (int) $width);
+$brandCell = $theme['logo'] !== ''
+    ? '<td align="center" style="padding-bottom: 24px;" data-mail-brand><img src="' . esc($theme['logo'], 'attr') . '" alt="' . esc((string) setting('Shop.name'), 'attr') . '" width="' . $logoWidth . '" style="display: block; margin: 0 auto; border: 0; height: auto; max-width: 100%; width: ' . $logoWidth . 'px;"></td>' . "\n"
+    : '<td align="center" style="padding-bottom: 24px; ' . $headFont . ' font-size: 18px; font-weight: bold; color: ' . $theme['text'] . ';" data-mail-brand>' . esc($brand) . '</td>' . "\n";
+
+if ($theme['headingFont'] !== $theme['font']) {
+    $content = str_replace(['<h1 style="', '<h2 style="'], ['<h1 style="' . $headFont . ' ', '<h2 style="' . $headFont . ' '], $content);
+}
+?>
+<?php
+$customer = ($customer ?? false) === true;
+$extras     = $customer ? new IgniterShop\Mail\Libraries\EmailExtras() : null;
+$signature  = $extras?->signature($locale) ?? '';
+$help       = $extras?->help($locale) ?? '';
+$footerHtml = ($extras?->footerLinks($locale) ?? '') . $footerHtml;
 ?>
 <!DOCTYPE html>
 <html lang="<?= esc($locale, 'attr'); ?>">
@@ -44,35 +67,41 @@ $font   = 'font-family: Helvetica, Arial, sans-serif;';
     <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
     <title><?= esc($subject); ?></title>
 </head>
-<body style="margin: 0; padding: 0; background-color: #f5f5f4;">
-    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width: 100%; background-color: #f5f5f4;">
+<body style="margin: 0; padding: 0; background-color: <?= $theme['background']; ?>;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width: 100%; background-color: <?= $theme['background']; ?>;">
         <tr>
             <td align="center" style="padding: 32px 16px;">
                 <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width: 100%; max-width: <?= (int) $width; ?>px;">
-                    <?php if ($brand !== '') : ?>
+                    <?php if ($brand !== '' || $theme['logo'] !== '') : ?>
                         <tr>
-                            <td align="center" style="padding-bottom: 24px; <?= $font; ?> font-size: 18px; font-weight: bold; color: #1c1917;" data-mail-brand><?= esc($brand); ?></td>
+                            <?= $brandCell; ?>
                         </tr>
                     <?php endif; ?>
                     <tr>
-                        <td style="padding: 32px 24px; background-color: #ffffff; border: 1px solid #e7e5e4; border-radius: 12px; <?= $font; ?> font-size: 15px; line-height: 24px; color: #1c1917;">
+                        <td style="padding: 32px 24px; background-color: <?= $theme['card']; ?>; border: 1px solid <?= $theme['border']; ?>; <?= $theme['bar'] !== '' ? 'border-top: 4px solid ' . $theme['bar'] . '; ' : ''; ?>border-radius: 12px; <?= $font; ?> font-size: 15px; line-height: 24px; color: <?= $theme['text']; ?>;">
                             <?= $content; ?>
                             <?php if ($action !== null && ($action['style'] ?? 'button') === 'button') : ?>
                                 <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin: 24px auto 0;">
                                     <tr>
                                         <td align="center" bgcolor="<?= $accent; ?>" style="border-radius: 6px;">
-                                            <a href="<?= esc($action['url'], 'attr'); ?>" style="display: inline-block; padding: 12px 24px; <?= $font; ?> font-size: 15px; font-weight: bold; color: #ffffff; text-decoration: none; border-radius: 6px;"><?= esc($action['label']); ?></a>
+                                            <a href="<?= esc($action['url'], 'attr'); ?>" style="display: inline-block; padding: 12px 24px; <?= $font; ?> font-size: 15px; font-weight: bold; color: <?= $theme['buttonText']; ?>; text-decoration: none; border-radius: 6px;"><?= esc($action['label']); ?></a>
                                         </td>
                                     </tr>
                                 </table>
                             <?php elseif ($action !== null) : ?>
-                                <p style="margin: 24px 0 0;"><a href="<?= esc($action['url'], 'attr'); ?>" style="color: #1c1917; font-weight: bold;"><?= esc($action['label']); ?></a></p>
+                                <p style="margin: 24px 0 0;"><a href="<?= esc($action['url'], 'attr'); ?>" style="color: <?= $theme['text']; ?>; font-weight: bold;"><?= esc($action['label']); ?></a></p>
                             <?php endif; ?>
+                            <?= $signature; ?>
                         </td>
                     </tr>
+                    <?php if ($help !== '') : ?>
+                        <tr>
+                            <td align="center" style="<?= $font; ?> color: <?= $theme['muted']; ?>;"><?= $help; ?></td>
+                        </tr>
+                    <?php endif; ?>
                     <?php if ($footer !== '' || $footerHtml !== '') : ?>
                         <tr>
-                            <td align="center" style="padding-top: 16px; <?= $font; ?> font-size: 12px; line-height: 18px; color: #78716c;" data-mail-footer>
+                            <td align="center" style="padding-top: 16px; <?= $font; ?> font-size: 12px; line-height: 18px; color: <?= $theme['muted']; ?>;" data-mail-footer>
                                 <?= esc($footer); ?>
                                 <?= $footerHtml; ?>
                             </td>

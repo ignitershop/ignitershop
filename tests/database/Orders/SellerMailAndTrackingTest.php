@@ -7,6 +7,7 @@ namespace Tests\Database\Orders;
 use CodeIgniter\Config\Services;
 use CodeIgniter\Test\Mock\MockEmail;
 use Config\Email;
+use IgniterShop\Mail\Config\Mail;
 use IgniterShop\Orders\Enums\Status;
 use IgniterShop\Orders\Exceptions\OrderException;
 use IgniterShop\Orders\Jobs\SellerMailJob;
@@ -70,8 +71,16 @@ final class SellerMailAndTrackingTest extends DatabaseTestCase
         $this->assertCount(1, $jobs);
         $this->assertSame(['order_id' => $order->id, 'mail' => SellerMailer::NEW_ORDER, 'variants' => []], $jobs[0]);
 
-        (new SellerMailJob($jobs[0]))->process();
+        $config                = config(Mail::class);
+        $config->emailHelpLine = true;
 
+        try {
+            (new SellerMailJob($jobs[0]))->process();
+        } finally {
+            $config->emailHelpLine = false;
+        }
+
+        $this->assertStringNotContainsString('data-mail-help', (string) ($this->email->archive['body'] ?? ''), 'staff e-mails get no customer extras');
         $this->assertSame(['seller@example.com'], $this->email->archive['recipients'] ?? null);
         $this->assertSame(lang('Orders.sellerMail.new-order.subject', [$order->number]), $this->email->archive['subject'] ?? null);
         $body = (string) ($this->email->archive['body'] ?? '');

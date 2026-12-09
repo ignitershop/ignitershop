@@ -172,7 +172,7 @@ final class ReturnsMailer
                 : (new OrderLinks())->signedUrl($order),
             'actionLabel'     => null,
             'seller'          => $mail === self::SELLER,
-            'brand'           => self::brand(),
+            'brand'           => $mail === self::SELLER ? self::brand() : null,
             'goodsReturnDays' => $config->goodsReturnDays,
             'refundDays'      => $config->refundDays,
             'complaintDays'   => $config->complaintDays,
@@ -202,12 +202,13 @@ final class ReturnsMailer
             'locale'      => $order->locale,
             'subject'     => $subject,
             'seller'      => false,
-            'brand'       => self::brand(),
+            'brand'       => null,
         ], ['saveData' => false]);
     }
 
     /**
-     * The seller's company name for the e-mail header.
+     * The seller's company name for the header of the e-mails to the seller;
+     * the customer's e-mails show the shop's name (the frame's default).
      */
     private static function brand(): string
     {

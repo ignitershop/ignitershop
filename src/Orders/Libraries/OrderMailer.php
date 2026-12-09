@@ -119,9 +119,12 @@ final class OrderMailer
         $instructions = $mail === self::CONFIRMATION && $order->awaitsPayment() ? PaymentInstructions::present($payment, $order->locale, $order->currency) : null;
         $qr           = $instructions['qr'] ?? null;
 
+        $items = model(OrderItemModel::class, false)->forOrder($order->id);
+
         return view('IgniterShop\Orders\Views\Email\\' . $mail, [
             'order'        => $order,
-            'items'        => model(OrderItemModel::class, false)->forOrder($order->id),
+            'items'        => $items,
+            'itemImages'   => $mail === self::CONFIRMATION ? (new OrderItemImages())->forItems($items) : [],
             'instructions' => $instructions,
             'qrImageSrc'   => $qr !== null && $qrImage !== null ? $qrImage($qr) : null,
             'link'         => (new OrderLinks())->signedUrl($order),

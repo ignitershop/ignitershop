@@ -117,7 +117,13 @@ return [
         'thanksBody' => 'Potvrdenie sme poslali na {0}. Odkaz z e-mailu si uschovajte, aby ste sa k objednávke mohli vrátiť.',
     ],
     'mail' => [
-        'viewOrder'    => 'Zobraziť objednávku',
+        'viewOrder' => 'Zobraziť objednávku',
+        'progress'  => [
+            'received'   => 'Prijatá',
+            'paid'       => 'Zaplatená',
+            'processing' => 'V príprave',
+            'shipped'    => 'Odoslaná',
+        ],
         'footer'       => 'Tento e-mail dostávate, pretože ste vytvorili objednávku v obchode {0}.',
         'confirmation' => [
             'subject' => 'Objednávka {0} bola prijatá',

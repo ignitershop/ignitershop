@@ -16,4 +16,5 @@
     'footer' => null,
     'footerHtml' => null,
     'width' => null,
+    'customer' => false,
 ], ['saveData' => false]); ?>

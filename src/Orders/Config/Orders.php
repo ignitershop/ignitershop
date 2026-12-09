@@ -31,6 +31,23 @@ class Orders extends BaseConfig
     public array $statusMails = ['shipped', 'cancelled'];
 
     /**
+     * Order e-mails show a small picture in each item row (the variant's or
+     * the product's first image).
+     */
+    public bool $mailItemImages = false;
+
+    /**
+     * Width in pixels of those pictures.
+     */
+    public int $mailItemImageWidth = 64;
+
+    /**
+     * Order e-mails show the steps of the order (received, paid, being
+     * prepared, shipped) with the current one highlighted.
+     */
+    public bool $mailProgress = false;
+
+    /**
      * Days a signed link to an order (order page, invoices, pay button,
      * withdrawal and complaint forms) stays valid, counted from when it was
      * made (an e-mail: when it was sent). Null or 0: links never expire.
