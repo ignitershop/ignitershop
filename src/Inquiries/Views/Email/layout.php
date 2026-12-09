@@ -8,7 +8,7 @@
  * @var string|null $link    the signed quote page, the admin page for the seller, or none
  * @var string      $locale
  * @var bool        $seller  whether the mail goes to the seller
- * @var string      $brand   the seller's company name
+ * @var string|null $brand   the header of the seller's e-mails; null: the shop's name
  */
 ?>
 <?= view('IgniterShop\Mail\Views\Email\frame', [

@@ -9,7 +9,7 @@
  * @var string $link    the customer's signed order page, or the admin page for the seller
  * @var string $locale
  * @var bool   $seller  whether the mail goes to the seller
- * @var string      $brand       the seller's company name
+ * @var string|null $brand      the header of the seller's e-mails; null: the shop's name
  * @var string|null $actionLabel the link's label instead of "View your order"
  */
 ?>
