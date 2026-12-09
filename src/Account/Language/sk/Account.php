@@ -21,6 +21,7 @@ return [
         'recentOrders' => 'Posledné objednávky',
         'noOrders'     => 'Zatiaľ nemáte žiadne objednávky.',
         'allOrders'    => 'Všetky objednávky ({0})',
+        'shop'         => 'Prejsť do obchodu',
     ],
     'profile' => [
         'title'     => 'Osobné údaje',

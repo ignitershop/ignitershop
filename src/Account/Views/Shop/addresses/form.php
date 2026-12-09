@@ -24,19 +24,20 @@ $action = $address === null ? url_to('account-address-create') : url_to('account
 <form
     action="<?= esc($action, 'attr'); ?>"
     method="post"
-    class="mt-8 grid max-w-xl gap-4 sm:grid-cols-2"
+    class="panel mt-8 grid max-w-2xl gap-x-4 gap-y-5 p-5 sm:grid-cols-2 sm:p-6"
     novalidate
 >
     <?= csrf_field(); ?>
 
     <?php if ($address === null) : ?>
     <fieldset class="sm:col-span-2">
-        <legend class="text-sm font-medium"><?= esc(lang('Customers.fields.type')); ?> *</legend>
-        <div class="mt-1 flex gap-6 text-sm">
+        <legend class="field-label"><?= esc(lang('Customers.fields.type')); ?> *</legend>
+        <div class="flex flex-wrap gap-6">
             <?php foreach (IgniterShop\Customers\Entities\CustomerAddress::TYPES as $type) : ?>
-            <label class="flex items-center gap-2">
+            <label class="check-row items-center">
                 <input
                     type="radio"
+                    class="check"
                     name="type"
                     value="<?= esc($type, 'attr'); ?>"
                     <?= $form['type'] === $type ? ' checked' : ''; ?>
@@ -47,7 +48,7 @@ $action = $address === null ? url_to('account-address-create') : url_to('account
         </div>
     </fieldset>
     <?php else : ?>
-    <p class="text-sm text-stone-600 sm:col-span-2"><?= esc(lang('Customers.addressTypes.' . $address->type)); ?></p>
+    <p class="eyebrow sm:col-span-2"><?= esc(lang('Customers.addressTypes.' . $address->type)); ?></p>
     <?php endif; ?>
 
     <div class="sm:col-span-2"><?= $field('name', lang('Customers.fields.name'), true, 'name'); ?></div>
@@ -58,14 +59,14 @@ $action = $address === null ? url_to('account-address-create') : url_to('account
     <div>
         <label
             for="account-country-code"
-            class="block text-sm font-medium"
+            class="field-label"
         ><?= esc(lang('Customers.fields.country_code')); ?> *</label>
         <select
             id="account-country-code"
             name="country_code"
             autocomplete="country"
-            required<?= $countryError ? ' aria-invalid="true"' : ''; ?>
-            class="mt-1 w-full rounded-md border px-3 py-2 <?= $countryError ? 'border-red-600' : 'border-stone-300'; ?>"
+            required<?= $countryError ? ' aria-invalid="true" aria-describedby="account-country-code-error"' : ''; ?>
+            class="field-input field-select"
         >
             <?php if ($form['country_code'] === '') : ?>
             <option
@@ -80,12 +81,16 @@ $action = $address === null ? url_to('account-address-create') : url_to('account
             ><?= esc($name); ?></option>
             <?php endforeach; ?>
         </select>
+        <?php if ($countryError) : ?>
+            <p id="account-country-code-error" class="field-error"><?= esc((string) $flashed['country_code']); ?></p>
+        <?php endif; ?>
     </div>
     <?= $field('phone', lang('Customers.fields.phone'), false, 'tel', 'tel'); ?>
 
-    <label class="flex items-center gap-2 text-sm sm:col-span-2">
+    <label class="check-row text-sm sm:col-span-2">
         <input
             type="checkbox"
+            class="check"
             name="is_default"
             value="1"
             <?= $form['is_default'] === '1' ? ' checked' : ''; ?>
@@ -96,7 +101,7 @@ $action = $address === null ? url_to('account-address-create') : url_to('account
     <div class="flex items-center gap-4 sm:col-span-2">
         <button
             type="submit"
-            class="btn btn-primary btn-sm"
+            class="btn btn-primary"
         ><?= esc(lang('Account.addresses.save')); ?></button>
         <a
             href="<?= esc(url_to('account-addresses'), 'attr'); ?>"

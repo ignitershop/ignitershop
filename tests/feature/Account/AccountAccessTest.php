@@ -105,6 +105,18 @@ final class AccountAccessTest extends DatabaseTestCase
         $result->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     }
 
+    public function testDashboardWithoutANameDoesNotGreetByEmail(): void
+    {
+        $user = $this->makeCustomerUser('noname@example.com');
+
+        $result = $this->actingAs($user)->get('account');
+
+        $result->assertOK();
+        $this->assertMatchesRegularExpression('#<h1[^>]*>\s*' . preg_quote(esc(lang('Account.title')), '#') . '\s*</h1>#', (string) $result->getBody());
+        $result->assertDontSee(lang('Account.dashboard.greeting', ['noname@example.com']));
+        $result->assertSee(lang('Account.dashboard.shop'));
+    }
+
     public function testAnotherCustomersAddressIsNotFound(): void
     {
         $owner = $this->makeCustomerUser();

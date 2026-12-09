@@ -13,30 +13,30 @@ use IgniterShop\Customers\Entities\CustomerAddress;
 
 <?php foreach ($addresses as $type => $list) : ?>
 <section
-    class="mt-8"
+    class="mt-10"
     data-address-type="<?= esc($type, 'attr'); ?>"
 >
     <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 class="text-lg font-semibold"><?= esc(lang('Customers.addressTypes.' . $type)); ?></h2>
+        <h2 class="eyebrow"><?= esc(lang('Customers.addressTypes.' . $type)); ?></h2>
         <a
             href="<?= esc(url_to('account-address-new') . '?type=' . $type, 'attr'); ?>"
-            class="text-sm underline underline-offset-4"
+            class="btn btn-secondary btn-sm"
         >
             <?= esc(lang('Account.addresses.addOfType', [lang('Customers.addressTypes.' . $type)])); ?>
         </a>
     </div>
 
     <?php if ($list === []) : ?>
-    <p class="mt-2 text-sm text-stone-600"><?= esc(lang('Account.addresses.empty')); ?></p>
+    <p class="panel mt-4 px-5 py-6 text-ink-muted"><?= esc(lang('Account.addresses.empty')); ?></p>
     <?php else : ?>
-    <ul class="mt-3 grid gap-4 sm:grid-cols-2">
+    <ul class="mt-4 grid gap-4 sm:grid-cols-2">
         <?php foreach ($list as $address) : ?>
-        <li class="rounded-md border border-stone-200 p-4 text-sm">
+        <li class="panel flex flex-col p-5 text-sm">
             <?php if ($address->is_default) : ?>
-            <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-stone-600">
+            <p class="mb-3 self-start rounded-full bg-surface-muted px-2.5 py-1 text-xs font-bold">
                 <?= esc(lang('Account.addresses.default')); ?></p>
             <?php endif; ?>
-            <address class="not-italic">
+            <address class="flex-1 not-italic leading-relaxed">
                 <?= esc($address->name); ?><br>
                 <?php if ($address->company !== null) : ?><?= esc($address->company); ?><br><?php endif; ?>
                 <?= esc($address->street); ?><br>
@@ -44,10 +44,10 @@ use IgniterShop\Customers\Entities\CustomerAddress;
                 <?= esc($address->country_code); ?>
                 <?php if ($address->phone !== null) : ?><br><?= esc($address->phone); ?><?php endif; ?>
             </address>
-            <div class="mt-3 flex flex-wrap items-center gap-3">
+            <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t-2 border-line pt-3">
                 <a
                     href="<?= esc(url_to('account-address-edit', $address->id), 'attr'); ?>"
-                    class="underline underline-offset-4"
+                    class="font-bold underline underline-offset-4"
                 ><?= esc(lang('Account.addresses.edit')); ?></a>
                 <?php if (! $address->is_default) : ?>
                 <form
@@ -68,7 +68,7 @@ use IgniterShop\Customers\Entities\CustomerAddress;
                     <?= csrf_field(); ?>
                     <button
                         type="submit"
-                        class="text-red-700 underline underline-offset-4"
+                        class="text-danger underline underline-offset-4"
                     ><?= esc(lang('Account.addresses.delete')); ?></button>
                 </form>
             </div>
