@@ -143,7 +143,7 @@ final class InquiryMailer
             'subject' => $this->subject($mail, $inquiry),
             'link'    => $link,
             'seller'  => $seller,
-            'brand'   => self::brand(),
+            'brand'   => $seller ? self::brand() : null,
         ], ['saveData' => false]);
     }
 
@@ -153,7 +153,8 @@ final class InquiryMailer
     }
 
     /**
-     * The seller's company name for the e-mail header, else the shop name.
+     * The seller's company name for the header of the e-mails to the seller,
+     * else the shop name; the customer's e-mails show the shop's name.
      */
     private static function brand(): string
     {
