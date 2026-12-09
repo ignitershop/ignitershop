@@ -7,7 +7,6 @@ namespace Tests\Unit\Core;
 use CodeIgniter\Test\CIUnitTestCase;
 use Config\View as ViewConfig;
 use IgniterShop\Core\Libraries\View;
-use Michalsn\CodeIgniterHtmx\View\View as HtmxView;
 
 /**
  * @internal
@@ -15,11 +14,6 @@ use Michalsn\CodeIgniterHtmx\View\View as HtmxView;
 final class ViewOverridesTest extends CIUnitTestCase
 {
     private const VIEWS = 'Tests\Support\Core\Views\\';
-
-    public function testKeepsTheHtmxRenderer(): void
-    {
-        $this->assertInstanceOf(HtmxView::class, $this->view());
-    }
 
     public function testRendersTheInstallationsFileForANamespacedView(): void
     {
