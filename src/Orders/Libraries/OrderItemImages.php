@@ -13,9 +13,9 @@ use IgniterShop\Orders\Entities\OrderItem;
 
 /**
  * Small pictures for the item rows of order e-mails: the variant's first
- * image, else the product's first general one, else its first at all, as
+ * image, else the product's first general one (never another variant's), as
  * an absolute URL of a JPEG rendition. Nothing while Orders::$mailItemImages
- * is off; an item whose variant or pictures are gone has none.
+ * is off; an item without such a picture has none.
  *
  * @internal
  */
@@ -42,7 +42,7 @@ final class OrderItemImages
 
         $productOf = [];
 
-        foreach (model(ProductVariantModel::class, false)->select('id, product_id')->whereIn('id', $variantIds)->findAll() as $variant) {
+        foreach (model(ProductVariantModel::class, false)->withDeleted()->select('id, product_id')->whereIn('id', $variantIds)->findAll() as $variant) {
             $productOf[(int) $variant->id] = (int) $variant->product_id;
         }
 
@@ -73,7 +73,7 @@ final class OrderItemImages
     {
         $own     = array_values(array_filter($images, static fn (ProductImage $image): bool => $variantId !== null && $image->variant_id === $variantId));
         $general = array_values(array_filter($images, static fn (ProductImage $image): bool => $image->variant_id === null));
-        $image   = $own[0] ?? $general[0] ?? $images[0] ?? null;
+        $image   = $own[0] ?? $general[0] ?? null;
 
         if (! $image instanceof ProductImage) {
             return null;

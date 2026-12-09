@@ -49,16 +49,53 @@ final class OrderMailDetailsTest extends DatabaseTestCase
         $this->assertStringNotContainsString('data-fake-line', $html);
     }
 
-    public function testAnItemRowShowsTheVariantsPicture(): void
+    public function testAnItemRowShowsTheVariantsOwnPictureBeforeTheGeneralOne(): void
     {
         $plain = $this->makeVariant('PLAIN', 1000);
         $own   = $this->variantWithImage('OWN');
+        // The product's general picture comes first, the variant's own one after it
+        $this->addImage($this->productOf($own), null, 'own-general.jpg', 0);
+        $this->addImage($this->productOf($own), $own, 'own-variant.jpg', 1);
         $order = $this->placeOrder([$own => 1, $plain => 1]);
 
         $html = $this->withConfig(['mailItemImages' => true, 'mailItemImageWidth' => 48], static fn (): string => (new OrderMailer())->render($order, OrderMailer::CONFIRMATION));
 
         $this->assertSame(1, substr_count($html, '<img'), 'only the item with a picture gets one');
-        $this->assertMatchesRegularExpression('#<img src="https&\#x3A;&\#x2F;&\#x2F;[^"]+&\#x2F;own\.jpg-\d+\.jpg" width="48" alt="" style="display: block; width: 48px;#', $html);
+        $this->assertMatchesRegularExpression('#<img src="https&\#x3A;&\#x2F;&\#x2F;[^"]+&\#x2F;own-variant\.jpg-\d+\.jpg" width="48" alt="" style="display: block; width: 48px;#', $html);
+    }
+
+    public function testTheGeneralPictureIsUsedWhenTheVariantHasNone(): void
+    {
+        $variant = $this->variantWithImage('GEN');
+        $order   = $this->placeOrder([$variant => 1]);
+
+        $html = $this->withConfig(['mailItemImages' => true], static fn (): string => (new OrderMailer())->render($order, OrderMailer::CONFIRMATION));
+
+        $this->assertStringContainsString('gen.jpg-', $html);
+    }
+
+    public function testAnotherVariantsPictureIsNotShown(): void
+    {
+        $other   = $this->makeVariant('OTHER', 1000);
+        $variant = $this->makeVariant('MINE', 1000);
+        // The only picture of the product belongs to a different variant (a colour of its own)
+        $this->addImage($this->productOf($variant), $other, 'other-colour.jpg', 0);
+        $order = $this->placeOrder([$variant => 1]);
+
+        $html = $this->withConfig(['mailItemImages' => true], static fn (): string => (new OrderMailer())->render($order, OrderMailer::CONFIRMATION));
+
+        $this->assertStringNotContainsString('<img', $html);
+    }
+
+    public function testADeletedVariantStillGetsItsPicture(): void
+    {
+        $variant = $this->variantWithImage('GONE');
+        $order   = $this->placeOrder([$variant => 1]);
+        $this->db->table('product_variants')->where('id', $variant)->update(['deleted_at' => date('Y-m-d H:i:s')]);
+
+        $html = $this->withConfig(['mailItemImages' => true], static fn (): string => (new OrderMailer())->render($order, OrderMailer::CONFIRMATION));
+
+        $this->assertStringContainsString('gone.jpg-', $html);
     }
 
     public function testTheStepsFollowTheOrder(): void
@@ -93,7 +130,11 @@ final class OrderMailDetailsTest extends DatabaseTestCase
         $this->assertSame('current', $steps['paid']);
         $this->assertSame('done', $steps['received']);
 
-        $order = (new OrderStatus())->change($order, Status::Cancelled);
+        $processing = (new OrderStatus())->change($order, Status::Processing);
+        $later      = $this->withConfig(['mailProgress' => true], fn (): array => $this->states($processing));
+        $this->assertSame(['received' => 'done', 'paid' => 'done', 'processing' => 'current', 'shipped' => 'todo'], $later);
+
+        $order = (new OrderStatus())->change($processing, Status::Cancelled);
         $html  = $this->withConfig(['mailProgress' => true], static fn (): string => (new OrderMailer())->render($order, OrderMailer::CANCELLED));
         $this->assertStringNotContainsString('data-order-progress', $html);
     }
@@ -154,18 +195,30 @@ final class OrderMailDetailsTest extends DatabaseTestCase
         return $states;
     }
 
+    /**
+     * A variant whose product has one general picture, named after the SKU.
+     */
     private function variantWithImage(string $sku): int
     {
         $variantId = $this->makeVariant($sku, 1000);
-        $productId = (int) $this->grabFromDatabase('product_variants', 'product_id', ['id' => $variantId]);
-        $now       = date('Y-m-d H:i:s');
-
-        $this->db->table('product_images')->insert([
-            'product_id' => $productId, 'variant_id' => null, 'path' => strtolower($sku) . '.jpg', 'width' => 1600, 'height' => 1200,
-            'created_at' => $now, 'updated_at' => $now,
-        ]);
+        $this->addImage($this->productOf($variantId), null, strtolower($sku) . '.jpg', 0);
 
         return $variantId;
+    }
+
+    private function productOf(int $variantId): int
+    {
+        return (int) $this->grabFromDatabase('product_variants', 'product_id', ['id' => $variantId]);
+    }
+
+    private function addImage(int $productId, ?int $variantId, string $path, int $position): void
+    {
+        $now = date('Y-m-d H:i:s');
+
+        $this->db->table('product_images')->insert([
+            'product_id' => $productId, 'variant_id' => $variantId, 'path' => $path, 'width' => 1600, 'height' => 1200,
+            'position'   => $position, 'created_at' => $now, 'updated_at' => $now,
+        ]);
     }
 
     /**

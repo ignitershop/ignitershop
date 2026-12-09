@@ -118,6 +118,19 @@ final class InvoiceMailerTest extends DatabaseTestCase
 
         $this->assertStringContainsString('data-order-progress', $html);
         $this->assertMatchesRegularExpression('#data-step="paid" data-state="current"#', $html);
+
+        // A credit note says the order is refunded: no steps, "paid" would not be true any more
+        $service              = new InvoiceService();
+        $creditNote           = $service->creditNote($invoice);
+        $config->mailProgress = true;
+
+        try {
+            $creditHtml = (new InvoiceMailer())->render($creditNote, $order);
+        } finally {
+            $config->mailProgress = false;
+        }
+
+        $this->assertStringNotContainsString('data-order-progress', $creditHtml);
     }
 
     public function testAFailedSendThrowsSoTheQueueRetries(): void
