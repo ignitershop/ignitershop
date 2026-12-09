@@ -12,6 +12,7 @@ use IgniterShop\Invoices\Jobs\InvoiceMailJob;
 use IgniterShop\Invoices\Libraries\InvoiceMailer;
 use IgniterShop\Invoices\Models\InvoiceModel;
 use IgniterShop\Invoices\Services\InvoiceService;
+use IgniterShop\Orders\Config\Orders;
 use IgniterShop\Orders\Services\OrderStatus;
 use IgniterShop\Testing\Cart\CartFixtures;
 use IgniterShop\Testing\DatabaseTestCase;
@@ -96,6 +97,40 @@ final class InvoiceMailerTest extends DatabaseTestCase
         $this->assertSame(lang('Invoices.mail.credit_note.subject', [$creditNote->number], Locales::second()), $this->email->archive['subject'] ?? null);
         $this->assertStringContainsString(format_money((int) $creditNote->data['totals']['payable'], Locales::second()), (string) ($this->email->archive['body'] ?? ''));
         $this->assertSame(Locales::default(), service('language')->getLocale());
+    }
+
+    public function testTheInvoiceMailShowsTheOrderStepsWhenTheyAreOn(): void
+    {
+        $order   = (new OrderStatus())->markPaid($this->placeOrder([$this->makeVariant('A-1', 1000) => 1]));
+        $invoice = model(InvoiceModel::class, false)->forOrder($order->id);
+        $this->assertInstanceOf(Invoice::class, $invoice);
+
+        $this->assertStringNotContainsString('data-order-progress', (new InvoiceMailer())->render($invoice, $order));
+
+        $config               = config(Orders::class);
+        $config->mailProgress = true;
+
+        try {
+            $html = (new InvoiceMailer())->render($invoice, $order);
+        } finally {
+            $config->mailProgress = false;
+        }
+
+        $this->assertStringContainsString('data-order-progress', $html);
+        $this->assertMatchesRegularExpression('#data-step="paid" data-state="current"#', $html);
+
+        // A credit note says the order is refunded: no steps, "paid" would not be true any more
+        $service              = new InvoiceService();
+        $creditNote           = $service->creditNote($invoice);
+        $config->mailProgress = true;
+
+        try {
+            $creditHtml = (new InvoiceMailer())->render($creditNote, $order);
+        } finally {
+            $config->mailProgress = false;
+        }
+
+        $this->assertStringNotContainsString('data-order-progress', $creditHtml);
     }
 
     public function testAFailedSendThrowsSoTheQueueRetries(): void

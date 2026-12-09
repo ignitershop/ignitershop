@@ -517,6 +517,9 @@ CodeIgniter's own `Config\Email` (`.env`: `email.*`) is where the default `env` 
 |---|---|---|---|---|
 | `mailQueue` | `string` | `"emails"` |  | Queue the order e-mails are pushed to. |
 | `statusMails` | `array` | `["shipped","cancelled"]` |  | Status changes the customer gets an e-mail about. |
+| `mailItemImages` | `bool` | `false` |  | Order e-mails show a small picture in each item row (the variant's or the product's first image). |
+| `mailItemImageWidth` | `int` | `64` |  | Width in pixels of those pictures. |
+| `mailProgress` | `bool` | `false` |  | Order e-mails show the steps of the order (received, paid, being prepared, shipped) with the current one highlighted. |
 | `linkLifetimeDays` | `?int` | `90` | Settings | Days a signed order link (order page, invoices, pay button, withdrawal and complaint forms) stays valid after it was made; null or 0: never expires. An expired link offers a new one by e-mail. Orders › Settings. |
 | `linkResendCooldown` | `int` | `300` |  | Seconds between two new links e-mailed for one order from the expired-link page. |
 | `linkResendDailyLimit` | `int` | `5` |  | New links e-mailed for one order a day at most. |
