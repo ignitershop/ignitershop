@@ -71,6 +71,16 @@ Every class is public or internal ([docs/public-api.md](docs/public-api.md)), an
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(catalog): …`, `fix(cart): …`), imperative mood, in English. Pull requests are squash-merged. Every user-visible change gets a line in the Unreleased section of [CHANGELOG.md](CHANGELOG.md); a change an installation has to act on also says what to do.
 
+## AI-assisted contributions
+
+AI tools are welcome as long as a person stands behind the result:
+
+- Say so. If a tool wrote a significant part of a change, name it in the pull request description and end each such commit with an `Assisted-by: <tool> (<model>)` trailer.
+- Understand what you submit. You should be able to explain every line without asking the tool, and the change must pass `composer ci` before you open the pull request.
+- No unattended agents. Pull requests and issues an agent opened without a person reviewing them first are closed.
+
+The maintainers use Claude Code on their own machines to assess issues and prepare fixes. Its issue comments are marked as automated assessments, its pull requests name it, and a maintainer reviews and merges every one of them.
+
 ## Releasing
 
 Maintainers release from the default branch once `composer ci` is green:
