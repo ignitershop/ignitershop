@@ -1,0 +1,246 @@
+/*
+ * Full-screen viewer (public/assets/js/lightbox.js), shared by the shop
+ * and the admin. Dark, so photos and documents stand out in both.
+ */
+.lightbox-open {
+    overflow: hidden;
+}
+
+.lightbox {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: rgb(12 10 8 / .97);
+    color: #f5f1ea;
+    display: flex;
+    flex-direction: column;
+}
+
+.lightbox:not([open]) {
+    display: none;
+}
+
+.lightbox::backdrop {
+    background: rgb(12 10 8 / .6);
+}
+
+.lightbox-bar {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .5rem .75rem;
+    min-height: 3.5rem;
+}
+
+.lightbox-counter {
+    font-variant-numeric: tabular-nums;
+    opacity: .8;
+    min-width: 3rem;
+}
+
+.lightbox-caption {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: .9;
+}
+
+/* A notice over the content, e.g. that an image is a rendering or edited with AI */
+.lightbox-note {
+    position: absolute;
+    left: 50%;
+    bottom: 1rem;
+    z-index: 2;
+    max-width: min(40rem, calc(100% - 2rem));
+    margin: 0;
+    padding: .5rem .875rem;
+    border-radius: .75rem;
+    background: rgb(12 10 8 / .72);
+    color: #fff;
+    font-size: .875rem;
+    line-height: 1.4;
+    text-align: center;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.lightbox-note[hidden] {
+    display: none;
+}
+
+.lightbox-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(255 255 255 / .08);
+    color: inherit;
+    cursor: pointer;
+    transition: background-color .15s;
+}
+
+.lightbox-button:hover {
+    background: rgb(255 255 255 / .18);
+}
+
+.lightbox-button:focus-visible {
+    outline: 2px solid #f5f1ea;
+    outline-offset: 2px;
+}
+
+.lightbox-button svg {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.lightbox-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 0 .5rem 1rem;
+    touch-action: pan-y pinch-zoom;
+}
+
+.lightbox-image {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: .25rem;
+    background: #fff;
+    cursor: zoom-in;
+    transition: transform .2s ease;
+    user-select: none;
+}
+
+.lightbox-image.is-zoomed {
+    transform: scale(2.5);
+    cursor: zoom-out;
+}
+
+.lightbox-prev,
+.lightbox-next {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    transform: translateY(-50%);
+    width: 3rem;
+    height: 3rem;
+    background: rgb(0 0 0 / .45);
+}
+
+.lightbox-prev {
+    left: .75rem;
+}
+
+.lightbox-next {
+    right: .75rem;
+}
+
+.lightbox-prev[hidden],
+.lightbox-next[hidden] {
+    display: none;
+}
+
+/* The hidden attribute wins over the display of each kind of content */
+.lightbox [hidden] {
+    display: none !important;
+}
+
+/* A PDF in the browser's viewer, a video or an audio player */
+.lightbox-frame {
+    width: min(100%, 64rem);
+    height: 100%;
+    border: 0;
+    border-radius: .25rem;
+    background: #fff;
+}
+
+.lightbox-video {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: .25rem;
+    background: #000;
+}
+
+.lightbox-audio {
+    width: min(100%, 36rem);
+}
+
+/* A file without a preview: its icon, name, size and a download button */
+.lightbox-file {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .5rem;
+    max-width: 32rem;
+    padding: 2rem 1.5rem;
+    text-align: center;
+}
+
+.lightbox-file p {
+    margin: 0;
+}
+
+.lightbox-file-icon svg {
+    width: 5rem;
+    height: 5rem;
+    stroke-width: 1.25;
+    opacity: .9;
+}
+
+.lightbox-file-name {
+    font-size: 1.125rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.lightbox-file-size,
+.lightbox-file-note {
+    opacity: .75;
+}
+
+.lightbox-file-download {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    margin-top: 1rem;
+    padding: .625rem 1.25rem;
+    border-radius: 999px;
+    background: #f5f1ea;
+    color: #0c0a08;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.lightbox-file-download:hover {
+    background: #fff;
+}
+
+.lightbox-file-download:focus-visible {
+    outline: 2px solid #f5f1ea;
+    outline-offset: 2px;
+}
+
+.lightbox-file-download svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lightbox-image {
+        transition: none;
+    }
+}

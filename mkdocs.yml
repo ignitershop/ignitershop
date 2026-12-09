@@ -1,0 +1,104 @@
+# IgniterShop documentation site: pip install -r docs/requirements.txt, then mkdocs serve
+site_name: IgniterShop
+site_description: An e-commerce platform for CodeIgniter 4
+docs_dir: docs
+site_dir: build/site
+strict: true
+
+theme:
+  name: material
+  # System fonts: no requests to Google Fonts
+  font: false
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.instant
+    - search.highlight
+    - content.code.copy
+  # The IgniterShop logo and colours (docs/brand.md)
+  logo: assets/ignitershop-mark-dark.svg
+  favicon: assets/favicon.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Light mode
+
+extra_css:
+  - assets/stylesheets/ignitershop.css
+
+markdown_extensions:
+  - admonition
+  - tables
+  - attr_list
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+
+nav:
+  - Overview:
+      - index.md
+      - quick-start.md
+      - requirements.md
+      - architecture.md
+      - building-a-shop.md
+      - install-data.md
+      - themes.md
+      - brand.md
+      - layout-extensions.md
+      - slots.md
+      - country-packs.md
+      - add-ons.md
+      - domain-model.md
+      - roadmap.md
+  - Reference:
+      - public-api.md
+      - configuration.md
+      - extension-points.md
+      - events.md
+  - Catalog:
+      - catalog-admin.md
+      - catalog-import.md
+      - stock.md
+      - rich-text.md
+      - media.md
+      - search.md
+      - meilisearch.md
+      - feeds.md
+  - Selling:
+      - cart-reminders.md
+      - discounts.md
+      - inquiries.md
+      - reviews.md
+      - wishlist.md
+      - home-page.md
+  - Orders and payments:
+      - order-management.md
+      - checkout.md
+      - customers.md
+      - e-invoices.md
+      - invoices.md
+      - returns.md
+      - payments.md
+      - tax.md
+      - shipping-carriers.md
+  - Shop setup:
+      - admin-ui.md
+      - seller-settings.md
+      - languages.md
+      - working-days.md
+      - mail.md
+      - consent.md

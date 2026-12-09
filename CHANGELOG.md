@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to IgniterShop are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project will follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from its first release.
+
+## [Unreleased]
+
+The first public release.
+
+### Added
+
+- A Composer package for CodeIgniter 4.7 and PHP 8.4: a core (`IgniterShop\Core`: security and global filters, CSP, layouts, error pages, front-end bundles and publishers, helpers, scheduled jobs, `php spark app:init`) and 27 domains under `src/<Name>/`, each discovered by CodeIgniter through its own namespace and always on.
+- Storefront: home, category and product pages, search on the database out of the box (full-text search with facets through an engine add-on such as `ignitershop/meilisearch`), cart with abandoned cart reminders, checkout, customer accounts, wishlists, product reviews from verified purchases, customer requests of the types add-ons register with quotes, cookie consent with Google Consent Mode v2, several languages.
+- Admin (Tabler): dashboard, command palette, catalogue with variants, stock and price history, catalogue import and export, orders with payments and shipments, invoices and credit notes with PDF and e-invoice XML, returns and complaints, discounts and coupons, tax classes with dated rates, content and legal pages, seller settings, mail provider, audit log, users and roles (Shield).
+- Payments: bank transfer and cash on delivery behind a payment driver interface, online gateways through an add-on such as `ignitershop/comgate`. Shipping: methods with price drivers, carriers through an add-on such as `ignitershop/packeta`.
+- Product feeds for Google Merchant Center; country packs add their own (the Slovak pack: Heureka).
+- Extension points: drivers and providers registered in config, page slots and layout cells, events, and country packs for everything country-specific (tax rates, payment QR codes, days of rest, business identifiers, legal texts, e-invoicing).
+- A neutral storefront core stylesheet (Tailwind CSS v4 design tokens and components) that an installation's theme overrides; htmx and Alpine.js (CSP build) without Node.
+- Documentation site (MkDocs), unit, database and feature tests against MariaDB, and static analysis (PHPStan, Psalm, Rector, Deptrac).
+- A defined public API (docs/public-api.md): contracts, value objects, enums, exceptions, configs, entities and models, drivers, controllers, the implementations registered in config, seeders, the test support and a short list of services are public and covered by the version number; everything else is marked `@internal` and is `final`. `IgniterShop\Testing\PublicApi` lets an add-on test that it uses no internal class.
+- Test support for add-ons and country packs (`IgniterShop\Testing`): the test bootstrap that builds a throwaway shop application, the database and admin feature test cases and the cart, order and invoice fixtures, so a package built on IgniterShop runs its tests on its own.
+- Shared static analysis configs in `src/Testing` (`phpstan.neon`, `rector.php`, `php-cs-fixer.php`, `psalm_autoload.php`): IgniterShop, the country pack and the add-ons check their code with one set of rules.
+- A skeleton application, `ignitershop/skeleton` (its own repository): `composer create-project ignitershop/skeleton myshop`, a database in `.env` and `php spark app:init` give a running shop with storefront and admin in the default theme; docs/quick-start.md describes it. `IgniterShop\Core\Config\BaseLayouts` and `BaseTasks` are the base classes of a shop's `Config\Layouts` and `Config\Tasks`, and `php spark staff:create <email> [--group]` creates a staff account with a one-time password, such as the first superadmin of a new shop (event `staff.created`, audited).
+- MIT licence for IgniterShop, the Slovak country pack and the Meilisearch, Comgate and Packeta add-ons; package metadata (keywords, homepage, support links); a requirements page (docs/requirements.md: PHP 8.4 and its extensions, MariaDB 10.6+ or MySQL 8.0.21+); a code of conduct, issue and pull request templates and release steps in CONTRIBUTING.md.
+- The installed platform version (`Core\Libraries\PlatformVersion`, from Composer's metadata: the release tag, or `dev` with the short commit for a branch or path install) in the admin's footer and at the start of `php spark app:init`. It is never shown on the storefront or sent in a header.

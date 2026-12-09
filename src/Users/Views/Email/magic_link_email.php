@@ -1,0 +1,20 @@
+<?php
+
+/** @var string $token */
+$link = url_to('verify-magic-link') . '?token=' . urlencode($token);
+?>
+<?= $this->extend('IgniterShop\Users\Views\Email\layout'); ?>
+
+<?= $this->section('title'); ?><?= lang('Auth.magicLinkSubject'); ?><?= $this->endSection(); ?>
+
+<?= $this->section('content'); ?>
+<p style="margin: 0 0 24px;"><?= esc(lang('Users.magicLinkMailBody', [setting('Auth.magicLinkLifetime') / 60])); ?></p>
+<table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin: 0 auto;">
+    <tr>
+        <td align="center" bgcolor="#1c1917" style="border-radius: 6px;">
+            <a href="<?= esc($link); ?>" style="display: inline-block; padding: 12px 24px; font-family: Helvetica, Arial, sans-serif; font-size: 15px; font-weight: bold; color: #ffffff; text-decoration: none; border-radius: 6px;"><?= esc(lang('Auth.login')); ?></a>
+        </td>
+    </tr>
+</table>
+<p style="margin: 24px 0 0; font-size: 13px; line-height: 20px; color: #78716c; word-break: break-all;"><?= esc($link); ?></p>
+<?= $this->endSection(); ?>

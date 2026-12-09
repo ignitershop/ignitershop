@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace IgniterShop\Shop\Cells;
+
+use IgniterShop\Cart\Services\CartService;
+use IgniterShop\Shop\Config\Shop;
+use IgniterShop\Shop\Libraries\LanguageSwitcher;
+use IgniterShop\Shop\Services\MenuSettings;
+use IgniterShop\Shop\Services\StorefrontCatalog;
+use IgniterShop\Shop\ViewModels\MenuItem;
+
+/**
+ * The storefront header, rendered by the shop layout on every page:
+ * top categories, the cart with its item count and the account links.
+ *
+ * @internal
+ */
+final class Header
+{
+    public function render(): string
+    {
+        $cartService = new CartService();
+        $cart        = $cartService->current(); // never creates a cart
+        $cartCount   = 0;
+
+        if ($cart !== null) {
+            foreach ($cartService->items($cart) as $item) {
+                $cartCount += (int) $item->quantity;
+            }
+        }
+
+        $user   = auth()->user();
+        $config = config(Shop::class);
+        // Settings › Shop, else the config default; the file's own size keeps the header from jumping
+        $logo = ltrim(trim((string) setting('Shop.logo')), '/');
+        $size = $logo !== '' && is_file(FCPATH . $logo) ? self::imageSize(FCPATH . $logo) : [];
+
+        $menu = (new MenuSettings())->items((new StorefrontCatalog())->navigation(service('request')->getLocale()), current_url());
+
+        $accountLinks = [];
+
+        if ($user !== null) {
+            // A route (wishlist) may be missing: route_to() then returns false
+            foreach (['account' => 'myAccount', 'account-orders' => 'orders', 'wishlist' => 'wishlist'] as $route => $label) {
+                if (is_string(route_to($route))) {
+                    $accountLinks[] = ['label' => lang('Shop.nav.' . $label), 'url' => url_to($route)];
+                }
+            }
+        }
+
+        return view('IgniterShop\Shop\Views\Shop\_header', [
+            'shopName'     => (string) setting('Shop.name'),
+            'logoUrl'      => $logo === '' ? null : base_url($logo),
+            'logoWidth'    => $size[0] ?? $config->logoWidth,
+            'logoHeight'   => $size[1] ?? $config->logoHeight,
+            'menu'         => $menu,
+            'rightMenu'    => array_values(array_filter($menu, static fn (MenuItem $item): bool => $item->side === MenuItem::RIGHT)),
+            'cartCount'    => $cartCount,
+            'loggedIn'     => $user !== null,
+            'userName'     => $user === null ? null : ($user->email ?? $user->username),
+            'canAdmin'     => $user !== null && $user->can('admin.access'),
+            'accountLinks' => $accountLinks,
+            'languages'    => (new LanguageSwitcher())->links(),
+        ], ['saveData' => false]);
+    }
+
+    /**
+     * Width and height of a picture; for an SVG, which getimagesize() does
+     * not read, from its viewBox (else its width and height attributes).
+     *
+     * @return array{0?: int, 1?: int}
+     */
+    private static function imageSize(string $file): array
+    {
+        if (strtolower(pathinfo($file, PATHINFO_EXTENSION)) !== 'svg') {
+            $size = getimagesize($file);
+
+            return $size === false ? [] : [$size[0], $size[1]];
+        }
+
+        $head = (string) file_get_contents($file, false, null, 0, 4096);
+
+        if (preg_match('/viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*"/', $head, $m) === 1
+            || preg_match('/<svg[^>]*\swidth="([\d.]+)(?:px)?"[^>]*\sheight="([\d.]+)(?:px)?"/', $head, $m) === 1) {
+            $width  = (int) round((float) $m[1]);
+            $height = (int) round((float) $m[2]);
+
+            return $width > 0 && $height > 0 ? [$width, $height] : [];
+        }
+
+        return [];
+    }
+}

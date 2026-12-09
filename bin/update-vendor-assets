@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# Maintainer script: refreshes the front-end libraries the package ships in
+# resources/libraries (htmx, Alpine, Tabler, Inter and a subset of Tabler
+# Icons), so an installation needs no npm-asset repositories. No Node: the
+# npm tarballs are downloaded with curl and checked against their sha512
+# integrity value from the npm registry before anything is extracted.
+#
+# To update a library, change its version and integrity below (integrity:
+# `curl -s https://registry.npmjs.org/<name>/<version> | grep -o '"integrity":"[^"]*"'`),
+# run the script and review the diff. resources/libraries/README.md is
+# rewritten from the values below.
+#
+# Tabler Icons: only the icons the platform names are shipped. They are the
+# names in resources/libraries/tabler-icons/icons.txt plus every quoted name in
+# src/ (and in the directories given as arguments, e.g. an add-on's src/)
+# that is an outline icon. Names are never dropped from icons.txt by a run.
+#
+# Usage: bin/update-vendor-assets [extra source directory ...]
+set -euo pipefail
+
+PACKAGE="$(cd "$(dirname "$0")/.." && pwd)"
+TARGET="$PACKAGE/resources/libraries"
+
+HTMX_VERSION=2.0.11
+HTMX_INTEGRITY=sha512-Thx/WtpeOQqSrqBCw/A1cwGJGg4UrVa3+sW0GmrM3p4gJgO89ecH4qtbnyzDDWFvBTqjnIMCgELTNt636dtamA==
+ALPINE_VERSION=3.17.5
+ALPINE_CSP_INTEGRITY=sha512-7e5lYgzJJL2eZ7esnx+E7wtxws+VDs9em9ztttZ+AQAYEng2bABHFp2SUga0wt84RyfL7hc6B+S/RGglXsPf6w==
+ALPINE_SORT_INTEGRITY=sha512-YwfNQ5fWTNwab2cEV9fvw5OSYz0bq6HvYVgi3dqIDIr8qw6/T0CqxKcA/K6owgYEuROaEqkJaUaoajEdL2tZKg==
+TABLER_VERSION=1.7.5
+TABLER_INTEGRITY=sha512-lqR2kfrxvH6q0fESm4ABJk3lhUJGQ/tBtiNi4oSCvDgMNljStTLpY38F+e5EtaUqufpbZq8MIxN94QK8cTApAA==
+ICONS_VERSION=3.52.0
+ICONS_INTEGRITY=sha512-dldKlJNfO/gZnGLcIY0X2EFFKIMGwL/rEvTqglvBgAPFiwj9pZOCN5V3Sf0Gyjq6foX4VQmLdOmsS4w5FdWKAw==
+INTER_VERSION=5.3.1
+INTER_INTEGRITY=sha512-McJ04rv2/XRd98ijTMKdCTKTDn3DLEiKQ3ZwZ2/DZ+SZPLDVyBkmECYEOV322SwIljiiUzis+IZ6NxZ7+bUPQQ==
+
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+# integrity <file>: the file's npm-style integrity value (sha512-<base64>)
+integrity() {
+    printf 'sha512-%s' "$(openssl dgst -sha512 -binary "$1" | openssl base64 -A)"
+}
+
+# fetch <key> <tarball url> <integrity>: downloads, verifies and extracts the
+# tarball into $WORK/<key>/package
+fetch() {
+    local key="$1" url="$2" expected="$3" actual
+    mkdir -p "$WORK/$key"
+    curl -fsSL -o "$WORK/$key.tgz" "$url"
+    actual="$(integrity "$WORK/$key.tgz")"
+
+    if [ "$actual" != "$expected" ]; then
+        echo "Checksum mismatch for $url: expected $expected, got $actual" >&2
+        exit 1
+    fi
+
+    tar -xzf "$WORK/$key.tgz" -C "$WORK/$key"
+}
+
+# reset <dir>: empties a library folder, keeping its LICENSE (some tarballs
+# ship none, so the file is kept from the library's repository)
+reset() {
+    mkdir -p "$TARGET/$1"
+    find "$TARGET/$1" -mindepth 1 ! -name 'LICENSE*' -delete
+}
+
+fetch htmx "https://registry.npmjs.org/htmx.org/-/htmx.org-$HTMX_VERSION.tgz" "$HTMX_INTEGRITY"
+fetch alpine-csp "https://registry.npmjs.org/@alpinejs/csp/-/csp-$ALPINE_VERSION.tgz" "$ALPINE_CSP_INTEGRITY"
+fetch alpine-sort "https://registry.npmjs.org/@alpinejs/sort/-/sort-$ALPINE_VERSION.tgz" "$ALPINE_SORT_INTEGRITY"
+fetch tabler "https://registry.npmjs.org/@tabler/core/-/core-$TABLER_VERSION.tgz" "$TABLER_INTEGRITY"
+fetch icons "https://registry.npmjs.org/@tabler/icons/-/icons-$ICONS_VERSION.tgz" "$ICONS_INTEGRITY"
+fetch inter "https://registry.npmjs.org/@fontsource-variable/inter/-/inter-$INTER_VERSION.tgz" "$INTER_INTEGRITY"
+
+reset htmx
+cp "$WORK/htmx/package/dist/htmx.min.js" "$WORK/htmx/package/LICENSE" "$TARGET/htmx/"
+
+reset alpinejs
+cp "$WORK/alpine-csp/package/dist/cdn.min.js" "$TARGET/alpinejs/"
+
+reset alpinejs-sort
+cp "$WORK/alpine-sort/package/dist/cdn.min.js" "$TARGET/alpinejs-sort/"
+
+reset tabler
+mkdir -p "$TARGET/tabler/css" "$TARGET/tabler/js" "$TARGET/tabler/img/flags" "$TARGET/tabler/img/payments"
+for file in tabler.min.css tabler-themes.min.css tabler-vendors.min.css; do
+    cp "$WORK/tabler/package/dist/css/$file" "$TARGET/tabler/css/"
+done
+for file in tabler.min.js tabler-theme.min.js; do
+    cp "$WORK/tabler/package/dist/js/$file" "$TARGET/tabler/js/"
+done
+# Country flags by their two-letter code (the checkout's country select)
+find "$WORK/tabler/package/dist/img/flags" -name '[a-z][a-z].svg' -exec cp {} "$TARGET/tabler/img/flags/" \;
+cp "$WORK/tabler/package/dist/img/payments/"*.svg "$TARGET/tabler/img/payments/"
+
+OUTLINE="$WORK/icons/package/icons/outline"
+LIST="$TARGET/tabler-icons/icons.txt"
+{
+    if [ -f "$LIST" ]; then cat "$LIST"; fi
+    grep -rhoE "['\"][a-z0-9]+(-[a-z0-9]+)*['\"]" --include='*.php' "$PACKAGE/src" "$@" | tr -d "'\""
+} | sort -u | while read -r name; do
+    if [ -f "$OUTLINE/$name.svg" ]; then echo "$name"; fi
+done > "$WORK/icons.txt"
+reset tabler-icons
+mkdir -p "$TARGET/tabler-icons/outline"
+while read -r name; do
+    cp "$OUTLINE/$name.svg" "$TARGET/tabler-icons/outline/"
+done < "$WORK/icons.txt"
+cp "$WORK/icons.txt" "$LIST"
+cp "$WORK/icons/package/LICENSE" "$TARGET/tabler-icons/"
+
+reset inter
+cp "$WORK/inter/package/files/inter-latin-wght-normal.woff2" "$WORK/inter/package/files/inter-latin-ext-wght-normal.woff2" "$WORK/inter/package/LICENSE" "$TARGET/inter/"
+
+for dir in alpinejs alpinejs-sort tabler; do
+    if [ ! -f "$TARGET/$dir/LICENSE" ]; then
+        echo "Warning: $TARGET/$dir/LICENSE is missing; copy it from the library's repository." >&2
+    fi
+done
+
+cat > "$TARGET/README.md" <<EOF
+# Bundled front-end libraries
+
+The platform ships the browser files it needs, so an installation requires
+no npm-asset packages and no extra Composer repositories. The publishers in
+\`src/Core/Publishers\` copy them to \`public/assets/vendor\` (\`php spark publish\`).
+Nothing is loaded from a CDN.
+
+Written by \`bin/update-vendor-assets\` (maintainers only): it downloads each
+npm tarball, checks its sha512 integrity and copies the files below. Do not edit
+the files by hand.
+
+| Folder | Library | Version | Licence | Files | Source (integrity) |
+|---|---|---|---|---|---|
+| \`htmx\` | htmx | $HTMX_VERSION | 0BSD | \`htmx.min.js\` | https://registry.npmjs.org/htmx.org/-/htmx.org-$HTMX_VERSION.tgz (\`$HTMX_INTEGRITY\`) |
+| \`alpinejs\` | Alpine.js, CSP build | $ALPINE_VERSION | MIT | \`cdn.min.js\` | https://registry.npmjs.org/@alpinejs/csp/-/csp-$ALPINE_VERSION.tgz (\`$ALPINE_CSP_INTEGRITY\`) |
+| \`alpinejs-sort\` | Alpine.js sort plugin | $ALPINE_VERSION | MIT | \`cdn.min.js\` | https://registry.npmjs.org/@alpinejs/sort/-/sort-$ALPINE_VERSION.tgz (\`$ALPINE_SORT_INTEGRITY\`) |
+| \`tabler\` | Tabler | $TABLER_VERSION | MIT | the admin's CSS and JS, country flags, payment logos | https://registry.npmjs.org/@tabler/core/-/core-$TABLER_VERSION.tgz (\`$TABLER_INTEGRITY\`) |
+| \`tabler-icons\` | Tabler Icons, outline | $ICONS_VERSION | MIT | the icons the platform uses (\`icons.txt\`) | https://registry.npmjs.org/@tabler/icons/-/icons-$ICONS_VERSION.tgz (\`$ICONS_INTEGRITY\`) |
+| \`inter\` | Inter, variable (Fontsource) | $INTER_VERSION | OFL-1.1 | latin and latin-ext subsets | https://registry.npmjs.org/@fontsource-variable/inter/-/inter-$INTER_VERSION.tgz (\`$INTER_INTEGRITY\`) |
+
+Each folder holds the library's licence. The full Tabler Icons set (about
+5,500 icons) is not shipped; an installation that wants any icon of the set
+requires \`npm-asset/tabler-icons\` (see the building-a-shop guide), and the
+publisher then copies the full set instead of this subset.
+EOF
+
+echo "Updated $TARGET ($(wc -l < "$LIST" | tr -d ' ') icons)."

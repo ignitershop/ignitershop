@@ -1,0 +1,55 @@
+# PHPStan rules shared by IgniterShop and the packages built on it (add-ons,
+# country packs), so every package is checked the same way. A package's
+# phpstan.neon.dist includes this file and adds its paths, its bootstrap
+# (src/Testing/analysis.php), its own services and its ignored errors:
+#
+#   includes:
+#       - phar://vendor/phpstan/phpstan/phpstan.phar/conf/bleedingEdge.neon
+#       - vendor/ignitershop/ignitershop/src/Testing/phpstan.neon
+#
+# Needs codeigniter/phpstan-codeigniter and phpstan/phpstan-strict-rules.
+parameters:
+	tmpDir: %currentWorkingDirectory%/build/phpstan
+	level: 6
+	universalObjectCratesClasses:
+		- CodeIgniter\Entity
+		- CodeIgniter\Entity\Entity
+		- Faker\Generator
+	scanDirectories:
+		- %currentWorkingDirectory%/vendor/codeigniter4/framework/system/Helpers
+		- %currentWorkingDirectory%/vendor/codeigniter4/settings/src/Helpers
+		- %currentWorkingDirectory%/vendor/codeigniter4/shield/src/Helpers
+	dynamicConstantNames:
+		- APP_NAMESPACE
+		- CI_DEBUG
+		- ENVIRONMENT
+		- CodeIgniter\CodeIgniter::CI_VERSION
+	codeigniter:
+		schemaNamespace: App
+		schemaCacheDirectory: %currentWorkingDirectory%/build/phpstan/schema
+		additionalConfigNamespaces:
+			- CodeIgniter\Settings\Config
+			- CodeIgniter\Shield\Config
+			- CodeIgniter\Queue\Config
+			- IgniterShop\Users\Config
+		additionalServices:
+			- CodeIgniter\Shield\Config\Services
+			- CodeIgniter\Settings\Config\Services
+			- CodeIgniter\Queue\Config\Services
+			- IgniterShop\Core\Config\Services
+			- IgniterShop\Search\Config\Services
+			- IgniterShop\Catalog\Config\Services
+			- IgniterShop\Inquiries\Config\Services
+			- IgniterShop\Shop\Config\Services
+		additionalModelNamespaces:
+			- CodeIgniter\Shield\Models
+	reportUnmatchedIgnoredErrors: true
+	checkMissingCallableSignature: true
+	treatPhpDocTypesAsCertain: false
+	reportMaybesInPropertyPhpDocTypes: false
+	strictRules:
+		allRules: false
+		disallowedLooseComparison: true
+		disallowedEmpty: true
+		booleansInConditions: true
+		matchingInheritedMethodNames: true

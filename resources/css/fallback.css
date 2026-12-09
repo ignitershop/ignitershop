@@ -1,0 +1,15 @@
+/*
+ * The neutral storefront CSS the package ships prebuilt in
+ * resources/dist/shop.css. IgniterShopAssetsPublisher copies it to an
+ * installation's public/assets/css/shop.css while the installation has not
+ * built its own, so a fresh shop renders before its first Tailwind build.
+ *
+ * Rebuild it after changing storefront.css or a storefront view:
+ * `composer css:fallback` in the package.
+ */
+@import "tailwindcss" source(none);
+
+@source "../../src/Core/Views/Layouts/shop.php";
+@source "../../src/*/Views/Shop/**/*.php";
+
+@import "./storefront.css";

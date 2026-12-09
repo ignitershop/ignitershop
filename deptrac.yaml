@@ -1,0 +1,225 @@
+# Dependencies between the domains of src/, checked by deptrac
+# (vendor/bin/deptrac analyse). One layer per domain, collected by its
+# folder, which is its namespace (IgniterShop\<Domain>\). Views and
+# Config/Events.php count too: they are analysed as files.
+#
+# The ruleset is the intended graph: who may depend on whom. Everyone may
+# use Core and the two public parts, AdminContracts (admin search,
+# dashboard notice and dashboard stats providers) and ShopContracts
+# (product ratings, product summaries and sitemap providers, and the
+# context the product page slots pass to their cells). The graph
+# has no cycles and deptrac.baseline.yaml is empty; keep it so: a new
+# cross-domain dependency goes into the ruleset on purpose, never into the
+# baseline.
+# Testing (IgniterShop\Testing, the test support IgniterShop's and the
+# add-ons' tests share) may use every domain; no domain may use it.
+# See docs/architecture.md, "Dependencies between domains".
+imports:
+  - deptrac.baseline.yaml
+
+deptrac:
+  paths:
+    - ./src
+  analyser:
+    types:
+      - class
+      - class_superglobal
+      - file
+      - function
+      - function_call
+      - function_superglobal
+      - use
+  layers:
+    - name: Account
+      collectors:
+        - type: directory
+          value: src/Account/.*
+    - name: Admin
+      collectors:
+        - type: bool
+          must:
+            - type: directory
+              value: src/Admin/.*
+          must_not:
+            - type: directory
+              value: src/Admin/Contracts/.*
+            - type: directory
+              value: src/Admin/Data/.*
+            - type: directory
+              value: src/Admin/Libraries/SearchTerm\.php
+    - name: AdminContracts
+      collectors:
+        - type: directory
+          value: src/Admin/Contracts/.*
+        - type: directory
+          value: src/Admin/Data/.*
+        - type: directory
+          value: src/Admin/Libraries/SearchTerm\.php
+    - name: Audit
+      collectors:
+        - type: directory
+          value: src/Audit/.*
+    - name: Cart
+      collectors:
+        - type: directory
+          value: src/Cart/.*
+    - name: Catalog
+      collectors:
+        - type: directory
+          value: src/Catalog/.*
+    - name: Checkout
+      collectors:
+        - type: directory
+          value: src/Checkout/.*
+    - name: Consent
+      collectors:
+        - type: directory
+          value: src/Consent/.*
+    - name: Core
+      collectors:
+        - type: directory
+          value: src/Core/.*
+    - name: Customers
+      collectors:
+        - type: directory
+          value: src/Customers/.*
+    - name: Discounts
+      collectors:
+        - type: directory
+          value: src/Discounts/.*
+    - name: Feeds
+      collectors:
+        - type: directory
+          value: src/Feeds/.*
+    - name: Inquiries
+      collectors:
+        - type: directory
+          value: src/Inquiries/.*
+    - name: Invoices
+      collectors:
+        - type: directory
+          value: src/Invoices/.*
+    - name: Languages
+      collectors:
+        - type: directory
+          value: src/Languages/.*
+    - name: Mail
+      collectors:
+        - type: directory
+          value: src/Mail/.*
+    - name: Media
+      collectors:
+        - type: directory
+          value: src/Media/.*
+    - name: Orders
+      collectors:
+        - type: directory
+          value: src/Orders/.*
+    - name: Pages
+      collectors:
+        - type: directory
+          value: src/Pages/.*
+    - name: Payments
+      collectors:
+        - type: directory
+          value: src/Payments/.*
+    - name: Returns
+      collectors:
+        - type: directory
+          value: src/Returns/.*
+    - name: Reviews
+      collectors:
+        - type: directory
+          value: src/Reviews/.*
+    - name: Search
+      collectors:
+        - type: directory
+          value: src/Search/.*
+    - name: Settings
+      collectors:
+        - type: directory
+          value: src/Settings/.*
+    - name: Shipping
+      collectors:
+        - type: directory
+          value: src/Shipping/.*
+    - name: Shop
+      collectors:
+        - type: bool
+          must:
+            - type: directory
+              value: src/Shop/.*
+          must_not:
+            - type: directory
+              value: src/Shop/Contracts/(ProductRating|ProductSummary|Sitemap)ProviderInterface\.php
+            - type: directory
+              value: src/Shop/ViewModels/(ProductRating|ProductSummary|ImageView)\.php
+            - type: directory
+              value: src/Shop/Data/(SitemapEntry|ProductPageContext)\.php
+    - name: ShopContracts
+      collectors:
+        - type: directory
+          value: src/Shop/Contracts/(ProductRating|ProductSummary|Sitemap)ProviderInterface\.php
+        - type: directory
+          value: src/Shop/ViewModels/(ProductRating|ProductSummary|ImageView)\.php
+        - type: directory
+          value: src/Shop/Data/(SitemapEntry|ProductPageContext)\.php
+    - name: Tax
+      collectors:
+        - type: directory
+          value: src/Tax/.*
+    - name: Testing
+      collectors:
+        - type: directory
+          value: src/Testing/.*
+    - name: Users
+      collectors:
+        - type: directory
+          value: src/Users/.*
+    - name: Wishlist
+      collectors:
+        - type: directory
+          value: src/Wishlist/.*
+  ruleset:
+    # Core depends on no domain.
+    Core: []
+    AdminContracts: [Core]
+    ShopContracts: [Core]
+
+    # Foundations: used by many, depend on (almost) nothing.
+    Users: [Core]
+    Settings: [Core]
+    Languages: [Core, AdminContracts]
+    Search: [Core]
+    Mail: [Core]
+    Consent: [Core]
+    Audit: [Core, Users]
+    Media: [Core, Audit]
+    Admin: [Core, AdminContracts]
+
+    # Catalogue, prices and delivery.
+    Tax: [Core, AdminContracts, Audit, Languages, Settings]
+    Catalog: [Core, AdminContracts, Audit, Languages, Media, Search, Tax]
+    Shipping: [Core, Audit, Catalog, Languages]
+    Payments: [Core, Audit, Catalog, Languages, Shipping]
+    Customers: [Core, AdminContracts, Users]
+
+    # Buying.
+    Cart: [Core, AdminContracts, ShopContracts, Catalog, Payments, Settings, Shipping, Tax]
+    Orders: [Core, AdminContracts, Audit, Cart, Catalog, Customers, Payments, Settings, Shipping]
+    Invoices: [Core, AdminContracts, Cart, Orders, Payments, Settings, Tax]
+    Returns: [Core, AdminContracts, Catalog, Orders, Payments, Settings]
+    Discounts: [Core, AdminContracts, Audit, Cart, Catalog, Languages, Orders]
+    Checkout: [Core, Cart, Customers, Orders, Pages, Payments, Settings, Shipping]
+
+    # Storefront and customer-facing features.
+    Shop: [Core, ShopContracts, Cart, Catalog, Media, Reviews, Search, Settings, Tax, Wishlist]
+    Reviews: [Core, ShopContracts, Catalog, Customers, Orders]
+    Wishlist: [Core, ShopContracts, Catalog, Customers, Discounts]
+    Pages: [Core, ShopContracts, Audit, Catalog, Languages, Settings, Shop]
+    Feeds: [Core, Catalog, Shop]
+    Inquiries: [Core, AdminContracts, ShopContracts, Cart, Catalog, Customers, Orders, Pages, Returns, Settings, Shop, Tax]
+    Account: [Core, Checkout, Customers, Orders, Returns, Reviews, Users]
+
+    # Test support: builds fixtures from any domain.
+    Testing: [Core, AdminContracts, ShopContracts, Account, Admin, Audit, Cart, Catalog, Checkout, Consent, Customers, Discounts, Feeds, Inquiries, Invoices, Languages, Mail, Media, Orders, Pages, Payments, Returns, Reviews, Search, Settings, Shipping, Shop, Tax, Users, Wishlist]

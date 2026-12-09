@@ -1,0 +1,227 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Users;
+
+use CodeIgniter\Config\Services;
+use CodeIgniter\I18n\Time;
+use CodeIgniter\Shield\Authentication\Authenticators\Session;
+use CodeIgniter\Shield\Entities\User;
+use CodeIgniter\Shield\Models\UserIdentityModel;
+use CodeIgniter\Test\FeatureTestTrait;
+use CodeIgniter\Test\TestResponse;
+use IgniterShop\Testing\DatabaseTestCase;
+use IgniterShop\Users\Authentication\StaffEmail2FA;
+use IgniterShop\Users\Models\UserModel;
+
+/**
+ * Staff confirm their login with an e-mailed code; customers don't.
+ *
+ * Each request starts from the session the previous one left, as a
+ * browser would, and with a fresh auth service.
+ *
+ * @internal
+ */
+final class StaffTwoFactorTest extends DatabaseTestCase
+{
+    use FeatureTestTrait;
+
+    private const string PASSWORD = 'correct-horse-battery-9';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $_SESSION = [];
+        // The throttler keeps the cache it was created with; give it this
+        // test's mock cache so the login rate limit starts over.
+        Services::resetSingle('throttler');
+    }
+
+    protected function tearDown(): void
+    {
+        $_SESSION = [];
+        Services::resetSingle('auth');
+
+        parent::tearDown();
+    }
+
+    public function testTheCodeIsOnlyForStaff(): void
+    {
+        $action = new StaffEmail2FA();
+
+        $this->assertTrue($action->appliesTo($this->user('superadmin')));
+        $this->assertTrue($action->appliesTo($this->user('admin')));
+        $this->assertFalse($action->appliesTo($this->user('customer')));
+        $this->assertSame(StaffEmail2FA::class, config('Auth')->actions['login']);
+    }
+
+    public function testCustomerLogsInWithoutACode(): void
+    {
+        $customer = $this->user('customer');
+
+        $result = $this->login($customer);
+
+        $result->assertRedirect();
+        $this->assertStringNotContainsString('auth/a/', $result->getRedirectUrl() ?? '');
+        $this->assertTrue($this->auth()->loggedIn());
+        $this->assertNull($this->code($customer));
+    }
+
+    public function testAdminLoginWaitsForTheCode(): void
+    {
+        $admin = $this->user('admin');
+
+        $result = $this->login($admin);
+
+        $result->assertRedirectTo(url_to('auth-action-show'));
+        $this->assertFalse($this->auth()->loggedIn());
+        $this->assertTrue($this->auth()->isPending());
+
+        // The admin can't open the admin before entering the code
+        $this->withSession($_SESSION)->get('admin')->assertRedirect();
+    }
+
+    public function testTheRightCodeLogsTheAdminIn(): void
+    {
+        $admin = $this->user('admin');
+        $this->login($admin);
+        $this->sendCode($admin);
+
+        $result = $this->postForm('auth/a/verify', ['token' => $this->code($admin)]);
+
+        $result->assertRedirect();
+        $this->assertTrue($this->auth()->loggedIn());
+        $this->assertSame((int) $admin->id, (int) $this->auth()->getUser()?->id);
+        $this->assertNull($this->code($admin));
+    }
+
+    public function testAWrongCodeIsRefused(): void
+    {
+        $admin = $this->user('admin');
+        $this->login($admin);
+        $this->sendCode($admin);
+        $code = (string) $this->code($admin);
+
+        $result = $this->postForm('auth/a/verify', ['token' => $code === '111111' ? '222222' : '111111']);
+
+        $result->assertOK();
+        $result->assertSee(lang('Auth.invalid2FAToken'));
+        $this->assertTrue($this->auth()->isPending());
+        $this->assertSame($code, $this->code($admin));
+    }
+
+    public function testAnExpiredCodeIsRefused(): void
+    {
+        $admin = $this->user('admin');
+        $this->login($admin);
+        $this->sendCode($admin);
+        $code = (string) $this->code($admin);
+
+        Time::setTestNow(Time::now()->addSeconds((int) setting('Auth.email2FALifetime') + 1));
+
+        try {
+            $result = $this->postForm('auth/a/verify', ['token' => $code]);
+        } finally {
+            Time::setTestNow();
+        }
+
+        $result->assertRedirectTo(url_to('auth-action-show'));
+        $result->assertSessionHas('error', lang('Users.twoFactor.expired'));
+        $this->assertTrue($this->auth()->isPending());
+    }
+
+    public function testTooManyWrongCodesDiscardTheCode(): void
+    {
+        $admin = $this->user('admin');
+        $this->login($admin);
+        $this->sendCode($admin);
+        $code  = (string) $this->code($admin);
+        $wrong = $code === '111111' ? '222222' : '111111';
+
+        for ($i = 1; $i < (int) setting('Auth.email2FAMaxAttempts'); $i++) {
+            $this->postForm('auth/a/verify', ['token' => $wrong])->assertOK();
+        }
+
+        $result = $this->postForm('auth/a/verify', ['token' => $wrong]);
+
+        $result->assertRedirectTo(url_to('auth-action-show'));
+        $result->assertSessionHas('error', lang('Users.twoFactor.tooManyAttempts'));
+        $this->assertNull($this->code($admin));
+
+        // The old code no longer works either
+        $this->postForm('auth/a/verify', ['token' => $code])->assertRedirectTo(url_to('auth-action-show'));
+        $this->assertFalse($this->auth()->loggedIn());
+    }
+
+    /**
+     * The development one-click login uses loginById(), which starts no
+     * login action.
+     */
+    public function testLoginByIdNeedsNoCode(): void
+    {
+        $admin = $this->user('superadmin');
+
+        auth()->loginById($admin->id);
+
+        $this->assertTrue(auth()->loggedIn());
+        $this->assertNull($this->code($admin));
+    }
+
+    private function login(User $user): TestResponse
+    {
+        return $this->postForm('login', ['email' => $user->email, 'password' => self::PASSWORD]);
+    }
+
+    private function sendCode(User $user): void
+    {
+        $this->withSession($_SESSION)->get('auth/a/show')->assertOK();
+        $this->postForm('auth/a/handle', ['email' => $user->email])->assertOK();
+    }
+
+    /**
+     * Posts a form with the CSRF token it would carry, keeping the session.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function postForm(string $uri, array $data): TestResponse
+    {
+        $tokenName = config('Security')->tokenName;
+        $hash      = bin2hex(random_bytes(16));
+
+        Services::resetSingle('security');
+        Services::resetSingle('auth');
+
+        return $this->withSession([...$_SESSION, $tokenName => $hash])->post($uri, [...$data, $tokenName => $hash]);
+    }
+
+    private function auth(): Session
+    {
+        Services::resetSingle('auth');
+
+        /** @var Session */
+        return auth('session')->getAuthenticator();
+    }
+
+    private function code(User $user): ?string
+    {
+        return model(UserIdentityModel::class)->getIdentityByType($user, Session::ID_TYPE_EMAIL_2FA)?->secret;
+    }
+
+    private function user(string $group): User
+    {
+        $users = model(UserModel::class);
+        $users->save(new User([
+            'email'    => $group . '-' . bin2hex(random_bytes(4)) . '@example.com',
+            'password' => self::PASSWORD,
+            'active'   => true,
+        ]));
+
+        /** @var User $user */
+        $user = $users->findById($users->getInsertID());
+        $user->addGroup($group);
+
+        return $user;
+    }
+}

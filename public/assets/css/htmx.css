@@ -1,0 +1,8 @@
+/*
+ * htmx's request indicator styles. htmx would inject them as an inline
+ * <style> element, which the Content-Security-Policy blocks, so the layouts
+ * turn that off (htmx-config meta tag) and load them from here.
+ */
+.htmx-indicator { opacity: 0; }
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator { opacity: 1; transition: opacity 200ms ease-in; }

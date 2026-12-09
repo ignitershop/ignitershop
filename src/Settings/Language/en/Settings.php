@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title'         => 'Company details',
+    'nav'           => 'Settings',
+    'menu'          => 'Company details',
+    'save'          => 'Save',
+    'saved'         => 'The settings have been saved.',
+    'formHasErrors' => 'The form has errors.',
+    'groups'        => [
+        'company' => 'Company',
+        'address' => 'Registered address',
+        'contact' => 'Contact',
+        'bank'    => 'Bank account',
+        'invoice' => 'Invoices',
+    ],
+    'fields' => [
+        'companyName'       => 'Company name',
+        'companyId'         => 'Company ID',
+        'taxId'             => 'Tax ID',
+        'vatId'             => 'VAT ID',
+        'street'            => 'Street and number',
+        'city'              => 'City',
+        'zip'               => 'Postal code',
+        'countryCode'       => 'Country',
+        'email'             => 'E-mail',
+        'phone'             => 'Phone',
+        'iban'              => 'IBAN',
+        'bic'               => 'BIC (SWIFT)',
+        'bankBeneficiary'   => 'Account holder',
+        'invoiceFooter'     => 'Invoice footer',
+        'tradeRegisterText' => 'Trade register entry',
+    ],
+    'hints' => [
+        'vatId'             => 'Leave empty if the company is not a VAT payer.',
+        'countryCode'       => 'Two-letter ISO 3166 code of the country the shop sells from.',
+        'iban'              => 'Shown to customers paying by bank transfer. Leave empty to use the account from the server configuration.',
+        'invoiceFooter'     => 'E.g. the entry in the business register.',
+        'tradeRegisterText' => 'Printed on invoices: the register the business is entered in and its number there.',
+    ],
+    'placeholders' => [
+        'companyName'       => 'Example Ltd.',
+        'street'            => '12 Main Street',
+        'city'              => 'Newtown',
+        'zip'               => '12345',
+        'email'             => 'shop@example.com',
+        'phone'             => '+00 123 456 789',
+        'iban'              => 'XX00 0000 0000 0000 0000 0000',
+        'bic'               => 'BANKXXYY',
+        'bankBeneficiary'   => 'Example Ltd.',
+        'invoiceFooter'     => 'Entered in the business register under no. 12345',
+        'tradeRegisterText' => 'Entered in the trade register under no. 123-45678',
+    ],
+    'validation' => [
+        'iban' => 'Enter a valid IBAN: the country code, two check digits and the account number.',
+        'bic'  => 'Enter a valid BIC of 8 or 11 characters.',
+    ],
+];

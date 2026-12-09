@@ -1,0 +1,226 @@
+<?php
+
+declare(strict_types=1);
+
+namespace IgniterShop\Orders\Models;
+
+use CodeIgniter\Database\BaseBuilder;
+use CodeIgniter\Model;
+use IgniterShop\Admin\Libraries\SearchTerm;
+use IgniterShop\Orders\Config\SalesStats;
+use IgniterShop\Orders\Entities\Order;
+use IgniterShop\Orders\Enums\PaymentStatus;
+use IgniterShop\Orders\Enums\Status;
+
+/**
+ * Orders are written by OrderPlacementService and OrderStatus only; this
+ * model is for reading and the plain writes those services make.
+ */
+class OrderModel extends Model
+{
+    /**
+     * The quick filters of the admin list (admin/orders?quick=…). Each is
+     * defined once, in quickFilter(), and the dashboard counts its cards
+     * with the same definitions, so a card and the list it opens agree.
+     */
+    public const array QUICK_FILTERS = ['toProcess', 'toShip', 'unpaid'];
+
+    protected $table          = 'orders';
+    protected $primaryKey     = 'id';
+    protected $returnType     = Order::class;
+    protected $useSoftDeletes = false;
+    protected $useTimestamps  = true;
+    protected $allowedFields  = [
+        'public_id',
+        'number',
+        'customer_id',
+        'user_id',
+        'email',
+        'phone',
+        'status',
+        'payment_status',
+        'locale',
+        'currency',
+        'subtotal_gross',
+        'discount_gross',
+        'discounts',
+        'shipping_gross',
+        'payment_fee_gross',
+        'total_gross',
+        'total_vat',
+        'vat_breakdown',
+        'seller_vat_payer',
+        'billing_address',
+        'shipping_address',
+        'pickup_point',
+        'shipping_method_code',
+        'shipping_method_name',
+        'tracking_number',
+        'tracking_url',
+        'payment_method_code',
+        'payment_method_name',
+        'coupon_code',
+        'note',
+        'terms_version',
+        'terms_accepted_at',
+        'ip_address',
+        'placed_at',
+    ];
+
+    public function findByPublicId(string $publicId): ?Order
+    {
+        if (preg_match('/^[0-9A-HJKMNP-TV-Z]{26}$/', $publicId) !== 1) {
+            return null;
+        }
+
+        /** @var Order|null $order */
+        $order = $this->where('public_id', $publicId)->first();
+
+        return $order;
+    }
+
+    /**
+     * Narrows a query on `orders` to one quick filter; an unknown name
+     * leaves it as it is.
+     *
+     * @param list<string> $bankTransferMethods payment method codes paid by bank transfer (SalesStats)
+     *
+     * @template T of BaseBuilder
+     *
+     * @param T $builder
+     *
+     * @return T
+     */
+    public static function quickFilter(BaseBuilder $builder, string $name, array $bankTransferMethods): BaseBuilder
+    {
+        return match ($name) {
+            'toProcess' => $builder->where('orders.status', Status::Pending->value),
+            'toShip'    => self::toShip($builder, $bankTransferMethods),
+            'unpaid'    => self::unpaidTransfers($builder, $bankTransferMethods),
+            default     => $builder,
+        };
+    }
+
+    /**
+     * Orders paid by bank transfer that still wait for the money and are
+     * not cancelled.
+     *
+     * @param list<string> $bankTransferMethods
+     *
+     * @template T of BaseBuilder
+     *
+     * @param T $builder
+     *
+     * @return T
+     */
+    public static function unpaidTransfers(BaseBuilder $builder, array $bankTransferMethods): BaseBuilder
+    {
+        if ($bankTransferMethods === []) {
+            return $builder->where('1 = 0', null, false);
+        }
+
+        return $builder->whereIn('orders.payment_method_code', $bankTransferMethods)
+            ->where('orders.payment_status', PaymentStatus::Pending->value)
+            ->where('orders.status !=', Status::Cancelled->value);
+    }
+
+    /**
+     * Orders that can go out: pending or processing, and not waiting for a
+     * bank transfer (paid, or paid another way such as on delivery).
+     *
+     * @param list<string> $bankTransferMethods
+     *
+     * @template T of BaseBuilder
+     *
+     * @param T $builder
+     *
+     * @return T
+     */
+    public static function toShip(BaseBuilder $builder, array $bankTransferMethods): BaseBuilder
+    {
+        $builder->whereIn('orders.status', [Status::Pending->value, Status::Processing->value]);
+
+        if ($bankTransferMethods === []) {
+            return $builder;
+        }
+
+        return $builder->groupStart()
+            ->where('orders.payment_status', PaymentStatus::Paid->value)
+            ->orWhereNotIn('orders.payment_method_code', $bankTransferMethods)
+            ->groupEnd();
+    }
+
+    /**
+     * One page of orders for the admin list, newest first.
+     *
+     * @param array{status?: string, payment_status?: string, q?: string, quick?: string} $filters
+     *
+     * @return array{orders: list<Order>, total: int}
+     */
+    public function search(array $filters, int $page, int $perPage): array
+    {
+        $this->applyFilters($filters);
+        $total = $this->countAllResults(false);
+
+        /** @var list<Order> $orders */
+        $orders = $this->orderBy('placed_at', 'DESC')
+            ->orderBy('id', 'DESC')
+            ->findAll($perPage, max(0, $page - 1) * $perPage);
+
+        return ['orders' => $orders, 'total' => $total];
+    }
+
+    /**
+     * How many orders each quick filter of the admin list matches.
+     *
+     * @return array<string, int>
+     */
+    public function quickFilterCounts(): array
+    {
+        $methods = config(SalesStats::class)->bankTransferMethods;
+        $counts  = [];
+
+        foreach (self::QUICK_FILTERS as $name) {
+            $counts[$name] = self::quickFilter($this->db->table($this->table), $name, $methods)->countAllResults();
+        }
+
+        return $counts;
+    }
+
+    /**
+     * @param array{status?: string, payment_status?: string, q?: string, quick?: string} $filters
+     */
+    private function applyFilters(array $filters): void
+    {
+        if (($filters['quick'] ?? '') !== '') {
+            self::quickFilter($this->builder(), $filters['quick'], config(SalesStats::class)->bankTransferMethods);
+        }
+
+        if (($filters['status'] ?? '') !== '') {
+            $this->where('orders.status', $filters['status']);
+        }
+
+        if (($filters['payment_status'] ?? '') !== '') {
+            $this->where('orders.payment_status', $filters['payment_status']);
+        }
+
+        // Like the admin's global search (OrderSearchProvider): every word
+        // matches the number, the e-mail or the customer's name or company.
+        foreach (SearchTerm::words($filters['q'] ?? '') as $word) {
+            $like = SearchTerm::like($word);
+
+            $this->groupStart()
+                ->like('orders.number', $like, 'after')
+                ->orLike('orders.email', SearchTerm::like(mb_strtolower($word)))
+                ->orWhereIn('orders.customer_id', static fn (BaseBuilder $customers): BaseBuilder => $customers
+                    ->select('id')
+                    ->from('customers')
+                    ->groupStart()
+                    ->like('first_name', $like)
+                    ->orLike('last_name', $like)
+                    ->orLike('company_name', $like)
+                    ->groupEnd())
+                ->groupEnd();
+        }
+    }
+}

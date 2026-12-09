@@ -1,0 +1,261 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Orders;
+
+use CodeIgniter\Config\Services;
+use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\Shield\Test\AuthenticationTesting;
+use CodeIgniter\Test\FeatureTestTrait;
+use IgniterShop\Orders\Entities\Order;
+use IgniterShop\Orders\Libraries\OrderLinks;
+use IgniterShop\Orders\Libraries\PaymentInstructions;
+use IgniterShop\Orders\Models\PaymentModel;
+use IgniterShop\Orders\Services\Tracking;
+use IgniterShop\Payments\Config\Payments;
+use IgniterShop\Payments\Data\PaymentQr;
+use IgniterShop\Testing\Cart\CartFixtures;
+use IgniterShop\Testing\DatabaseTestCase;
+use IgniterShop\Testing\Locales;
+use IgniterShop\Testing\Orders\OrderFixtures;
+use IgniterShop\Testing\Orders\SignsUrls;
+use Michalsn\CodeIgniterSignedUrl\Config\SignedUrl as SignedUrlConfig;
+use Tests\Support\Payments\FakePaymentQrProvider;
+use Tests\Support\Settings\VatModeFixtures;
+
+/**
+ * @internal
+ */
+final class OrderPageTest extends DatabaseTestCase
+{
+    use AuthenticationTesting;
+    use CartFixtures;
+    use FeatureTestTrait;
+    use OrderFixtures;
+    use SignsUrls;
+    use VatModeFixtures;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        auth()->logout();
+        $this->seedShop();
+        $this->withCartCookie(null);
+        $this->useSigningKey();
+    }
+
+    protected function tearDown(): void
+    {
+        auth()->logout();
+        $this->restoreSigningKey();
+        $this->forgetVatMode();
+
+        parent::tearDown();
+    }
+
+    public function testSignedUrlShowsTheOrderWithPaymentInstructions(): void
+    {
+        $order = $this->order();
+
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertOK();
+        $result->assertSee(lang('Orders.shop.title', [$order->number]));
+        $result->assertSee('Produkt A-');
+        $result->assertSee(lang('Orders.payment.details.reference'));
+        $result->assertSee($order->number);
+        $result->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    public function testABankTransferOrderShowsThePaymentQr(): void
+    {
+        config(Payments::class)->qrProviders = [FakePaymentQrProvider::class];
+        $order                               = $this->order();
+
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertOK();
+        $result->assertSee('Scan the fake payment QR (' . Locales::default() . ')');
+        $this->assertMatchesRegularExpression('/<section[^>]*data-payment-instructions.*?<\/section>/s', $result->getBody());
+        preg_match('/<section[^>]*data-payment-instructions.*?<\/section>/s', $result->getBody(), $section);
+
+        // The CSP allows no style attributes: the QR is an inline SVG sized by classes.
+        $this->assertStringContainsString('data-payment-qr', $section[0]);
+        $this->assertStringContainsString('<svg', $section[0]);
+        $this->assertStringContainsString('role="img"', $section[0]);
+        $this->assertStringContainsString('aria-label="Fake payment QR label (' . Locales::default() . ')"', $section[0]);
+        $this->assertStringNotContainsString('style=', $section[0]);
+        $this->assertStringNotContainsString('<script', $section[0]);
+    }
+
+    public function testWithoutAProviderABankTransferOrderHasNoQr(): void
+    {
+        config(Payments::class)->qrProviders = [];
+        $order                               = $this->order();
+
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertOK();
+        $result->assertSee(lang('Orders.payment.details.reference'));
+        $this->assertStringContainsString('data-payment-instructions', $result->getBody());
+        $this->assertStringNotContainsString('data-payment-qr', $result->getBody());
+        $this->assertStringNotContainsString('<svg role="img"', $result->getBody());
+    }
+
+    public function testTheQrCarriesTheOrdersPayment(): void
+    {
+        config(Payments::class)->qrProviders = [FakePaymentQrProvider::class];
+        $order                               = $this->order();
+        $payment                             = model(PaymentModel::class, false)->firstPayment($order->id);
+
+        $instructions = PaymentInstructions::present($payment, Locales::default(), $order->currency);
+
+        $this->assertNotNull($instructions);
+        $this->assertInstanceOf(PaymentQr::class, $instructions['qr']);
+        // No seller name and no configured beneficiary: the field stays empty
+        $this->assertSame(
+            'FAKEQR|XX0000000000000000000000||' . $order->total_gross . '|EUR|' . $order->number . '||' . lang('Payments.paymentQr.note', [$order->number]),
+            $instructions['qr']->payload,
+        );
+
+        // The code is in the order's currency, and a standard that cannot express it draws none.
+        $unsupported = PaymentInstructions::present($payment, Locales::default(), FakePaymentQrProvider::UNSUPPORTED_CURRENCY);
+        $this->assertNotNull($unsupported);
+        $this->assertNotInstanceOf(PaymentQr::class, $unsupported['qr']);
+    }
+
+    public function testACashOnDeliveryOrderHasNoQr(): void
+    {
+        config(Payments::class)->qrProviders = [FakePaymentQrProvider::class];
+        $order                               = $this->placeOrder([$this->makeVariant('A-' . bin2hex(random_bytes(4)), 1000) => 1], ['paymentMethodCode' => 'cash_on_delivery']);
+
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertOK();
+        $result->assertDontSee('Scan the fake payment QR');
+        $this->assertStringNotContainsString('data-payment-qr', $result->getBody());
+    }
+
+    public function testAVatPayerOrderShowsItsVat(): void
+    {
+        $this->sellerIsVatPayer();
+        $order = $this->order();
+
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertOK();
+        $result->assertSee(lang('Orders.fields.vat_included'));
+        $result->assertSee(lang('Orders.fields.vat_breakdown'));
+        $result->assertDontSee(lang('Orders.notVatPayer'));
+    }
+
+    public function testANonVatPayerOrderShowsTheNoteInsteadOfVat(): void
+    {
+        $this->sellerIsVatPayer(false);
+        $order = $this->order();
+
+        // A later change of the setting does not change the order.
+        $this->sellerIsVatPayer();
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertOK();
+        $result->assertSee(lang('Orders.notVatPayer'));
+        $result->assertDontSee(lang('Orders.fields.vat_included'));
+        $result->assertDontSee(lang('Orders.fields.vat_breakdown'));
+        $result->assertSee(format_money($order->total_gross));
+    }
+
+    public function testThePublicIdAloneShowsNothing(): void
+    {
+        $order = $this->order();
+
+        $this->assertNotFound('orders/' . $order->public_id);
+    }
+
+    public function testATamperedOrForeignSignatureShowsNothing(): void
+    {
+        $order = $this->order();
+        $other = $this->order('other@example.com');
+        $url   = $this->relativeUrl((new OrderLinks())->signedUrl($other));
+
+        $this->assertNotFound(str_replace($other->public_id, $order->public_id, $url));
+        $this->assertNotFound('orders/' . $order->public_id . '?signature=abc');
+    }
+
+    public function testALinkSignedWithAnotherAlgorithmShowsNothing(): void
+    {
+        $order  = $this->order();
+        $config = config(SignedUrlConfig::class);
+
+        // A link that names its own algorithm, correctly signed with it.
+        $config->algorithm           = 'md5';
+        $config->includeAlgorithmKey = true;
+        Services::resetSingle('signedurl');
+        $url = $this->relativeUrl((new OrderLinks())->signedUrl($order));
+
+        $config->algorithm = 'sha256';
+        Services::resetSingle('signedurl');
+
+        try {
+            $this->assertStringContainsString('algorithm=md5', $url);
+            $this->assertNotFound($url);
+
+            // The configured algorithm, named in the link, still works.
+            $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->assertOK();
+        } finally {
+            $config->includeAlgorithmKey = false;
+            Services::resetSingle('signedurl');
+        }
+    }
+
+    public function testUnknownOrderShowsNothing(): void
+    {
+        $this->assertNotFound('orders/01ARZ3NDEKTSV4RRFFQ69G5FAV');
+    }
+
+    public function testOwnerSeesTheOrderWhileSignedIn(): void
+    {
+        $user  = $this->makeUser();
+        $order = $this->order('jana@example.com', (int) $user->id);
+
+        $this->actingAs($user)->get('orders/' . $order->public_id)->assertOK();
+    }
+
+    public function testAnotherUserSeesNothing(): void
+    {
+        $owner = $this->makeUser();
+        $order = $this->order('jana@example.com', (int) $owner->id);
+
+        $this->actingAs($this->makeUser());
+        $this->assertNotFound('orders/' . $order->public_id);
+    }
+
+    public function testTheTrackingIsShown(): void
+    {
+        $order = (new Tracking())->save($this->order(), 'Z123', 'https://carrier.example.com/t/Z123');
+
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertOK();
+        $result->assertSee(lang('Orders.fields.tracking_number'));
+        $result->assertSee('Z123', 'a');
+    }
+
+    private function order(string $email = 'jana@example.com', ?int $userId = null): Order
+    {
+        return $this->placeOrder([$this->makeVariant('A-' . bin2hex(random_bytes(4)), 1000) => 1], ['email' => $email, 'userId' => $userId]);
+    }
+
+    private function assertNotFound(string $path): void
+    {
+        try {
+            $status = $this->get($path)->response()->getStatusCode();
+        } catch (PageNotFoundException) {
+            $status = 404; // the 404 page
+        }
+
+        $this->assertSame(404, $status);
+    }
+}

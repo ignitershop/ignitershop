@@ -1,0 +1,66 @@
+includes:
+	- phar://vendor/phpstan/phpstan/phpstan.phar/conf/bleedingEdge.neon
+	# The rules every IgniterShop package shares
+	- src/Testing/phpstan.neon
+
+parameters:
+	paths:
+		- src/
+		- tests/
+	bootstrapFiles:
+		- src/Testing/analysis.php
+	excludePaths:
+		- src/Testing/app/*
+		- src/*/Views/*
+		# The shared tool configs: configuration, not code
+		- src/Testing/php-cs-fixer.php
+		- src/Testing/rector.php
+	ignoreErrors:
+		# Tests exercise IgniterShop's internals (docs/public-api.md)
+		-
+			message: '#internal (class|trait|interface|enum) IgniterShop\\#'
+			path: tests/*
+		# Events.php and helper files have no namespace: PHPStan counts them
+		# outside IgniterShop's root namespace, though they are the package's own
+		-
+			message: '#internal (class|trait|interface|enum) IgniterShop\\#'
+			paths:
+				- src/*/Config/Events.php
+				- src/*/Helpers/*
+		# Tests swap configs and services with Factories::injectMock() / Services::injectMock()
+		-
+			identifier: staticMethod.internal
+			path: tests/*
+		# Upload tests put files into $_FILES through the superglobals service
+		-
+			identifier: method.internalClass
+			path: tests/_support/Shop/FakeUploads.php
+		# The fixture traits of IgniterShop\Testing work on the (internal) test
+		# classes that use them
+		-
+			identifier: property.internalClass
+			path: src/Testing/*
+		-
+			identifier: method.internalClass
+			path: src/Testing/*
+		# The test bootstrap drops local settings from the environment
+		-
+			identifier: codeigniter.superglobalsOffsetUnset
+			path: src/Testing/LocalEnv.php
+		# "translations" is the virtual field of michalsn/codeigniter-translatable
+		-
+			identifier: codeigniter.modelFieldNotAllowed
+			message: '#^Field "translations" is not in #'
+		# The primary key travels with the data for the {id} placeholder of is_unique
+		-
+			identifier: codeigniter.modelFieldNotAllowed
+			message: '#^Field "id" is not in #'
+			path: src/Catalog/Services/OptionService.php
+		# The test proves the model drops a field that is not allowed
+		-
+			identifier: codeigniter.modelFieldNotAllowed
+			path: tests/database/Catalog/StockServiceTest.php
+		# Optional lines: the code checks whether lang() found them
+		-
+			identifier: codeigniter.languageLineNotFound
+			path: src/Checkout/Libraries/CheckoutForm.php

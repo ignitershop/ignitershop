@@ -1,0 +1,94 @@
+# The test suite against MariaDB, in the throwaway application of
+# src/Testing. This folder only takes effect once the package is the root of
+# its own repository; inside an installation's repository GitHub reads only
+# the root .github.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - develop
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  phpunit:
+    name: PHP ${{ matrix.php-versions }} - MariaDB ${{ matrix.mariadb-versions }}
+    runs-on: ubuntu-latest
+    if: "!contains(github.event.head_commit.message, '[ci skip]')"
+    strategy:
+      fail-fast: false
+      matrix:
+        php-versions: ['8.4']
+        mariadb-versions: ['11.4']
+
+    services:
+      mariadb:
+        image: mariadb:${{ matrix.mariadb-versions }}
+        env:
+          MARIADB_DATABASE: test
+          MARIADB_ROOT_PASSWORD: test
+        ports:
+          - 3306:3306
+        # Data on tmpfs: the database is thrown away with the job.
+        options: --tmpfs /var/lib/mysql:rw --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php-versions }}
+          extensions: intl, mbstring, gd, mysqli, xml, zip
+          coverage: none
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Get composer cache directory
+        run: echo "COMPOSER_CACHE_FILES_DIR=$(composer config cache-files-dir)" >> $GITHUB_ENV
+
+      - name: Cache composer dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.COMPOSER_CACHE_FILES_DIR }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('composer.json') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      # A library keeps no composer.lock: every run takes the newest
+      # versions its constraints allow.
+      - name: Install dependencies
+        run: composer update --no-progress --no-interaction --prefer-dist
+
+      # A .env, not the step's env: Composer drops variables with a dot in
+      # their name, and the suite runs through `composer test`.
+      - name: Point the tests connection at MariaDB
+        run: |
+          cat > .env <<'ENV'
+          database.tests.DBDriver = MySQLi
+          database.tests.hostname = 127.0.0.1
+          database.tests.port = 3306
+          database.tests.database = test
+          database.tests.username = root
+          database.tests.password = test
+          database.tests.strictOn = true
+          database.tests.charset = utf8mb4
+          database.tests.DBCollat = utf8mb4_general_ci
+          ENV
+
+      - name: Skip InnoDB log flushing
+        run: php -r '(new mysqli("127.0.0.1", "root", "test", "test", 3306))->query("SET GLOBAL innodb_flush_log_at_trx_commit = 0");'
+
+      - name: Test with PHPUnit
+        run: composer test
+        env:
+          TERM: xterm-256color

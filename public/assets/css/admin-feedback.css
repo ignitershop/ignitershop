@@ -1,0 +1,42 @@
+/*
+ * Feedback while an admin htmx request runs (admin-feedback.js): the button
+ * that sent it is dimmed and inert, and a thin bar runs along the top of the
+ * window while <html> has `admin-loading`.
+ */
+.htmx-request button[type="submit"],
+button[type="submit"].htmx-request,
+button[aria-busy="true"] {
+    opacity: .65;
+    pointer-events: none;
+    cursor: progress;
+}
+
+.admin-loading body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 2000;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--tblr-primary, #2e5bff) 40%, var(--tblr-primary, #2e5bff) 60%, transparent) no-repeat;
+    background-size: 50% 100%;
+    opacity: 0;
+    pointer-events: none;
+    /* Shown only for requests longer than 150 ms, so quick ones do not flash */
+    animation: admin-loading-in 0s 150ms forwards, admin-loading-run 1.2s 150ms linear infinite;
+}
+
+@keyframes admin-loading-in {
+    to { opacity: 1; }
+}
+
+@keyframes admin-loading-run {
+    from { background-position: -100% 0; }
+    to { background-position: 200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-loading body::before {
+        background: var(--tblr-primary, #2e5bff);
+        animation: admin-loading-in 0s 150ms forwards;
+    }
+}

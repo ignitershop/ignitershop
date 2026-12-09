@@ -1,0 +1,27 @@
+/*
+ * Admin forms (docs/admin-ui.md, "Action bar"). Kept apart from admin.css, the
+ * admin theme, so form patterns and the theme change independently.
+ */
+
+/* The action bar at the end of a form: Save first, Cancel as a link. It
+   sticks to the bottom of the window while a long form scrolls under it
+   and sits after the last field on a short one. */
+.form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: 1rem;
+    padding: .75rem 0;
+    background: var(--tblr-body-bg);
+    border-top: var(--tblr-border-width) solid var(--tblr-border-color);
+}
+
+@media print {
+    .form-actions {
+        display: none;
+    }
+}

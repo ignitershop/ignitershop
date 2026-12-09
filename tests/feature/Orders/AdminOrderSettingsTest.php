@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Orders;
+
+use IgniterShop\Orders\Config\Orders as OrdersConfig;
+use IgniterShop\Orders\Libraries\OrderLinks;
+use IgniterShop\Testing\AdminFeatureTestCase;
+
+/**
+ * Orders › Settings: the unpaid order lifetime and the order link lifetime.
+ *
+ * @internal
+ */
+final class AdminOrderSettingsTest extends AdminFeatureTestCase
+{
+    public function testAdminWithoutSettingsPermissionIsDenied(): void
+    {
+        $this->actingAs($this->admin())->get('admin/orders/settings')->assertRedirect();
+
+        $this->postAs($this->admin(), 'admin/orders/settings', ['unpaidOrderLifetime' => '3']);
+        $this->assertSame(14, OrdersConfig::current()->unpaidOrderLifetime);
+        $this->dontSeeInDatabase('settings', ['key' => 'unpaidOrderLifetime']);
+    }
+
+    public function testShowsTheDefault(): void
+    {
+        $result = $this->actingAs($this->userInGroup('superadmin'))->get('admin/orders/settings');
+
+        $result->assertOK();
+        $result->assertSee(lang('Orders.settings.title'));
+        $this->assertStringContainsString('name="unpaidOrderLifetime"', (string) $result->response()->getBody());
+        $this->assertStringContainsString('value="14"', (string) $result->response()->getBody());
+    }
+
+    public function testSuperadminSetsTheLifetime(): void
+    {
+        $result = $this->postAs($this->userInGroup('superadmin'), 'admin/orders/settings', ['unpaidOrderLifetime' => '5']);
+
+        $result->assertRedirectTo(url_to('admin-order-settings'));
+        $this->assertSame(5, OrdersConfig::current()->unpaidOrderLifetime);
+        $this->seeInDatabase('audit_logs', ['action' => 'settings.updated']);
+    }
+
+    public function testSuperadminSetsTheLinkLifetimeUsedForNewLinks(): void
+    {
+        $this->assertStringContainsString('value="90"', (string) $this->actingAs($this->userInGroup('superadmin'))->get('admin/orders/settings')->response()->getBody());
+
+        $result = $this->postAs($this->userInGroup('superadmin'), 'admin/orders/settings', ['unpaidOrderLifetime' => '14', 'linkLifetimeDays' => '7']);
+
+        $result->assertRedirectTo(url_to('admin-order-settings'));
+        $this->assertSame(7, OrdersConfig::current()->linkLifetimeDays);
+        $this->assertSame(7 * DAY, OrderLinks::lifetime());
+
+        $this->postAs($this->userInGroup('superadmin'), 'admin/orders/settings', ['unpaidOrderLifetime' => '14', 'linkLifetimeDays' => '']);
+        $this->assertNull(OrdersConfig::current()->linkLifetimeDays);
+        $this->assertNull(OrderLinks::lifetime());
+
+        foreach (['-1', '3651', 'abc'] as $value) {
+            $refused = $this->postAs($this->userInGroup('superadmin'), 'admin/orders/settings', ['unpaidOrderLifetime' => '14', 'linkLifetimeDays' => $value]);
+
+            $refused->assertOK();
+            $this->assertStringContainsString('id="orders-linkLifetimeDays-error"', (string) $refused->response()->getBody());
+            $this->assertNull(OrdersConfig::current()->linkLifetimeDays);
+        }
+    }
+
+    public function testAnEmptyFieldTurnsItOff(): void
+    {
+        $result = $this->postAs($this->userInGroup('superadmin'), 'admin/orders/settings', ['unpaidOrderLifetime' => '']);
+
+        $result->assertRedirectTo(url_to('admin-order-settings'));
+        $this->assertNull(OrdersConfig::current()->unpaidOrderLifetime);
+        $this->assertStringContainsString('value=""', (string) $this->actingAs($this->userInGroup('superadmin'))->get('admin/orders/settings')->response()->getBody());
+    }
+
+    public function testInvalidValuesAreRefused(): void
+    {
+        foreach (['-1', '366', 'abc', '1.5'] as $value) {
+            $result = $this->postAs($this->userInGroup('superadmin'), 'admin/orders/settings', ['unpaidOrderLifetime' => $value]);
+
+            $result->assertOK();
+            $result->assertSee(lang('Orders.settings.formHasErrors'));
+            $this->assertSame(14, OrdersConfig::current()->unpaidOrderLifetime);
+        }
+    }
+}

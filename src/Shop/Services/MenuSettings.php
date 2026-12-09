@@ -1,0 +1,184 @@
+<?php
+
+declare(strict_types=1);
+
+namespace IgniterShop\Shop\Services;
+
+use CodeIgniter\Events\Events;
+use CodeIgniter\Settings\Settings;
+use IgniterShop\Shop\ViewModels\CategoryView;
+use IgniterShop\Shop\ViewModels\MenuItem;
+use JsonException;
+
+/**
+ * The storefront header menu, set in Settings › Menu and stored as JSON in
+ * `Shop.menu`. Each entry has a label, a link (https or a path on the
+ * site), a side (left of the logo or right, before the account) and can
+ * open the top categories as a panel. Without entries the header lists
+ * the top categories with their subcategories.
+ *
+ * @internal
+ */
+final readonly class MenuSettings
+{
+    /**
+     * Rows offered in the admin form.
+     */
+    public const int ROWS = 8;
+
+    public const int LABEL_LENGTH = 40;
+
+    private Settings $settings;
+
+    public function __construct(?Settings $settings = null)
+    {
+        $this->settings = $settings ?? service('settings');
+    }
+
+    /**
+     * The stored entries.
+     *
+     * @return list<array{label: string, url: string, side: string, categories: bool}>
+     */
+    public function entries(): array
+    {
+        $raw = $this->settings->get('Shop.menu');
+
+        if (! is_string($raw) || $raw === '') {
+            return [];
+        }
+
+        try {
+            $data = json_decode($raw, true, 4, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return [];
+        }
+
+        return is_array($data) ? $this->normalize($data) : [];
+    }
+
+    /**
+     * Submitted rows, trimmed; rows without a label are dropped, an unknown
+     * side becomes left.
+     *
+     * @param array<array-key, mixed> $rows
+     *
+     * @return list<array{label: string, url: string, side: string, categories: bool}>
+     */
+    public function normalize(array $rows): array
+    {
+        $entries = [];
+
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $label = trim((string) preg_replace('/\s+/u', ' ', is_scalar($row['label'] ?? null) ? (string) $row['label'] : ''));
+
+            if ($label === '') {
+                continue;
+            }
+
+            $entries[] = [
+                'label'      => $label,
+                'url'        => trim(is_scalar($row['url'] ?? null) ? (string) $row['url'] : ''),
+                'side'       => ($row['side'] ?? '') === MenuItem::RIGHT ? MenuItem::RIGHT : MenuItem::LEFT,
+                'categories' => in_array($row['categories'] ?? false, [true, '1', 1], true),
+            ];
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Errors by row index and field: a label too long, a link that is
+     * neither https nor a path, an entry with neither a link nor categories.
+     *
+     * @param list<array{label: string, url: string, side: string, categories: bool}> $entries
+     *
+     * @return array<string, string> "items.0.url" => message
+     */
+    public function validate(array $entries): array
+    {
+        $errors = [];
+
+        foreach ($entries as $index => $entry) {
+            if (mb_strlen($entry['label']) > self::LABEL_LENGTH) {
+                $errors['items.' . $index . '.label'] = lang('Shop.menuAdmin.labelTooLong', [self::LABEL_LENGTH]);
+            }
+
+            if ($entry['url'] !== '' && (mb_strlen($entry['url']) > 255 || preg_match(HomeSettings::URL_PATTERN, $entry['url']) !== 1)) {
+                $errors['items.' . $index . '.url'] = lang('Shop.homeAdmin.invalidUrl');
+            } elseif ($entry['url'] === '' && ! $entry['categories']) {
+                $errors['items.' . $index . '.url'] = lang('Shop.menuAdmin.urlRequired');
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Stores the entries; none removes the setting, so the header lists
+     * the categories again. Triggers `settings.saved` for the audit log.
+     *
+     * @param list<array{label: string, url: string, side: string, categories: bool}> $entries validated
+     */
+    public function save(array $entries): void
+    {
+        $before = ['menu' => (string) json_encode($this->entries(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)];
+
+        if ($entries === []) {
+            $this->settings->forget('Shop.menu');
+        } else {
+            $this->settings->set('Shop.menu', json_encode($entries, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        }
+
+        Events::trigger('settings.saved', 'Menu', $before, ['menu' => (string) json_encode($entries, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
+    }
+
+    /**
+     * The header menu: the stored entries, else the top categories with
+     * their subcategories.
+     *
+     * @param list<array{category: CategoryView, children: list<CategoryView>}> $navigation StorefrontCatalog::navigation()
+     *
+     * @return list<MenuItem>
+     */
+    public function items(array $navigation, string $current): array
+    {
+        $entries = $this->entries();
+
+        if ($entries === []) {
+            return array_map(static function (array $item) use ($current): MenuItem {
+                $url      = url_to('shop-category', $item['category']->slug);
+                $children = array_map(static function (CategoryView $child) use ($current): array {
+                    $childUrl = url_to('shop-category', $child->slug);
+
+                    return ['label' => $child->name, 'url' => $childUrl, 'current' => $childUrl === $current];
+                }, $item['children']);
+
+                return new MenuItem($item['category']->name, $url, $url === $current, $children, MenuItem::LEFT, $children === [] ? null : lang('Shop.nav.allIn', [$item['category']->name]));
+            }, $navigation);
+        }
+
+        $categories = array_map(static function (array $item) use ($current): array {
+            $url = url_to('shop-category', $item['category']->slug);
+
+            return ['label' => $item['category']->name, 'url' => $url, 'current' => $url === $current];
+        }, $navigation);
+
+        return array_map(static function (array $entry) use ($categories, $current): MenuItem {
+            $url = $entry['url'] === '' ? null : (str_starts_with($entry['url'], '/') ? site_url(ltrim($entry['url'], '/')) : $entry['url']);
+
+            return new MenuItem(
+                $entry['label'],
+                $url,
+                $url !== null && rtrim($url, '/') === rtrim($current, '/'),
+                $entry['categories'] ? $categories : [],
+                $entry['side'],
+                $entry['categories'] && $url !== null ? lang('Shop.nav.allIn', [$entry['label']]) : null,
+            );
+        }, $entries);
+    }
+}

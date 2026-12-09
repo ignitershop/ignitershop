@@ -1,0 +1,1234 @@
+/*
+ * Storefront core styles: neutral design tokens, base styles and the
+ * components every storefront view uses. The application's
+ * resources/css/shop.css imports this file and then its theme, which
+ * overrides the tokens (colours, fonts, radii) and the few theme switches
+ * below (--shop-*). Views use the token utilities (bg-canvas, text-ink,
+ * bg-band, rounded-card, font-display, max-w-shop, …) and these
+ * components, never a brand colour or font directly.
+ *
+ * Theme switches, set on :root by a theme:
+ * - --shop-canvas-texture: a background-image over the page canvas (none);
+ * - --shop-placeholder-texture: a background-image over the placeholder
+ *   shown where a photo is missing (none);
+ * - --shop-heading-case, --shop-heading-tracking, --shop-heading-weight,
+ *   --shop-heading-leading: how h1/h2 in the display face are set;
+ * - --shop-button-offset: the flat offset shadow under primary buttons (0px).
+ */
+
+/*
+ * Inter, the typeface of the default theme (InterFontPublisher): the
+ * variable font, latin and latin-ext. A theme with other fonts never
+ * references it, so the browser never downloads it.
+ */
+@font-face {
+    font-family: Inter;
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url("../vendor/fonts/inter/inter-latin-ext-wght-normal.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: Inter;
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url("../vendor/fonts/inter/inter-latin-wght-normal.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * The default theme follows the IgniterShop design manual (docs/brand.md):
+ * Inter, ink and its neutral scale, white and light grey grounds, the
+ * electric blue as the one action colour. Every text pair meets WCAG AA
+ * (4.5:1), control borders and the focus ring at least 3:1, against their
+ * background.
+ */
+@theme {
+    --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-display: var(--font-sans);
+
+    /* Neutrals 50 (page), white (cards), 100 (quiet panels) */
+    --color-canvas: #f9fafb;
+    --color-surface: #ffffff;
+    --color-surface-muted: #f3f4f6;
+    /* Ink 17.7:1 and neutral 600 7.6:1 on white */
+    --color-ink: #111827;
+    --color-ink-muted: #4b5563;
+    /* Lines are decoration (neutral 200); field borders neutral 500, 4.8:1 */
+    --color-line: #e5e7eb;
+    --color-control: #6b7280;
+    --color-sticker: #e5e7eb;
+    --color-offset: #d1d5db;
+
+    /* The band is ink with white text; blue light marks links and focus on it */
+    --color-band: #111827;
+    --color-band-raised: #1f2937;
+    --color-band-line: #374151;
+    --color-on-band: #ffffff;
+    --color-on-band-muted: #d1d5db;
+    --color-on-band-accent: #8ea8ff;
+
+    /* Electric blue: white on it and it on white are both 5.2:1 */
+    --color-accent: #2e5bff;
+    --color-accent-strong: #1f44d6;
+    --color-on-accent: #ffffff;
+    --color-accent-ink: #2e5bff;
+    --color-focus: #2e5bff;
+
+    /* Status: text on its soft fill */
+    --color-success: #166534;
+    --color-success-soft: #dcfce7;
+    --color-danger: #991b1b;
+    --color-danger-soft: #fee2e2;
+    --color-warning: #8a5a00;
+    --color-warning-soft: #fef3dc;
+    --color-info: #1e40af;
+    --color-info-soft: #dbeafe;
+
+    /*
+     * Older views still use Tailwind's stone scale; it is the neutral
+     * scale of the design here, so those pages match too.
+     */
+    --color-stone-50: #f9fafb;
+    --color-stone-100: #f3f4f6;
+    --color-stone-200: #e5e7eb;
+    --color-stone-300: #d1d5db;
+    --color-stone-400: #9ca3af;
+    --color-stone-500: #6b7280;
+    --color-stone-600: #4b5563;
+    --color-stone-700: #374151;
+    --color-stone-800: #1f2937;
+    --color-stone-900: #111827;
+    --color-stone-950: #030712;
+
+    --radius-card: 0.75rem;
+    --radius-control: 0.5rem;
+
+    --shadow-raised: 0 12px 32px -12px rgb(17 24 39 / 0.2);
+
+    --container-shop: 76rem;
+}
+
+@layer base {
+    html {
+        accent-color: var(--color-accent-strong);
+        /* The sticky header must not cover the target of an in-page link */
+        scroll-padding-top: 9rem;
+
+        /* Large monitors: everything set in rem grows a little, so the page
+           is not a small island on Full HD, 2K and wider screens */
+        @media (width >= 100rem) {
+            font-size: 106.25%;
+        }
+
+        @media (width >= 137.5rem) {
+            --container-shop: 84rem;
+
+            font-size: 118.75%;
+        }
+    }
+
+    /* A theme may lay a texture over the canvas (--shop-canvas-texture) */
+    body {
+        background-color: var(--color-canvas);
+        background-image: var(--shop-canvas-texture, none);
+        color: var(--color-ink);
+    }
+
+    /*
+     * The display face for the large headings only; smaller headings
+     * (product cards, sections) stay in the text face. A theme sets the
+     * case, tracking, weight and leading that suit its display face.
+     */
+    h1,
+    h2,
+    .font-display {
+        font-family: var(--font-display);
+        font-synthesis: none;
+        letter-spacing: var(--shop-heading-tracking, -0.02em);
+    }
+
+    h1,
+    h2 {
+        font-weight: var(--shop-heading-weight, 700);
+        line-height: var(--shop-heading-leading, 1.1);
+        text-transform: var(--shop-heading-case, none);
+    }
+
+    h3 {
+        font-family: var(--font-sans);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+    }
+
+    /* Validation state of any field the server rejected */
+    input[aria-invalid="true"],
+    select[aria-invalid="true"],
+    textarea[aria-invalid="true"] {
+        border-color: var(--color-danger);
+        box-shadow: 0 0 0 1px var(--color-danger);
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+@layer components {
+    .container-shop {
+        width: 100%;
+        max-width: var(--container-shop);
+        margin-inline: auto;
+        padding-inline: 1rem;
+
+        @media (width >= 40rem) {
+            padding-inline: 1.5rem;
+        }
+    }
+
+    /* The header and footer band */
+    .band {
+        background-color: var(--color-band);
+        color: var(--color-on-band);
+
+        & :focus-visible {
+            outline-color: var(--color-on-band-accent);
+        }
+    }
+
+    .skip-link {
+        position: absolute;
+        left: 1rem;
+        top: -10rem;
+        z-index: 60;
+        border-radius: var(--radius-control);
+        background-color: var(--color-accent);
+        color: var(--color-on-accent);
+        padding: 0.75rem 1rem;
+        font-weight: 600;
+
+        &:focus {
+            top: 1rem;
+        }
+    }
+
+    /* Buttons: bold text, control corners; the primary one may sit on a flat
+       offset shadow (--shop-button-offset) */
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        border: 2px solid transparent;
+        border-radius: var(--radius-control);
+        padding: 0.875rem 1.5rem;
+        font-weight: 700;
+        line-height: 1.25;
+        text-align: center;
+        transition: background-color 150ms, border-color 150ms, color 150ms, transform 150ms, box-shadow 150ms;
+        cursor: pointer;
+
+        &:disabled,
+        &[aria-disabled="true"] {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+    }
+
+    .btn-primary {
+        background-color: var(--color-accent);
+        color: var(--color-on-accent);
+        --btn-offset: var(--shop-button-offset, 0px);
+
+        box-shadow: var(--btn-offset) var(--btn-offset) 0 var(--color-offset);
+
+        &:hover:not(:disabled) {
+            background-color: var(--color-accent-strong);
+            transform: translate(calc(var(--btn-offset) * -0.25), calc(var(--btn-offset) * -0.25));
+            box-shadow: calc(var(--btn-offset) * 1.25) calc(var(--btn-offset) * 1.25) 0 var(--color-offset);
+        }
+
+        &:active:not(:disabled) {
+            transform: translate(calc(var(--btn-offset) * 0.5), calc(var(--btn-offset) * 0.5));
+            box-shadow: calc(var(--btn-offset) * 0.5) calc(var(--btn-offset) * 0.5) 0 var(--color-offset);
+        }
+    }
+
+    .btn-secondary {
+        border-color: var(--color-line);
+        background-color: transparent;
+        color: var(--color-ink);
+
+        &:hover:not(:disabled) {
+            border-color: var(--color-control);
+            background-color: var(--color-surface);
+        }
+    }
+
+    .btn-sm {
+        padding: 0.375rem 0.875rem;
+        font-size: 0.875rem;
+    }
+
+    /* Uppercase labels in the text face: navigation, section links, small headings */
+    .caps {
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    /* "All products →": uppercase with a thick underline */
+    .link-caps {
+        display: inline-block;
+        border-bottom: 2px solid var(--color-line);
+        padding-bottom: 0.125rem;
+        font-size: 0.875rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        transition: border-color 150ms;
+
+        &:hover {
+            border-color: var(--color-accent-ink);
+        }
+    }
+
+    /* A rubber stamp: rounded outline, slightly rotated */
+    .stamp {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        border: 2px solid var(--color-line);
+        border-radius: 999px;
+        padding: 0.375rem 0.875rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        transform: rotate(-2deg);
+    }
+
+    /* A paper sticker: "New", "Made to order" on product photos */
+    .sticker {
+        display: inline-block;
+        background-color: var(--color-sticker);
+        padding: 0.3125rem 0.75rem;
+        font-size: 0.6875rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        transform: rotate(-4deg);
+    }
+
+    /* Where a photo is missing: a quiet panel with an italic caption saying
+       what belongs there, so a fresh shop looks intended, not broken. A
+       theme may lay a texture over it (--shop-placeholder-texture) */
+    .placeholder-image {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        background-color: var(--color-surface-muted);
+        background-image: var(--shop-placeholder-texture, none);
+        color: var(--color-ink-muted);
+        font-size: 0.8125rem;
+        font-style: italic;
+        text-align: center;
+    }
+
+    /* A round paper badge rotated over a photo: "free shipping from …" */
+    .badge-round {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 8rem;
+        height: 8rem;
+        border: 2px dashed var(--color-surface);
+        border-radius: 999px;
+        outline: 3px solid var(--color-offset);
+        background-color: var(--color-sticker);
+        padding: 1rem;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        line-height: 1.2;
+        text-align: center;
+        text-transform: uppercase;
+        transform: rotate(12deg);
+    }
+
+    /* The running band of the home page: two copies of the items slide
+       left forever; still for visitors who prefer less motion */
+    .marquee {
+        display: flex;
+        overflow: hidden;
+        mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+    }
+
+    .marquee-track {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        gap: 2rem;
+        padding-right: 2rem;
+        animation: shop-marquee 40s linear infinite;
+    }
+
+    .marquee:hover .marquee-track {
+        animation-play-state: paused;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .marquee {
+            mask-image: none;
+        }
+
+        .marquee-track {
+            flex-wrap: wrap;
+            justify-content: center;
+            animation: none;
+        }
+
+        .marquee-track[aria-hidden="true"] {
+            display: none;
+        }
+    }
+
+    /* A row of cards that scrolls sideways: it starts in line with the
+       container and runs past the right edge of the page, so the next
+       card peeks in; snaps card by card, no scrollbar */
+    .rail {
+        --rail-start: max(1rem, calc((100vw - var(--container-shop)) / 2 + 1rem));
+
+        display: flex;
+        gap: 1rem;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        padding-block: 0.25rem 1rem;
+        padding-inline: var(--rail-start) 1rem;
+        scroll-padding-inline-start: var(--rail-start);
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Fixed card widths: a whole number of cards fills the width of
+           the content (1, 2 or 4), the next one peeks in on the right */
+        & > * {
+            flex: 0 0 auto;
+            width: 78vw;
+            scroll-snap-align: start;
+        }
+
+        @media (width >= 40rem) {
+            --rail-start: max(1.5rem, calc((100vw - var(--container-shop)) / 2 + 1.5rem));
+            --rail-inner: calc(min(100vw, var(--container-shop)) - 3rem);
+
+            gap: 1.5rem;
+            padding-inline-end: 1.5rem;
+
+            & > * {
+                width: calc((var(--rail-inner) - 1.5rem) / 2 - 2rem);
+            }
+        }
+
+        @media (width >= 64rem) {
+            & > * {
+                width: calc((var(--rail-inner) - 4.5rem) / 4);
+            }
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--color-ink);
+            outline-offset: -2px;
+        }
+    }
+
+    .rail-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        border: 2px solid var(--color-line);
+        border-radius: 999px;
+        background-color: var(--color-surface);
+        font-weight: 700;
+        transition: border-color 150ms, opacity 150ms;
+
+        &:hover:not(:disabled) {
+            border-color: var(--color-control);
+        }
+
+        &:disabled {
+            cursor: default;
+            opacity: 0.35;
+        }
+    }
+
+    /* Hero slideshow: the active slide fades in, the photo zooms out a
+       little while it shows; no motion for visitors who prefer less */
+    .hero-slide {
+        opacity: 1;
+        transition: opacity 900ms ease;
+
+        &[data-active="false"] {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        & .hero-slide-image {
+            transform: scale(1.06);
+            transition: transform 6s ease-out;
+        }
+
+        &[data-active="true"] .hero-slide-image {
+            transform: scale(1);
+        }
+
+        /* The caption leaves at once and comes in after the photo, so two
+           captions never show on top of each other */
+        & .hero-slide-caption {
+            opacity: 0;
+            translate: 0 0.5rem;
+            transition: opacity 150ms ease, translate 150ms ease;
+        }
+
+        &[data-active="true"] .hero-slide-caption {
+            opacity: 1;
+            translate: 0 0;
+            transition: opacity 400ms ease 500ms, translate 400ms ease 500ms;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+
+            & .hero-slide-image,
+            & .hero-slide-caption {
+                transform: none;
+                translate: none;
+                transition: none;
+            }
+        }
+    }
+
+    .hero-dot {
+        position: relative;
+        overflow: hidden;
+        width: 0.625rem;
+        height: 0.625rem;
+        border: 2px solid var(--color-control);
+        border-radius: 999px;
+        transition: width 300ms, border-color 300ms;
+
+        &[aria-current="true"] {
+            width: 2.5rem;
+            border-color: var(--color-accent);
+        }
+    }
+
+    /* The active dot fills while its slide shows; the end of the fill
+       moves the slideshow on (heroSlides) */
+    .hero-dot-fill {
+        position: absolute;
+        inset: 0;
+        background-color: var(--color-accent);
+        transform: scaleX(0);
+        transform-origin: left;
+
+        [aria-current="true"] > & {
+            transform: scaleX(1);
+        }
+
+        [data-auto="true"] [aria-current="true"] > & {
+            animation: hero-fill var(--slide-ms, 5s) linear both;
+        }
+
+        [data-auto="true"][data-paused="true"] [aria-current="true"] > & {
+            animation-play-state: paused;
+        }
+    }
+
+    /* The hero comes in once: text first, then the slideshow */
+    .hero-enter {
+        animation: hero-enter 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+        &.hero-enter-mid {
+            animation-delay: 120ms;
+        }
+
+        &.hero-enter-late {
+            animation-delay: 240ms;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            animation: none;
+        }
+    }
+
+    /* A round pill, e.g. delivery time next to the price */
+    .pill {
+        display: inline-flex;
+        align-items: center;
+        border: 2px solid var(--color-line);
+        border-radius: 999px;
+        padding: 0.25rem 0.75rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    /* The price on a product page: large figures in the display face */
+    .price-lg strong {
+        font-family: var(--font-display);
+        font-size: 2.75rem;
+        font-weight: 400;
+        font-synthesis: none;
+        line-height: 1;
+    }
+
+    /* Framed panels and product cards: 2px edge in the line colour */
+    .panel {
+        border: 2px solid var(--color-line);
+        border-radius: var(--radius-card);
+        background-color: var(--color-surface);
+    }
+
+    /* A formatted description (Markdown rendered by the Catalog's richText service) */
+    .rich-text {
+        & > * + * {
+            margin-top: 0.75em;
+        }
+
+        & h3,
+        & h4,
+        & h5,
+        & h6 {
+            margin-top: 1.25em;
+            font-family: var(--font-sans);
+            font-weight: 600;
+            color: var(--color-ink);
+        }
+
+        & h3 {
+            font-size: 1.125rem;
+        }
+
+        & ul,
+        & ol {
+            padding-left: 1.25rem;
+        }
+
+        & ul {
+            list-style-type: disc;
+        }
+
+        & ol {
+            list-style-type: decimal;
+        }
+
+        & li + li {
+            margin-top: 0.25em;
+        }
+
+        & strong {
+            font-weight: 600;
+        }
+
+        & em {
+            font-style: italic;
+        }
+
+        & a {
+            color: var(--color-accent-ink);
+            text-decoration-line: underline;
+            text-underline-offset: 0.2em;
+        }
+
+        & blockquote {
+            border-left: 3px solid var(--color-accent);
+            padding-left: 1rem;
+        }
+
+        & code {
+            font-family: ui-monospace, monospace;
+            font-size: 0.9em;
+        }
+
+        & hr {
+            border-color: currentColor;
+            opacity: 0.2;
+        }
+    }
+
+    .link {
+        color: var(--color-accent-ink);
+        text-decoration-line: underline;
+        text-underline-offset: 0.2em;
+
+        &:hover {
+            color: var(--color-ink);
+        }
+    }
+
+    /* A thin bar: progress to free shipping */
+    .progress-shop {
+        appearance: none;
+        overflow: hidden;
+        border-radius: 9999px;
+        background-color: var(--color-surface-muted);
+        accent-color: var(--color-accent);
+
+        &::-webkit-progress-bar {
+            background-color: var(--color-surface-muted);
+        }
+
+        &::-webkit-progress-value {
+            background-color: var(--color-accent);
+        }
+
+        &::-moz-progress-bar {
+            background-color: var(--color-accent);
+        }
+    }
+
+    .alert {
+        border: 1px solid;
+        border-radius: var(--radius-card);
+        padding: 0.75rem 1rem;
+        font-size: 0.875rem;
+    }
+
+    .alert-success {
+        border-color: color-mix(in srgb, var(--color-success) 30%, transparent);
+        background-color: var(--color-success-soft);
+        color: var(--color-success);
+    }
+
+    .alert-danger {
+        border-color: color-mix(in srgb, var(--color-danger) 30%, transparent);
+        background-color: var(--color-danger-soft);
+        color: var(--color-danger);
+    }
+
+    .alert-warning {
+        border-color: color-mix(in srgb, var(--color-warning) 30%, transparent);
+        background-color: var(--color-warning-soft);
+        color: var(--color-warning);
+    }
+
+    .alert-info {
+        border-color: color-mix(in srgb, var(--color-info) 30%, transparent);
+        background-color: var(--color-info-soft);
+        color: var(--color-info);
+    }
+
+    .field-error {
+        margin-top: 0.25rem;
+        font-size: 0.875rem;
+        color: var(--color-danger);
+    }
+
+    /* Form fields: 16px text so phones do not zoom in, large tap targets */
+    .field-label {
+        display: block;
+        margin-bottom: 0.375rem;
+        font-size: 0.9375rem;
+        font-weight: 700;
+    }
+
+    .field-hint {
+        margin-top: 0.3rem;
+        font-size: 0.8125rem;
+        color: var(--color-ink-muted);
+    }
+
+    .field-input {
+        display: block;
+        width: 100%;
+        min-height: 3rem;
+        border: 2px solid var(--color-line);
+        border-radius: var(--radius-control);
+        background-color: var(--color-surface);
+        padding: 0.625rem 0.875rem;
+        font-size: 1rem;
+        transition: border-color 150ms, box-shadow 150ms;
+
+        &::placeholder {
+            color: color-mix(in srgb, var(--color-ink-muted) 65%, transparent);
+        }
+
+        &:focus {
+            border-color: var(--color-control);
+            outline: none;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent);
+        }
+
+        &[aria-invalid="true"] {
+            border-color: var(--color-danger);
+            background-color: color-mix(in srgb, var(--color-danger-soft) 55%, var(--color-surface));
+        }
+
+        &[data-valid="true"] {
+            border-color: color-mix(in srgb, var(--color-success) 55%, var(--color-line));
+        }
+    }
+
+    /* A select with the flag of the chosen country inside it on the left */
+    .field-select {
+        appearance: none;
+        padding-right: 2.5rem;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234b3b2e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6l6 -6'/%3E%3C/svg%3E");
+        background-position: right 0.75rem center;
+        background-repeat: no-repeat;
+        background-size: 1.1rem;
+    }
+
+    .field-flag {
+        position: absolute;
+        top: 50%;
+        left: 0.875rem;
+        width: 1.5rem;
+        height: 1.125rem;
+        border-radius: 3px;
+        box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
+        object-fit: cover;
+        pointer-events: none;
+        transform: translateY(-50%);
+    }
+
+    .field-flag + .field-select,
+    .field-select:has(+ .field-flag) {
+        padding-left: 3rem;
+    }
+
+    /* A switch: a checkbox drawn as a sliding toggle */
+    .switch {
+        position: relative;
+        flex-shrink: 0;
+        width: 2.75rem;
+        height: 1.625rem;
+        border-radius: 999px;
+        background-color: var(--color-line);
+        appearance: none;
+        cursor: pointer;
+        transition: background-color 200ms;
+
+        &::before {
+            position: absolute;
+            top: 0.1875rem;
+            left: 0.1875rem;
+            width: 1.25rem;
+            height: 1.25rem;
+            border-radius: 999px;
+            background-color: var(--color-surface);
+            box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+            content: "";
+            transition: transform 200ms;
+        }
+
+        &:checked {
+            background-color: var(--color-accent);
+
+            &::before {
+                transform: translateX(1.125rem);
+            }
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--color-ink);
+            outline-offset: 2px;
+        }
+    }
+
+    .switch-row,
+    .check-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.875rem;
+        cursor: pointer;
+    }
+
+    .check {
+        flex-shrink: 0;
+        width: 1.375rem;
+        height: 1.375rem;
+        margin-top: 0.1rem;
+        accent-color: var(--color-accent);
+        cursor: pointer;
+
+        &[aria-invalid="true"] {
+            outline: 2px solid var(--color-danger);
+            outline-offset: 2px;
+        }
+    }
+
+    /* A large selectable card for a radio choice */
+    .choice-card {
+        display: block;
+        border: 2px solid var(--color-line);
+        border-radius: var(--radius-card);
+        background-color: var(--color-surface);
+        padding: 0.875rem 1rem;
+        cursor: pointer;
+        transition: border-color 150ms, box-shadow 150ms;
+
+        &:hover {
+            border-color: var(--color-control);
+        }
+
+        &:has(:checked) {
+            border-color: var(--color-accent);
+            box-shadow: 4px 4px 0 var(--color-offset);
+        }
+
+        &:has(:focus-visible) {
+            outline: 2px solid var(--color-ink);
+            outline-offset: 2px;
+        }
+    }
+
+    /* A thin bar at the top of the window while htmx loads (shop-ui.js) */
+    html[data-loading] body::before {
+        content: "";
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 70;
+        height: 3px;
+        background-image: linear-gradient(90deg, var(--color-accent), var(--color-accent-strong), var(--color-accent));
+        background-size: 200% 100%;
+        animation: shop-loading 1.2s linear infinite;
+    }
+
+    /* The form or button whose request is running */
+    form.htmx-request [type="submit"],
+    button.htmx-request {
+        cursor: progress;
+        opacity: 0.6;
+    }
+}
+
+@keyframes hero-fill {
+    from {
+        transform: scaleX(0);
+    }
+
+    to {
+        transform: scaleX(1);
+    }
+}
+
+@keyframes hero-enter {
+    from {
+        opacity: 0;
+        transform: translateY(1.25rem);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes shop-marquee {
+    to {
+        transform: translateX(-100%);
+    }
+}
+
+@keyframes shop-loading {
+    from {
+        background-position: 200% 0;
+    }
+
+    to {
+        background-position: 0 0;
+    }
+}
+
+/* Category pills and the filter bar under them read as one block
+   (unlayered, so it wins over the border utilities) */
+[data-category-pills] + #category-results > :first-child {
+    border-top-width: 0;
+}
+
+[data-category-pills]:has(+ #category-results > .border-y-2) ul {
+    padding-bottom: 0;
+}
+
+/* Checkout: the company fields show while "buying for a company" is on,
+   the second address while delivering elsewhere; works without JS */
+.checkout-form .checkout-company,
+.checkout-form .checkout-shipping {
+    display: none;
+}
+
+.checkout-form:has(#checkout-is-company:checked) .checkout-company,
+.checkout-form:has(#checkout-ship-elsewhere:checked) .checkout-shipping {
+    display: grid;
+}
+
+/* The full-screen menu of small screens (IgniterShop\Shop\Views\Shop\_mobile_menu):
+   the page behind stays put, the sheet and its entries slide in. */
+html[data-menu-open] {
+    overflow: hidden;
+}
+
+.menu-sheet {
+    animation: menu-sheet-in 220ms ease-out;
+}
+
+.menu-sheet-item {
+    animation: menu-sheet-item-in 320ms ease-out both;
+}
+
+.menu-sheet-item:nth-child(2) { animation-delay: 30ms; }
+.menu-sheet-item:nth-child(3) { animation-delay: 60ms; }
+.menu-sheet-item:nth-child(4) { animation-delay: 90ms; }
+.menu-sheet-item:nth-child(n + 5) { animation-delay: 120ms; }
+
+@keyframes menu-sheet-in {
+    from { opacity: 0; }
+}
+
+@keyframes menu-sheet-item-in {
+    from { opacity: 0; transform: translateY(12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .menu-sheet,
+    .menu-sheet-item {
+        animation: none;
+    }
+}
+
+/* The about page: the first letter of the letter, and the steps whose line
+   draws itself and whose entries rise while they scroll into view. Without
+   scroll-driven animations (or with reduced motion) everything is static. */
+.about-letter > p:first-child::first-letter {
+    float: left;
+    margin: 0.35rem 0.6rem 0 0;
+    font-family: var(--font-display);
+    font-size: 4.5rem;
+    line-height: 0.8;
+    color: var(--color-accent-ink);
+}
+
+/* The photo hangs slightly tilted and sways gently, like a print pinned
+   to the wall. */
+.about-photo {
+    rotate: 1.5deg;
+    transform-origin: 50% 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .about-photo {
+        animation: about-photo-sway 7s ease-in-out infinite alternate;
+    }
+}
+
+@keyframes about-photo-sway {
+    0% { rotate: 1.5deg; translate: 0 0; }
+    50% { rotate: -0.75deg; translate: 0 -6px; }
+    100% { rotate: 2deg; translate: 0 2px; }
+}
+
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .timeline {
+            view-timeline: --timeline block;
+        }
+
+        .timeline-progress {
+            transform-origin: top;
+            animation: timeline-draw linear both;
+            animation-timeline: --timeline;
+            animation-range: entry 40% exit 60%;
+        }
+
+        .timeline-step {
+            animation: timeline-step-in ease-out both;
+            animation-timeline: view();
+            animation-range: entry 5% cover 35%;
+        }
+    }
+}
+
+@keyframes timeline-draw {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+}
+
+@keyframes timeline-step-in {
+    from { opacity: 0; transform: translateY(2.5rem); }
+}
+
+/* The product gallery (IgniterShop\Shop\Views\Shop\_gallery): the photo fills
+   its framed square with the shop's offset shadow; a newly shown photo
+   fades in with a slight zoom, and a resting mouse gives it a gentle
+   emphasis. Still for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+    .gallery-slide:not([hidden]) {
+        animation: gallery-in 450ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    /* A gentle emphasis while the mouse rests on the photo; the full
+       view opens on click */
+    @media (hover: hover) and (pointer: fine) {
+        .gallery-image {
+            transition: scale 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+        }
+
+        .gallery-frame:hover .gallery-image {
+            scale: 1.04;
+        }
+    }
+
+    /* The same emphasis for keyboard focus */
+    .gallery-image {
+        transition: scale 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    .gallery-frame a:focus-visible .gallery-image {
+        scale: 1.04;
+    }
+}
+
+@keyframes gallery-in {
+    from {
+        opacity: 0;
+        scale: 1.04;
+    }
+}
+
+/* The full-screen viewer in the shop (public/assets/css/lightbox.css draws
+   it dark for the admin): the shop's cream with the page blurred behind,
+   the photo on a light mat in the frame with the offset shadow, round
+   controls in ink. Doubled selectors win over the shared stylesheet. */
+.lightbox.lightbox {
+    background: color-mix(in oklab, var(--color-canvas) 88%, transparent);
+    color: var(--color-ink);
+    backdrop-filter: blur(14px) saturate(1.1);
+}
+
+.lightbox.lightbox::backdrop {
+    background: color-mix(in oklab, var(--color-canvas) 40%, transparent);
+}
+
+.lightbox.lightbox .lightbox-bar {
+    padding: 0.75rem 1rem;
+}
+
+.lightbox.lightbox .lightbox-counter {
+    min-width: 0;
+    padding: 0.25rem 0.75rem;
+    border: 2px solid var(--color-line);
+    border-radius: 999px;
+    background: var(--color-surface);
+    font-size: 0.875rem;
+    font-weight: 700;
+    opacity: 1;
+}
+
+.lightbox.lightbox .lightbox-caption {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    opacity: 1;
+}
+
+.lightbox.lightbox .lightbox-button {
+    border: 2px solid var(--color-line);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    box-shadow: 3px 3px 0 var(--color-line);
+    transition: translate 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+
+    &:hover {
+        translate: -1px -1px;
+        box-shadow: 4px 4px 0 var(--color-line);
+        background: var(--color-surface);
+    }
+
+    &:focus-visible {
+        outline: 3px solid var(--color-ink);
+        outline-offset: 2px;
+    }
+}
+
+.lightbox.lightbox .lightbox-stage {
+    padding: 0.5rem 4.5rem 2rem;
+
+    @media (width < 40rem) {
+        padding: 0.5rem 0.75rem 1.5rem;
+    }
+}
+
+.lightbox.lightbox .lightbox-image {
+    padding: 0.625rem;
+    border: 2px solid var(--color-line);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    box-shadow: 8px 8px 0 var(--color-offset);
+}
+
+.lightbox.lightbox .lightbox-file-download {
+    background: var(--color-ink);
+    color: var(--color-canvas);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .lightbox.lightbox[open] {
+        animation: lightbox-fade 250ms ease-out;
+    }
+
+    .lightbox.lightbox[open] .lightbox-image {
+        animation: lightbox-rise 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+}
+
+@keyframes lightbox-fade {
+    from { opacity: 0; }
+}
+
+@keyframes lightbox-rise {
+    from { opacity: 0; translate: 0 1rem; scale: 0.97; }
+}
+
+/* The product page's buy box (IgniterShop\Shop\Views\Shop\product): a variant
+   made with the customer's own text is ordered through a request, so the
+   cart button gives way to the cells of the slot shop.product.buy
+   (.buy-personalize) while such a variant is chosen. */
+.buy-form .buy-personalize {
+    display: none;
+}
+
+.buy-form:has(input[name="variant_id"][data-personalized]:checked) .buy-cart,
+.buy-form.is-personalized .buy-cart {
+    display: none;
+}
+
+.buy-form:has(input[name="variant_id"][data-personalized]:checked) .buy-personalize,
+.buy-form.is-personalized .buy-personalize {
+    display: block;
+}
+

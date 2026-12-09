@@ -1,0 +1,171 @@
+/*
+ * Print pages of the admin (IgniterShop\Orders\Views\Admin\print): packing
+ * slips and the pick list. A plain A4 look on screen, and on paper without
+ * the toolbar, one order per page.
+ */
+.print-page {
+    margin: 0;
+    padding: 1.5rem;
+    background: #f4f5f7;
+    color: #1d273b;
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.print-toolbar {
+    max-width: 210mm;
+    margin: 0 auto 1rem;
+    text-align: right;
+}
+
+.print-button {
+    padding: .5rem 1rem;
+    border: 1px solid #1d273b;
+    border-radius: 4px;
+    background: #1d273b;
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.print-sheet {
+    box-sizing: border-box;
+    max-width: 210mm;
+    margin: 0 auto 1.5rem;
+    padding: 15mm;
+    background: #fff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 15%);
+}
+
+.print-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 2rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid #1d273b;
+}
+
+.print-title {
+    margin: 0 0 .25rem;
+    font-size: 1.5rem;
+}
+
+.print-subtitle {
+    margin: 1rem 0 .25rem;
+    font-size: .75rem;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: #667382;
+}
+
+.print-meta,
+.print-muted {
+    color: #667382;
+}
+
+.print-meta {
+    margin: 0;
+}
+
+.print-seller {
+    text-align: right;
+}
+
+.print-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-bottom: 1.5rem;
+}
+
+.print-columns address {
+    font-style: normal;
+    font-size: 1.05rem;
+}
+
+.print-columns p {
+    margin: 0;
+}
+
+.print-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.print-table th,
+.print-table td {
+    padding: .5rem;
+    border-bottom: 1px solid #dce1e7;
+    text-align: left;
+    vertical-align: top;
+}
+
+.print-table th {
+    font-size: .75rem;
+    text-transform: uppercase;
+    color: #667382;
+}
+
+.print-table .print-number {
+    text-align: right;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.print-table .print-check {
+    width: 1.5rem;
+}
+
+.print-box {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    border: 1px solid #1d273b;
+}
+
+.print-note {
+    margin: 0;
+    padding: .75rem;
+    border: 1px solid #dce1e7;
+}
+
+.print-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+@media print {
+    @page {
+        size: A4;
+        margin: 12mm;
+    }
+
+    .print-page {
+        padding: 0;
+        background: #fff;
+    }
+
+    .print-toolbar {
+        display: none;
+    }
+
+    .print-sheet {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+        break-after: page;
+    }
+
+    .print-sheet:last-of-type {
+        break-after: auto;
+    }
+
+    .print-table tr {
+        break-inside: avoid;
+    }
+}

@@ -1,0 +1,103 @@
+<?php
+
+declare(strict_types=1);
+
+namespace IgniterShop\Returns\Controllers;
+
+use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\HTTP\Files\UploadedFile;
+use CodeIgniter\HTTP\RedirectResponse;
+use IgniterShop\Orders\Models\OrderItemModel;
+use IgniterShop\Returns\Config\Returns as ReturnsConfig;
+use IgniterShop\Returns\Entities\Complaint;
+use IgniterShop\Returns\Enums\DesiredResolution;
+use IgniterShop\Returns\Exceptions\ReturnsException;
+use IgniterShop\Returns\Models\ComplaintModel;
+use IgniterShop\Returns\Services\ComplaintService;
+use Override;
+
+/**
+ * The complaint (reklamácia) form, its submission and the confirmation page.
+ */
+class ComplaintController extends ReturnsController
+{
+    /**
+     * GET complaint/{order public id}
+     */
+    public function form(string $publicId): string
+    {
+        $order = $this->accessibleOrder($publicId);
+
+        $this->noIndex();
+
+        return view('IgniterShop\Returns\Views\Shop\complaint_form', [
+            'order'         => $order,
+            'items'         => model(OrderItemModel::class, false)->forOrder($order->id),
+            'resolutions'   => DesiredResolution::cases(),
+            'complaintDays' => config(ReturnsConfig::class)->complaintDays,
+        ]);
+    }
+
+    /**
+     * POST complaint/{order public id} (order_item_id, description,
+     * desired_resolution, photo)
+     */
+    public function submit(string $publicId): RedirectResponse
+    {
+        $order = $this->accessibleOrder($publicId);
+        $back  = redirect()->route('complaint-form', [$order->public_id])->withInput();
+        $photo = $this->request->getFile('photo');
+        $file  = null;
+
+        if ($photo instanceof UploadedFile && $photo->getError() !== UPLOAD_ERR_NO_FILE) {
+            if (! $photo->isValid()) {
+                return $back->with('errors', ['photo' => lang('Returns.errors.photoUpload')]);
+            }
+
+            $file = $photo->getTempName();
+        }
+
+        try {
+            $complaint = (new ComplaintService())->submit(
+                $order,
+                (int) $this->request->getPost('order_item_id'),
+                (string) $this->request->getPost('description'),
+                (string) $this->request->getPost('desired_resolution'),
+                $file,
+                $this->request->getIPAddress(),
+                $this->locale(),
+            );
+        } catch (ReturnsException $e) {
+            return $back->with('errors', $e->getErrors());
+        }
+
+        return redirect()->route('complaint-sent', [$complaint->public_id]);
+    }
+
+    /**
+     * GET complaint/sent/{complaint public id}
+     */
+    public function sent(string $publicId): string
+    {
+        $complaint = model(ComplaintModel::class, false)->findByPublicId($publicId);
+
+        if (! $complaint instanceof Complaint) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        $order = $this->orderById($complaint->order_id);
+
+        $this->noIndex();
+
+        return view('IgniterShop\Returns\Views\Shop\complaint_sent', [
+            'order'     => $order,
+            'complaint' => $complaint,
+        ]);
+    }
+
+    #[Override]
+    protected function kind(): string
+    {
+        return 'complaint';
+    }
+}

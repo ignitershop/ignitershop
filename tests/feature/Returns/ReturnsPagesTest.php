@@ -1,0 +1,389 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Returns;
+
+use CodeIgniter\Config\Services;
+use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\I18n\Time;
+use CodeIgniter\Shield\Test\AuthenticationTesting;
+use CodeIgniter\Test\FeatureTestTrait;
+use CodeIgniter\Test\Mock\MockCache;
+use CodeIgniter\Test\Mock\MockEmail;
+use CodeIgniter\Test\TestResponse;
+use Config\Email;
+use IgniterShop\Orders\Entities\Order;
+use IgniterShop\Orders\Enums\Status;
+use IgniterShop\Orders\Libraries\OrderLinks;
+use IgniterShop\Returns\Config\Returns as ReturnsConfig;
+use IgniterShop\Returns\Entities\Complaint;
+use IgniterShop\Returns\Entities\Withdrawal;
+use IgniterShop\Returns\Libraries\OrderAccess;
+use IgniterShop\Returns\Libraries\ReturnsMailer;
+use IgniterShop\Returns\Models\ComplaintModel;
+use IgniterShop\Returns\Models\WithdrawalModel;
+use IgniterShop\Testing\Cart\CartFixtures;
+use IgniterShop\Testing\DatabaseTestCase;
+use IgniterShop\Testing\Orders\OrderFixtures;
+use IgniterShop\Testing\Orders\SignsUrls;
+use Tests\Support\Account\AccountFixtures;
+use Tests\Support\Returns\ReturnsFixtures;
+
+/**
+ * The customer's withdrawal and complaint pages.
+ *
+ * @internal
+ */
+final class ReturnsPagesTest extends DatabaseTestCase
+{
+    use AccountFixtures;
+    use AuthenticationTesting;
+    use CartFixtures;
+    use FeatureTestTrait;
+    use OrderFixtures;
+    use ReturnsFixtures;
+    use SignsUrls;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        auth()->logout();
+        $this->seedShop();
+        $this->withCartCookie(null);
+        $this->useEncryptionKey();
+
+        // A fresh rate limit for every test
+        Services::injectMock('cache', new MockCache());
+        Services::resetSingle('throttler');
+    }
+
+    protected function tearDown(): void
+    {
+        auth()->logout();
+        $this->restoreEncryptionKey();
+        Services::resetSingle('cache');
+        Services::resetSingle('throttler');
+        Services::resetSingle('email');
+
+        parent::tearDown();
+    }
+
+    public function testTheOrderPageShowsTheWithdrawalButtonAndTheMadeToMeasureNote(): void
+    {
+        $custom = $this->makeVariant('MTM-1', 5000);
+        $this->makeMadeToMeasure($custom);
+        $order = $this->moveOrderTo($this->placeOrder([$custom => 1, $this->makeVariant('A-1', 1000) => 1]), Status::Shipped, 2);
+
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertOK();
+        $result->assertSee(lang('Returns.withdrawal.button'));
+        $this->assertStringContainsString('orders/' . $order->public_id . '/withdrawal?expires=', html_entity_decode((string) $result->getBody()));
+        $result->assertSee(lang('Returns.complaint.button'));
+        $result->assertSee(lang('Returns.withdrawal.madeToMeasure'));
+    }
+
+    public function testTheButtonIsGoneAfterTheDeadline(): void
+    {
+        $order = $this->moveOrderTo($this->placeOrder([$this->makeVariant('A-1', 1000) => 1]), Status::Shipped, 30);
+
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertOK();
+        $result->assertDontSee(lang('Returns.withdrawal.button'));
+        $result->assertSee((string) strstr(lang('Returns.withdrawal.deadlinePassed'), '{0}', true));
+    }
+
+    public function testTheEntryNeedsTheSignature(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+
+        $this->expectException(PageNotFoundException::class);
+        $this->get('orders/' . $order->public_id . '/withdrawal');
+    }
+
+    public function testTheFormNeedsAccess(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+
+        $this->expectException(PageNotFoundException::class);
+        $this->get('withdrawal/' . $order->public_id);
+    }
+
+    public function testAnExpiredEntryLinkShowsTheExpiredPageAndGrantsNothing(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $url   = $this->relativeUrl(OrderAccess::signedUrl('order-withdrawal', $order));
+
+        Time::setTestNow(Time::now()->addDays(91));
+
+        try {
+            $entry = $this->get($url);
+        } finally {
+            Time::setTestNow();
+        }
+
+        $entry->assertStatus(410);
+        $entry->assertSee(lang('Orders.link.title'));
+        $this->assertNull($entry->getRedirectUrl());
+        $this->assertFalse((new OrderAccess())->allows($order));
+    }
+
+    public function testTheSignedEntryOpensTheFormAndASubmitConfirms(): void
+    {
+        $custom = $this->makeVariant('MTM-1', 5000);
+        $this->makeMadeToMeasure($custom);
+        $order = $this->placeOrder([$custom => 1, $this->makeVariant('A-1', 1000) => 2]);
+
+        $entry = $this->get($this->relativeUrl(OrderAccess::signedUrl('order-withdrawal', $order)));
+        $entry->assertRedirectTo(url_to('withdrawal-form', $order->public_id));
+        $this->withSession();
+
+        $form = $this->get('withdrawal/' . $order->public_id);
+        $form->assertOK();
+        $form->assertSee(lang('Returns.withdrawal.submit'));
+        $form->assertSee('Produkt A-1');
+        $form->assertDontSee('Produkt MTM-1');
+        $form->assertSee(lang('Returns.withdrawal.madeToMeasure'));
+        $form->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+
+        $itemId = (int) $this->grabFromDatabase('order_items', 'id', ['order_id' => $order->id, 'sku' => 'A-1']);
+        $result = $this->postForm('withdrawal/' . $order->public_id, [
+            'quantities' => [(string) $itemId => '1'],
+            'reason'     => 'Nesedí farba',
+            'confirm'    => '1',
+        ]);
+
+        $withdrawal = model(WithdrawalModel::class, false)->where('order_id', $order->id)->first();
+        $this->assertInstanceOf(Withdrawal::class, $withdrawal);
+        $result->assertRedirectTo(url_to('withdrawal-sent', $withdrawal->public_id));
+        $this->withSession();
+
+        $sent = $this->get('withdrawal/sent/' . $withdrawal->public_id);
+        $sent->assertOK();
+        $sent->assertSee(lang('Returns.withdrawal.sentTitle'));
+        $sent->assertSee('Nesedí farba');
+        $sent->assertSee($withdrawal->submitted_at->toLocalizedString(lang('App.formats.dateTimeSeconds')));
+    }
+
+    public function testAnInvalidSubmitGoesBackWithErrors(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $this->grantAccess($order);
+
+        $result = $this->postForm('withdrawal/' . $order->public_id, ['quantities' => [], 'confirm' => '1']);
+
+        $result->assertRedirectTo(url_to('withdrawal-form', $order->public_id));
+        $result->assertSessionHas('errors', ['items' => lang('Returns.errors.noItems')]);
+        $this->dontSeeInDatabase('withdrawals', ['order_id' => $order->id]);
+    }
+
+    public function testTheSentPageNeedsAccessToTheOrder(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $this->grantAccess($order);
+        $itemId = (int) $this->grabFromDatabase('order_items', 'id', ['order_id' => $order->id]);
+        $this->postForm('withdrawal/' . $order->public_id, ['quantities' => [(string) $itemId => '1'], 'confirm' => '1']);
+        $withdrawal = model(WithdrawalModel::class, false)->where('order_id', $order->id)->first();
+        $this->assertInstanceOf(Withdrawal::class, $withdrawal);
+
+        $this->withSession([]);
+
+        $this->expectException(PageNotFoundException::class);
+        $this->get('withdrawal/sent/' . $withdrawal->public_id);
+    }
+
+    public function testTheOwnerOpensTheFormWithoutALink(): void
+    {
+        $user  = $this->makeUser();
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1], ['userId' => (int) $user->id]);
+
+        $this->actingAs($user)->get('withdrawal/' . $order->public_id)->assertOK();
+    }
+
+    public function testTheAccountOrderListHasTheWithdrawalButton(): void
+    {
+        $user   = $this->makeCustomerUser('jana@example.com');
+        $open   = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1], ['userId' => (int) $user->id, 'email' => 'jana@example.com']);
+        $closed = $this->moveOrderTo($this->placeOrder([$this->makeVariant('B-1', 1000) => 1], ['userId' => (int) $user->id, 'email' => 'jana@example.com']), Status::Shipped, 30);
+
+        $list = $this->actingAs($user)->get('account/orders');
+
+        $list->assertOK();
+        $list->assertSee($open->number);
+        $list->assertSee($closed->number);
+        $body = html_entity_decode((string) $list->getBody());
+        $this->assertStringContainsString('withdrawal/' . $open->public_id, $body);
+        $this->assertStringNotContainsString('withdrawal/' . $closed->public_id, $body);
+    }
+
+    public function testTheLookupEmailsTheLinkAndGrantsNothing(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+
+        $this->get('withdrawal')->assertOK();
+
+        $result = $this->postForm('withdrawal', ['number' => $order->number, 'email' => 'JANA@example.com']);
+        $result->assertRedirectTo(url_to('withdrawal'));
+        $result->assertSessionHas('message', lang('Returns.linkSent'));
+        $result->assertSessionMissing(OrderAccess::SESSION_KEY);
+        $this->assertSame([['kind' => 'withdrawal', 'id' => $order->id, 'mail' => ReturnsMailer::ACCESS]], $this->queuedJobs(ReturnsMailer::JOB));
+
+        $this->withSession();
+        $this->expectException(PageNotFoundException::class);
+        $this->get('withdrawal/' . $order->public_id);
+    }
+
+    public function testTheLookupAnswersTheSameWhenNothingMatches(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+
+        foreach ([[$order->number, 'someone@example.com'], ['2026999999', 'jana@example.com']] as [$number, $email]) {
+            $result = $this->postForm('complaint', ['number' => $number, 'email' => $email]);
+
+            $result->assertRedirectTo(url_to('complaint'));
+            $result->assertSessionHas('message', lang('Returns.linkSent'));
+            $result->assertSessionMissing('errors');
+            $result->assertSessionMissing(OrderAccess::SESSION_KEY);
+        }
+
+        $this->assertSame([], $this->queuedJobs(ReturnsMailer::JOB));
+    }
+
+    public function testTheLookupStillRejectsMalformedInput(): void
+    {
+        $result = $this->postForm('complaint', ['number' => 'abc', 'email' => 'not-an-email']);
+
+        $result->assertRedirectTo(url_to('complaint'));
+        $result->assertSessionHas('errors');
+        $this->assertSame([], $this->queuedJobs(ReturnsMailer::JOB));
+    }
+
+    public function testTheLookupTakesTheOwnerStraightToTheForm(): void
+    {
+        $user  = $this->makeCustomerUser('jana@example.com');
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1], ['userId' => (int) $user->id, 'email' => 'jana@example.com']);
+        $this->actingAs($user);
+
+        $result = $this->postForm('withdrawal', ['number' => $order->number, 'email' => 'jana@example.com']);
+
+        $result->assertRedirectTo(url_to('withdrawal-form', $order->public_id));
+        $this->assertSame([], $this->queuedJobs(ReturnsMailer::JOB));
+    }
+
+    public function testTheAccessMailCarriesTheSignedEntryLink(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $email = new MockEmail(config(Email::class));
+        Services::injectMock('email', $email);
+
+        (new ReturnsMailer())->send('complaint', $order->id, ReturnsMailer::ACCESS);
+
+        $this->assertSame([$order->email], (array) $email->archive['recipients']);
+        $this->assertSame(lang('Returns.mail.access.complaint.subject', [$order->number]), $email->archive['subject'] ?? null);
+        $body = html_entity_decode((string) ($email->archive['body'] ?? ''));
+        $this->assertStringContainsString('orders/' . $order->public_id . '/complaint?', $body);
+        $this->assertStringContainsString('signature=', $body);
+        $this->assertStringContainsString(lang('Returns.mail.access.complaint.action'), $body);
+
+        preg_match('/href="([^"]*orders\/' . $order->public_id . '\/complaint[^"]*)"/', $body, $match);
+        $this->assertArrayHasKey(1, $match);
+        $this->get($this->relativeUrl($match[1]))->assertRedirectTo(url_to('complaint-form', $order->public_id));
+    }
+
+    public function testTheLookupIsRateLimited(): void
+    {
+        $limit = config(ReturnsConfig::class)->attemptsPerMinute;
+
+        for ($i = 0; $i < $limit; $i++) {
+            $this->postForm('complaint', ['number' => '2026000999', 'email' => 'a@example.com'])->assertRedirect();
+        }
+
+        $this->postForm('complaint', ['number' => '2026000999', 'email' => 'a@example.com'])->assertStatus(429);
+    }
+
+    public function testAComplaintFromTheOrderPage(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+
+        $this->get($this->relativeUrl(OrderAccess::signedUrl('order-complaint', $order)))
+            ->assertRedirectTo(url_to('complaint-form', $order->public_id));
+        $this->withSession();
+
+        $form = $this->get('complaint/' . $order->public_id);
+        $form->assertOK();
+        $form->assertSee(lang('Returns.complaint.submit'));
+        $this->assertStringContainsString('enctype="multipart/form-data"', (string) $form->getBody());
+
+        $itemId = (int) $this->grabFromDatabase('order_items', 'id', ['order_id' => $order->id]);
+        $result = $this->postForm('complaint/' . $order->public_id, [
+            'order_item_id'      => (string) $itemId,
+            'description'        => 'Noha je prasknutá.',
+            'desired_resolution' => 'repair',
+        ]);
+
+        $complaint = model(ComplaintModel::class, false)->where('order_id', $order->id)->first();
+        $this->assertInstanceOf(Complaint::class, $complaint);
+        $result->assertRedirectTo(url_to('complaint-sent', $complaint->public_id));
+        $this->withSession();
+
+        $sent = $this->get('complaint/sent/' . $complaint->public_id);
+        $sent->assertOK();
+        $sent->assertSee($complaint->number);
+        $sent->assertSee($complaint->due_at->toLocalizedString(lang('App.formats.date')));
+    }
+
+    public function testTheComplaintSentPageNeedsAccessToTheOrder(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $this->grantAccess($order);
+        $itemId = (int) $this->grabFromDatabase('order_items', 'id', ['order_id' => $order->id]);
+        $this->postForm('complaint/' . $order->public_id, [
+            'order_item_id'      => (string) $itemId,
+            'description'        => 'Noha je prasknutá.',
+            'desired_resolution' => 'repair',
+        ]);
+        $complaint = model(ComplaintModel::class, false)->where('order_id', $order->id)->first();
+        $this->assertInstanceOf(Complaint::class, $complaint);
+
+        $this->withSession([]);
+
+        $this->expectException(PageNotFoundException::class);
+        $this->get('complaint/sent/' . $complaint->public_id);
+    }
+
+    public function testTheFooterLinksTheForms(): void
+    {
+        $result = $this->get('withdrawal');
+
+        $result->assertSee(lang('Pages.footer.withdrawal'));
+        $result->assertSee(lang('Pages.footer.complaint'));
+    }
+
+    private function grantAccess(Order $order): void
+    {
+        $this->withSession([OrderAccess::SESSION_KEY => [(string) $order->id => time() + 600]]);
+    }
+
+    /**
+     * Posts a form with the CSRF token it would carry, keeping the session
+     * of the previous request.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function postForm(string $uri, array $data): TestResponse
+    {
+        $tokenName = config('Security')->tokenName;
+        $hash      = bin2hex(random_bytes(16));
+
+        // The security service reads the session token when it is created.
+        Services::resetSingle('security');
+
+        $response = $this->withSession([...$this->session, $tokenName => $hash])->post($uri, [...$data, $tokenName => $hash]);
+        $this->withSession();
+
+        return $response;
+    }
+}

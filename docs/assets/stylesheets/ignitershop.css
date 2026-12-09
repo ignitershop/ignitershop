@@ -1,0 +1,16 @@
+/* IgniterShop colours for the documentation site (docs/brand.md): an ink
+   header, the electric blue for links, blue light for links in dark mode */
+:root,
+[data-md-color-scheme="default"] {
+    --md-primary-fg-color: #111827;
+    --md-primary-fg-color--light: #1f2937;
+    --md-primary-fg-color--dark: #111827;
+    --md-accent-fg-color: #2e5bff;
+    --md-typeset-a-color: #2e5bff;
+}
+
+[data-md-color-scheme="slate"] {
+    --md-primary-fg-color: #111827;
+    --md-accent-fg-color: #8ea8ff;
+    --md-typeset-a-color: #8ea8ff;
+}

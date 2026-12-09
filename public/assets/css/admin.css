@@ -1,0 +1,1033 @@
+/*
+ * Admin layout on top of Tabler. The primary colour comes from
+ * admin/theme.css (setting Admin.primaryColor, the IgniterShop electric
+ * blue by default), not from here.
+ */
+
+/*
+ * The IgniterShop theme for Tabler 1.7 (IgniterShop design manual, "The
+ * theme on Tabler"). The layout sets data-bs-theme-base="gray" on <html>
+ * and loads tabler-themes.min.css, which turns Tabler's neutrals into the
+ * brand's ink scale (gray-900 = #111827). This adds Inter and makes amber
+ * warnings readable: ink on the amber fill, a darker amber where Tabler
+ * prints yellow as text on a light ground.
+ */
+@font-face {
+    font-family: Inter;
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url("../vendor/fonts/inter/inter-latin-ext-wght-normal.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: Inter;
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url("../vendor/fonts/inter/inter-latin-wght-normal.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+    --tblr-font-sans-serif: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    /* Amber is for warnings only: ink on the fill instead of Tabler's white */
+    --tblr-yellow: #f5a524;
+    --tblr-yellow-rgb: 245, 165, 36;
+    --tblr-yellow-fg: #111827;
+    --tblr-warning: #f5a524;
+    --tblr-warning-rgb: 245, 165, 36;
+    --tblr-warning-fg: #111827;
+    /* Amber as text: darkened on light grounds (5.9:1), full amber on dark */
+    --is-amber-text: light-dark(#8a5a00, #f5a524);
+    /* Links in the dark theme, set by admin/theme.css with the primary colour */
+    --admin-link-dark: #8ea8ff;
+}
+
+.text-yellow,
+.text-warning,
+.bg-yellow-lt,
+.bg-warning-lt,
+.status-yellow,
+.status-warning {
+    color: var(--is-amber-text) !important;
+}
+
+.alert-warning {
+    --tblr-alert-color: var(--is-amber-text);
+}
+
+/* Small blue text never sits on ink: links turn blue light in the dark theme */
+[data-bs-theme=dark] {
+    --tblr-link-color: var(--admin-link-dark);
+    --tblr-link-hover-color: color-mix(in oklab, var(--admin-link-dark) 80%, var(--tblr-white));
+}
+
+/* Headlines are set tight; numbers in tables line up */
+.page-title,
+h1,
+h2 {
+    letter-spacing: -0.02em;
+}
+
+.table,
+.datagrid-content {
+    font-variant-numeric: tabular-nums;
+}
+
+/* The hidden attribute wins over Tabler's display utilities (d-flex is
+   !important), so x-bind:hidden works on any element */
+[hidden] {
+    display: none !important;
+}
+
+/* Brand: the name or logo, only its initial in the folded sidebar */
+.admin-brand {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    color: inherit;
+    text-decoration: none;
+}
+
+.admin-brand:hover {
+    text-decoration: none;
+}
+
+.admin-brand-mark {
+    flex-shrink: 0;
+}
+
+.admin-brand-name {
+    font-weight: var(--tblr-font-weight-bold);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.admin-brand-logo {
+    max-height: 4rem;
+    width: auto;
+}
+
+/* The IgniterShop lockup and mark (no own logo or name): the icon is 28px
+   in the lockup, 32px alone, above the 20px minimum of the manual. The
+   padding keeps the clear space of half the icon height. */
+.admin-brand-platform {
+    padding-block: .25rem;
+}
+
+.admin-brand-platform .admin-brand-lockup {
+    height: 1.75rem;
+}
+
+.admin-brand-platform .admin-brand-mark {
+    width: 2rem;
+    height: 2rem;
+}
+
+/* With a logo, the initial stands in for it only in the folded sidebar */
+.admin-brand:has(.admin-brand-logo) .admin-brand-mark {
+    display: none;
+}
+
+/* A section without a title is set apart by a thin line */
+.navbar-vertical .navbar-nav .nav-section-divider {
+    margin: .75rem var(--tblr-sidebar-nav-padding-x, .75rem) .25rem;
+    border-top: var(--tblr-border-width) solid color-mix(in oklab, var(--tblr-navbar-color) 15%, transparent);
+}
+
+/* The fold toggle shows the action it will perform */
+.sidebar-toggle .sidebar-toggle-unfold,
+html[data-bs-sidebar^="folded"] .sidebar-toggle .sidebar-toggle-fold {
+    display: none;
+}
+
+html[data-bs-sidebar^="folded"] .sidebar-toggle .sidebar-toggle-unfold {
+    display: inline-block;
+}
+
+/* Menu tooltips are only needed while the folded sidebar hides the titles */
+html:not([data-bs-sidebar^="folded"]) .sidebar-tooltip {
+    display: none;
+}
+
+/* The user header in the account menu: only where the sidebar shows just the avatar */
+.sidebar-user-header {
+    display: none;
+}
+
+@media (max-width: 991.98px) {
+    .sidebar-tooltip {
+        display: none;
+    }
+
+    .sidebar-user-header {
+        display: block;
+    }
+}
+
+@media (min-width: 992px) {
+    html[data-bs-sidebar^="folded"] .admin-brand-name,
+    html[data-bs-sidebar^="folded"] .admin-brand-logo {
+        display: none;
+    }
+
+    html[data-bs-sidebar^="folded"] .admin-brand:has(.admin-brand-logo) .admin-brand-mark {
+        display: inline-flex;
+    }
+
+    html[data-bs-sidebar^="folded"] .sidebar-user-header {
+        display: block;
+    }
+
+    /* A long menu scrolls inside the sidebar, the brand and user stay put */
+    .navbar-vertical #sidebar-menu {
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+
+    /* Expanded: the account menu spans the user block it opens from */
+    html:not([data-bs-sidebar^="folded"]) .navbar-vertical .navbar-footer .dropdown-menu {
+        inset-inline: 0;
+    }
+
+    /* Folded: the account menu opens next to the rail, like the other flyouts */
+    html[data-bs-sidebar^="folded"] .navbar-vertical .navbar-footer .dropdown-menu {
+        top: auto;
+        bottom: 0;
+        inset-inline-start: calc(100% + .75rem);
+        margin: 0;
+    }
+}
+
+/* The bar above every page: fold toggle, shop link, colour mode. It stays
+   at the top while the page scrolls. */
+.admin-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+    min-height: 3.5rem;
+    border-bottom: var(--tblr-border-width) solid var(--tblr-border-color);
+    background: var(--tblr-bg-surface);
+}
+
+.admin-topbar .btn-action .icon {
+    margin: 0;
+}
+
+/* Flash messages */
+.admin-toasts {
+    z-index: 1090;
+}
+
+.admin-toasts .toast {
+    width: 22rem;
+    max-width: calc(100vw - 2rem);
+}
+
+.admin-toasts .toast + .toast {
+    margin-top: .5rem;
+}
+
+.toast .toast-status {
+    flex-shrink: 0;
+}
+
+/* Empty states inside cards */
+.card .empty {
+    padding: 3rem 1rem;
+}
+
+.empty .empty-icon .icon {
+    width: 3rem;
+    height: 3rem;
+    stroke-width: 1.25;
+    color: var(--tblr-secondary);
+}
+
+/* Icons in buttons line up with the label */
+.btn .icon {
+    margin-inline-end: .375rem;
+}
+
+.btn-icon .icon {
+    margin: 0;
+}
+
+/* Category tree (Catalog categories, public/assets/js/category-tree.js) */
+.category-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.category-children > .category-list {
+    margin-inline-start: 1.75rem;
+    padding-inline-start: .75rem;
+    border-inline-start: var(--tblr-border-width) dashed var(--tblr-border-color);
+}
+
+/* Every branch, even an empty one, is a place to drop into. Its size stays
+   the same while dragging, so nothing jumps away from the pointer. */
+.category-children > .category-list {
+    min-height: .75rem;
+}
+
+body.sorting .category-children > .category-list {
+    border-inline-start-color: var(--tblr-primary);
+}
+
+.category-row {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .375rem .5rem;
+    margin-bottom: .25rem;
+    border: var(--tblr-border-width) solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+    background: var(--tblr-bg-surface);
+}
+
+.category-row:hover {
+    border-color: color-mix(in oklab, var(--tblr-primary) 45%, var(--tblr-border-color));
+}
+
+.category-handle {
+    display: inline-flex;
+    cursor: grab;
+    color: var(--tblr-secondary);
+    touch-action: none;
+}
+
+body.sorting .category-handle {
+    cursor: grabbing;
+}
+
+.category-ghost > .category-row {
+    border-style: dashed;
+    border-color: var(--tblr-primary);
+    background: var(--tblr-primary-lt);
+}
+
+.category-name {
+    font-weight: var(--tblr-font-weight-medium);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.category-slug {
+    font-size: .8125rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* A hidden category is dimmed */
+.category-row:has(.category-active input[type=checkbox]:not(:checked)) :is(.category-name, .category-slug) {
+    opacity: .5;
+}
+
+.category-row .badge .icon {
+    width: 1rem;
+    height: 1rem;
+    margin-inline-end: .25rem;
+}
+
+/* The fold button only on a category with subcategories; it points down when open */
+.category-toggle .icon {
+    transition: transform .15s ease;
+}
+
+.category-toggle[aria-expanded=true] .icon {
+    transform: rotate(90deg);
+}
+
+.category-node:not(:has(> .category-children > .category-list > .category-node)) > .category-row .category-toggle {
+    visibility: hidden;
+}
+
+/* Searching filters the tree, so its order cannot be changed meanwhile */
+.category-tree.is-filtering .category-handle {
+    visibility: hidden;
+}
+
+/* Language tabs and the search result preview (Catalog forms) */
+.translation-pane {
+    min-width: 0;
+}
+
+.seo-result {
+    max-width: 600px;
+    padding: .875rem 1rem;
+    border: var(--tblr-border-width) solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+    background: var(--tblr-bg-surface-secondary);
+}
+
+.seo-result-title {
+    font-size: 1.125rem;
+    line-height: 1.4;
+    color: var(--tblr-link-color);
+}
+
+.seo-result-description {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.seo-facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: .25rem .75rem;
+    margin-top: .75rem;
+}
+
+.seo-facts dt {
+    font-weight: var(--tblr-font-weight-normal);
+    color: var(--tblr-secondary);
+}
+
+.seo-facts dd {
+    margin: 0;
+    min-width: 0;
+}
+
+/* Confirmation dialog (Admin/Views/Layouts/_confirm) */
+.admin-confirm-icon .icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    stroke-width: 1.5;
+}
+
+/* Placing a category by dragging it in its form */
+.category-placement-tree {
+    max-height: 26rem;
+    overflow-y: auto;
+    padding: .25rem;
+    margin-bottom: 1rem;
+    border: var(--tblr-border-width) solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+}
+
+.category-placement .category-row {
+    padding: .25rem .5rem;
+    font-size: .875rem;
+}
+
+.category-placement .category-children > .category-list {
+    margin-inline-start: 1rem;
+    padding-inline-start: .5rem;
+}
+
+.category-node.is-current > .category-row {
+    border-color: var(--tblr-primary);
+    background: var(--tblr-primary-lt);
+}
+
+/* Translation progress (Languages settings): a native <progress>, no inline width */
+.language-progress {
+    appearance: none;
+    width: 100%;
+    height: .375rem;
+    border: 0;
+    border-radius: 1rem;
+    overflow: hidden;
+    background: var(--tblr-border-color);
+}
+
+.language-progress::-webkit-progress-bar {
+    background: var(--tblr-border-color);
+}
+
+.language-progress::-webkit-progress-value {
+    background: var(--tblr-primary);
+}
+
+.language-progress::-moz-progress-bar {
+    background: var(--tblr-primary);
+}
+
+/* Product form: the main category can be chosen among the checked ones only */
+.category-pick .category-primary {
+    visibility: hidden;
+}
+
+.category-pick:has(input[type=checkbox]:checked) .category-primary {
+    visibility: visible;
+}
+
+/* Category form: the current image */
+.category-image-preview {
+    display: block;
+    width: 100%;
+    max-width: 320px;
+    height: auto;
+    border-radius: var(--tblr-border-radius);
+    border: var(--tblr-border-width) solid var(--tblr-border-color);
+}
+
+/* Product form: the category tree to choose from */
+.category-picker-list {
+    max-height: 22rem;
+    overflow-y: auto;
+}
+
+.category-pick-depth-1 { padding-inline-start: 1.25rem; }
+.category-pick-depth-2 { padding-inline-start: 2.5rem; }
+.category-pick-depth-3 { padding-inline-start: 3.75rem; }
+.category-pick-depth-4 { padding-inline-start: 5rem; }
+.category-pick-depth-5 { padding-inline-start: 6.25rem; }
+
+.category-pick[hidden] {
+    display: none !important;
+}
+
+/* Tabs of a long admin page (page-tabs.js) */
+.page-tabs .nav-link .icon {
+    margin-inline-end: .375rem;
+}
+
+/* Collapsed "advanced" parts of a form (<details>): basics first */
+.form-advanced {
+    margin-bottom: 1rem;
+    border: var(--tblr-border-width) solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+}
+
+.form-advanced > summary {
+    padding: .625rem .875rem;
+    cursor: pointer;
+    font-weight: var(--tblr-font-weight-medium);
+    list-style-position: inside;
+}
+
+.form-advanced[open] > summary {
+    border-bottom: var(--tblr-border-width) solid var(--tblr-border-color);
+}
+
+.form-advanced-body {
+    padding: .875rem .875rem 0;
+}
+
+/* Product images: upload area, queue and the sortable grid (product-images.js) */
+.image-drop {
+    padding: 2rem 1rem;
+    text-align: center;
+    border: 2px dashed var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius-lg, .5rem);
+    transition: border-color .15s ease, background-color .15s ease;
+}
+
+.image-drop.is-over {
+    border-color: var(--tblr-primary);
+    background: var(--tblr-primary-lt);
+}
+
+.image-drop-icon .icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    stroke-width: 1.25;
+    color: var(--tblr-secondary);
+}
+
+/* The camera button only where there is a camera: touch screens */
+@media (hover: hover) {
+    .image-drop-camera {
+        display: none;
+    }
+}
+
+.image-queue {
+    list-style: none;
+    margin: 1rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: .5rem;
+}
+
+.image-queue-item {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .5rem;
+    border: var(--tblr-border-width) solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+}
+
+.image-queue-item.has-error {
+    border-color: var(--tblr-danger);
+}
+
+.image-queue-item img {
+    width: 3rem;
+    height: 3rem;
+    object-fit: cover;
+    border-radius: var(--tblr-border-radius);
+}
+
+.image-queue-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.image-grid {
+    list-style: none;
+    margin: 1rem 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 1rem;
+}
+
+.image-card {
+    display: flex;
+    flex-direction: column;
+    border: var(--tblr-border-width) solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius-lg, .5rem);
+    background: var(--tblr-bg-surface);
+    overflow: hidden;
+}
+
+.image-card-ghost {
+    opacity: .4;
+    border-style: dashed;
+    border-color: var(--tblr-primary);
+}
+
+.image-card-media {
+    position: relative;
+    aspect-ratio: 1;
+    cursor: grab;
+    background: var(--tblr-bg-surface-secondary);
+}
+
+.image-card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+
+/* The first image is the main one */
+.image-card-main {
+    position: absolute;
+    top: .5rem;
+    left: .5rem;
+    display: none;
+}
+
+.image-card-main .icon {
+    width: .875rem;
+    height: .875rem;
+    margin-inline-end: .25rem;
+}
+
+.image-grid > .image-card:first-child {
+    border-color: var(--tblr-primary);
+}
+
+.image-grid > .image-card:first-child .image-card-main {
+    display: inline-flex;
+    align-items: center;
+}
+
+.image-grid > .image-card:first-child .image-card-make-main {
+    visibility: hidden;
+}
+
+.image-card-body {
+    padding: .625rem .625rem 0;
+}
+
+.image-card-actions {
+    display: flex;
+    align-items: center;
+    padding: .375rem .375rem .5rem;
+}
+
+/* Product list: quick edit in a cell and the bulk price field */
+.quick-edit {
+    min-width: 11rem;
+}
+
+.quick-edit-input {
+    width: 7rem;
+    flex: 0 1 auto;
+}
+
+.quick-edit-cell {
+    color: inherit;
+    text-decoration: underline dotted;
+    text-underline-offset: .2em;
+}
+
+.product-bulk-amount {
+    max-width: 6rem;
+}
+
+/* Product documents: the sortable list (product-documents.js) */
+.document-list {
+    list-style: none;
+    margin: 1rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: .5rem;
+}
+
+.document-row {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .5rem .625rem;
+    border: var(--tblr-border-width) solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius-lg, .5rem);
+    background: var(--tblr-bg-surface);
+}
+
+.document-row-ghost {
+    opacity: .4;
+    border-style: dashed;
+    border-color: var(--tblr-primary);
+}
+
+.document-row-handle {
+    cursor: grab;
+    color: var(--tblr-secondary);
+}
+
+.document-row-icon .icon,
+.document-queue-icon .icon {
+    width: 2rem;
+    height: 2rem;
+    stroke-width: 1.25;
+}
+
+.document-queue-icon {
+    color: var(--tblr-secondary);
+}
+
+.document-row-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.document-row-meta {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin-top: .25rem;
+    min-width: 0;
+}
+
+.document-row-actions {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+}
+
+/* Command palette (Ctrl+K), IgniterShop\Admin\Views\Admin\search\_palette */
+.command-palette {
+    margin-left: .5rem;
+}
+
+.command-palette-trigger {
+    gap: .5rem;
+    min-width: 15rem;
+    justify-content: flex-start;
+    color: var(--tblr-secondary);
+    font-weight: var(--tblr-font-weight-normal);
+}
+
+.command-palette-trigger .icon {
+    margin: 0;
+}
+
+.command-palette-trigger-kbd {
+    margin-left: auto;
+}
+
+@media (max-width: 767.98px) {
+    .command-palette-trigger {
+        min-width: 0;
+    }
+
+    .command-palette-trigger-label,
+    .command-palette-trigger-kbd {
+        display: none;
+    }
+}
+
+.command-palette-dialog {
+    width: min(40rem, calc(100vw - 2rem));
+    max-height: min(32rem, calc(100vh - 8rem));
+    margin: 6rem auto auto;
+    padding: 0;
+    border: var(--tblr-border-width) solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius-lg);
+    background: var(--tblr-bg-surface);
+    color: inherit;
+    box-shadow: var(--tblr-box-shadow-lg, 0 1rem 3rem rgba(0, 0, 0, .175));
+    overflow: hidden;
+}
+
+.command-palette-dialog[open] {
+    display: flex;
+}
+
+.command-palette-dialog::backdrop {
+    background: rgba(24, 36, 51, .24);
+    backdrop-filter: blur(4px);
+}
+
+.command-palette-content {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 0;
+}
+
+.command-palette-search {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .75rem 1rem;
+    border-bottom: var(--tblr-border-width) solid var(--tblr-border-color);
+    color: var(--tblr-secondary);
+}
+
+.command-palette-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--tblr-body-color);
+    font-size: 1rem;
+}
+
+.command-palette-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: .25rem .5rem .5rem;
+}
+
+.command-palette-heading {
+    padding: .75rem .5rem .25rem;
+    color: var(--tblr-secondary);
+    font-size: .75rem;
+    font-weight: var(--tblr-font-weight-medium);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.command-palette-item {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .5rem;
+    border-radius: var(--tblr-border-radius);
+    color: inherit;
+    text-decoration: none;
+}
+
+.command-palette-item:hover {
+    text-decoration: none;
+}
+
+.command-palette-item.active {
+    background: color-mix(in oklab, var(--tblr-primary) 12%, transparent);
+    color: inherit;
+}
+
+.command-palette-icon {
+    display: inline-flex;
+    color: var(--tblr-secondary);
+}
+
+.command-palette-item.active .command-palette-icon {
+    color: var(--tblr-primary);
+}
+
+.command-palette-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.command-palette-title,
+.command-palette-subtitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.command-palette-subtitle {
+    color: var(--tblr-secondary);
+    font-size: .8125rem;
+}
+
+.command-palette-enter {
+    display: none;
+    margin-left: auto;
+    color: var(--tblr-secondary);
+}
+
+.command-palette-item.active .command-palette-enter {
+    display: inline-flex;
+}
+
+.command-palette-empty {
+    padding: 2rem 1rem;
+    color: var(--tblr-secondary);
+    text-align: center;
+}
+
+.command-palette-footer {
+    display: flex;
+    gap: 1rem;
+    padding: .5rem 1rem;
+    border-top: var(--tblr-border-width) solid var(--tblr-border-color);
+    color: var(--tblr-secondary);
+    font-size: .75rem;
+}
+
+.command-palette-footer kbd {
+    margin-right: .125rem;
+}
+
+/* Stock page: the inline stock change of a row */
+.stock-quantity {
+    width: 6rem;
+    flex: 0 0 auto;
+}
+
+/* Preview of a formatted description, Catalog partials/translation_field (richtext) */
+.rich-text-preview > * + * {
+    margin-top: .75em;
+}
+
+.rich-text-preview h3,
+.rich-text-preview h4,
+.rich-text-preview h5,
+.rich-text-preview h6 {
+    font-size: 1rem;
+    font-weight: var(--tblr-font-weight-bold);
+}
+
+.rich-text-preview > :last-child {
+    margin-bottom: 0;
+}
+
+/* Review text in the moderation list, IgniterShop\Reviews\Views\Admin\_row */
+.review-body {
+    white-space: pre-line;
+}
+
+/* Order detail: the product column holds the variant, the personalisation
+   (a text to print) and badges, so it must not shrink to a sliver */
+.order-item-product {
+    min-width: 15rem;
+}
+
+/* Picture field of the content forms, IgniterShop\Shop\Views\Admin\_image_field */
+.site-image {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+}
+
+.site-image-controls {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.site-image-preview {
+    flex: 0 0 auto;
+    width: 7.5rem;
+    height: 7.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: var(--tblr-border-width) solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+    background: var(--tblr-bg-surface-secondary);
+}
+
+.site-image-compact .site-image-preview {
+    width: 4rem;
+    height: 4rem;
+}
+
+.site-image-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.site-image-empty {
+    color: var(--tblr-secondary);
+}
+
+.site-image-advanced summary {
+    cursor: pointer;
+}
+
+.site-image-library:not(:empty) {
+    margin-top: .5rem;
+    padding: .5rem;
+    max-height: 16rem;
+    overflow-y: auto;
+    border: var(--tblr-border-width) solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+}
+
+.site-image-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+    gap: .5rem;
+}
+
+.site-image-pick {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    padding: 0;
+    overflow: hidden;
+    border: var(--tblr-border-width) solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+    background: var(--tblr-bg-surface-secondary);
+}
+
+.site-image-pick:hover,
+.site-image-pick:focus-visible {
+    border-color: var(--tblr-primary);
+    outline: 2px solid var(--tblr-primary);
+}
+
+.site-image-pick img,
+.site-image-thumb {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+
+/* Rows of a `lines` field, IgniterShop\Shop\Views\Admin\_content_rows */
+.content-row {
+    padding: .5rem;
+    margin-bottom: .5rem;
+    border: var(--tblr-border-width) solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+}
+
+.content-rows.is-invalid .content-row {
+    border-color: var(--tblr-danger);
+}

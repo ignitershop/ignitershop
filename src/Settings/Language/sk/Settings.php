@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title'         => 'Firemné údaje',
+    'nav'           => 'Nastavenia',
+    'menu'          => 'Firemné údaje',
+    'save'          => 'Uložiť',
+    'saved'         => 'Nastavenia boli uložené.',
+    'formHasErrors' => 'Formulár obsahuje chyby.',
+    'groups'        => [
+        'company' => 'Spoločnosť',
+        'address' => 'Sídlo',
+        'contact' => 'Kontakt',
+        'bank'    => 'Bankový účet',
+        'invoice' => 'Faktúry',
+    ],
+    'fields' => [
+        'companyName'       => 'Obchodné meno',
+        'companyId'         => 'IČO',
+        'taxId'             => 'DIČ',
+        'vatId'             => 'IČ DPH',
+        'street'            => 'Ulica a číslo',
+        'city'              => 'Mesto',
+        'zip'               => 'PSČ',
+        'countryCode'       => 'Krajina',
+        'email'             => 'E-mail',
+        'phone'             => 'Telefón',
+        'iban'              => 'IBAN',
+        'bic'               => 'BIC (SWIFT)',
+        'bankBeneficiary'   => 'Majiteľ účtu',
+        'invoiceFooter'     => 'Päta faktúry',
+        'tradeRegisterText' => 'Zápis v registri',
+    ],
+    'hints' => [
+        'vatId'             => 'Nechajte prázdne, ak spoločnosť nie je platiteľom DPH.',
+        'countryCode'       => 'Dvojpísmenový kód ISO 3166 krajiny, z ktorej obchod predáva.',
+        'iban'              => 'Zobrazí sa zákazníkom pri platbe prevodom. Ak ostane prázdny, použije sa účet z konfigurácie servera.',
+        'invoiceFooter'     => 'Napr. zápis v obchodnom registri.',
+        'tradeRegisterText' => 'Tlačí sa na faktúry: register, v ktorom je podnikateľ zapísaný, a číslo zápisu.',
+    ],
+    'placeholders' => [
+        'companyName'       => 'Príklad s. r. o.',
+        'street'            => 'Hlavná 12',
+        'city'              => 'Nové Mesto',
+        'zip'               => '12345',
+        'email'             => 'obchod@example.com',
+        'phone'             => '+00 123 456 789',
+        'iban'              => 'XX00 0000 0000 0000 0000 0000',
+        'bic'               => 'BANKXXYY',
+        'bankBeneficiary'   => 'Príklad s. r. o.',
+        'invoiceFooter'     => 'Zapísaná v obchodnom registri pod č. 12345',
+        'tradeRegisterText' => 'Zapísaný v živnostenskom registri pod č. 123-45678',
+    ],
+    'validation' => [
+        'iban' => 'Zadajte platný IBAN: kód krajiny, dve kontrolné číslice a číslo účtu.',
+        'bic'  => 'Zadajte platný BIC s 8 alebo 11 znakmi.',
+    ],
+];

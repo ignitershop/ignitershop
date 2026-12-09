@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace IgniterShop\Shop\ViewModels;
+
+/**
+ * A visible category, texts in the requested locale.
+ *
+ * @internal
+ */
+final readonly class CategoryView
+{
+    public function __construct(
+        public int $id,
+        public string $name,
+        public string $slug,
+        public string $description = '',
+        public string $metaTitle = '',
+        public string $metaDescription = '',
+        public ?ImageView $image = null,
+        // A section for businesses (or a category in one): prices without VAT
+        public bool $business = false,
+    ) {
+    }
+
+    /**
+     * The description as safe HTML (Markdown, see docs/rich-text.md).
+     */
+    public function descriptionHtml(): string
+    {
+        return service('richText')->toHtml($this->description);
+    }
+}
