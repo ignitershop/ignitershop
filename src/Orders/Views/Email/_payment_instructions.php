@@ -7,10 +7,11 @@
  * @var array{message: string, rows: list<array{label: string, value: string}>, qr: \IgniterShop\Payments\Data\PaymentQr|null} $instructions
  * @var string|null                                                                                          $qrImageSrc
  */
+$mailFont = config('Mail')->emailTheme()['font'];
 ?>
 <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width: 100%; margin: 0 0 24px; background-color: #fafaf9; border: 1px solid #e7e5e4; border-radius: 8px;">
     <tr>
-        <td style="padding: 16px; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #1c1917;">
+        <td style="padding: 16px; font-family: <?= $mailFont; ?>; font-size: 14px; line-height: 20px; color: #1c1917;">
             <p style="margin: 0 0 8px; font-weight: bold;"><?= esc(lang('Orders.payment.title')); ?></p>
             <p style="margin: 0 0 12px;"><?= esc($instructions['message']); ?></p>
             <?php foreach ($instructions['rows'] as $row) : ?>
