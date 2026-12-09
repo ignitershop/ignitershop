@@ -38,7 +38,8 @@ $date  = $until !== null ? $until->toLocalizedString(lang('App.formats.date')) :
 <?php endif; ?>
 <p style="margin: 0 0 16px; padding: 8px 12px; background-color: #fffbeb; border: 1px solid #fcd34d; border-radius: 6px; font-size: 13px; line-height: 20px;"><?= esc($inquiry->text('quote.noWithdrawal')); ?></p>
 <?php if ($link !== null) : ?>
-    <p style="margin: 24px 0 8px;"><a href="<?= esc($link, 'attr'); ?>" style="display: inline-block; padding: 12px 20px; background-color: #1c1917; color: #ffffff; font-weight: bold; text-decoration: none; border-radius: 6px;" data-quote-link><?= esc($inquiry->text('mail.quote.button')); ?></a></p>
+    <?php $theme = config('Mail')->emailTheme(); ?>
+    <p style="margin: 24px 0 8px;"><a href="<?= esc($link, 'attr'); ?>" style="display: inline-block; padding: 12px 20px; background-color: <?= $theme['button']; ?>; color: <?= $theme['buttonText']; ?>; font-family: <?= $theme['font']; ?>; font-weight: bold; text-decoration: none; border-radius: 6px;" data-quote-link><?= esc($inquiry->text('mail.quote.button')); ?></a></p>
     <p style="margin: 0; font-size: 13px; color: #57534e;"><?= esc($inquiry->text('mail.quote.link', [$date])); ?></p>
 <?php endif; ?>
 <?= $this->endSection(); ?>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IgniterShop\Pages\Config;
 
+use IgniterShop\Pages\Libraries\EmailLinks;
 use IgniterShop\Pages\Libraries\PageCoverage;
 use IgniterShop\Pages\Libraries\PagesSitemapProvider;
 use IgniterShop\Pages\Services\PagesSection;
@@ -26,6 +27,20 @@ final class Registrar
         return [
             'sections' => [
                 PagesSection::class,
+            ],
+        ];
+    }
+
+    /**
+     * The terms, returns and contact pages in the footer of customer e-mails.
+     *
+     * @return array{linkProviders: list<array{class: class-string, order: int}>}
+     */
+    public static function Mail(): array
+    {
+        return [
+            'linkProviders' => [
+                ['class' => EmailLinks::class, 'order' => 30],
             ],
         ];
     }

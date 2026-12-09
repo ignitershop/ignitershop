@@ -8,7 +8,8 @@
  * @var array<int, string>                                                               $itemImages image URL by item id, empty unless Orders::$mailItemImages is on
  * @var string                                                                          $locale
  */
-$cell  = 'padding: 6px 0; border-bottom: 1px solid #e7e5e4; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #1c1917;';
+$mailFont = config('Mail')->emailTheme()['font'];
+$cell  = 'padding: 6px 0; border-bottom: 1px solid #e7e5e4; font-family: ' . $mailFont . '; font-size: 14px; line-height: 20px; color: #1c1917;';
 $right = $cell . ' text-align: right; white-space: nowrap;';
 $text  = 'font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #1c1917;';
 $imageWidth = config(IgniterShop\Orders\Config\Orders::class)->mailItemImageWidth;

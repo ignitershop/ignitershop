@@ -10,6 +10,7 @@ use CodeIgniter\Test\Mock\MockEmail;
 use Config\Email;
 use IgniterShop\Cart\Libraries\CartReminderMailer;
 use IgniterShop\Cart\Services\ReminderOptouts;
+use IgniterShop\Mail\Config\Mail;
 use IgniterShop\Shop\Config\Shop;
 use IgniterShop\Testing\Cart\CartFixtures;
 use IgniterShop\Testing\DatabaseTestCase;
@@ -85,6 +86,26 @@ final class CartReminderMailerTest extends DatabaseTestCase
         $headers = (array) $this->email->archive['headers'];
         $this->assertMatchesRegularExpression('#^<https?://.+/cart/unsubscribe/[0-9a-f]{64}\?signature=[^>]+>$#', (string) $headers['List-Unsubscribe']);
         $this->assertSame('List-Unsubscribe=One-Click', $headers['List-Unsubscribe-Post']);
+    }
+
+    public function testTheRestoreButtonFollowsTheMailTheme(): void
+    {
+        $cart   = $this->abandonedCart($this->variantId);
+        $config = config(Mail::class);
+
+        $before = [$config->emailAccentColor, $config->emailButtonTextColor, $config->emailFont];
+
+        [$config->emailAccentColor, $config->emailButtonTextColor, $config->emailFont] = ['#b45309', '#fefce8', 'Verdana, sans-serif'];
+
+        try {
+            (new CartReminderMailer())->send((int) $cart->id, 1);
+        } finally {
+            [$config->emailAccentColor, $config->emailButtonTextColor, $config->emailFont] = $before;
+        }
+
+        $body = (string) $this->email->archive['body'];
+        $this->assertStringContainsString('bgcolor="#b45309"', $body);
+        $this->assertMatchesRegularExpression('#font-family: Verdana, sans-serif; font-size: 15px; font-weight: bold; color: \#fefce8;[^>]*data-reminder-restore#', $body);
     }
 
     public function testTheReminderIsInTheCartsLanguage(): void

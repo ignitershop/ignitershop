@@ -7,6 +7,7 @@ namespace Tests\Database\Orders;
 use CodeIgniter\Config\Services;
 use CodeIgniter\Test\Mock\MockEmail;
 use Config\Email;
+use IgniterShop\Mail\Config\Mail;
 use IgniterShop\Orders\Enums\Status;
 use IgniterShop\Orders\Jobs\OrderMailJob;
 use IgniterShop\Orders\Libraries\OrderMailer;
@@ -191,6 +192,41 @@ final class OrderMailerTest extends DatabaseTestCase
         $this->assertStringContainsString('Demo Ltd', $body);
         $this->assertStringContainsString(lang('Mail.seller.companyId') . ': 12345678', $body);
         $this->assertStringContainsString('obchod@example.com', $body);
+    }
+
+    public function testTheCustomerEmailGetsTheOptionalExtras(): void
+    {
+        $order  = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $config = config(Mail::class);
+
+        $config->emailHelpLine = true;
+
+        try {
+            (new OrderMailer())->send($order->id, OrderMailer::CONFIRMATION);
+        } finally {
+            $config->emailHelpLine = false;
+        }
+
+        $this->assertStringContainsString('data-mail-help', (string) ($this->email->archive['body'] ?? ''));
+    }
+
+    public function testTheHeaderIsTheShopNameAndTheSellerOnlyInTheFooter(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        service('settings')->set('Shop.name', 'Demo Shop');
+        service('settings')->set('Seller.companyName', 'Jan Demo - DEMO');
+
+        try {
+            (new OrderMailer())->send($order->id, OrderMailer::CONFIRMATION);
+        } finally {
+            service('settings')->forget('Seller.companyName');
+            service('settings')->forget('Shop.name');
+        }
+
+        $body = (string) ($this->email->archive['body'] ?? '');
+        $this->assertStringContainsString('data-mail-brand>Demo Shop</td>', $body);
+        $this->assertStringNotContainsString('data-mail-brand>Jan Demo', $body);
+        $this->assertMatchesRegularExpression('#data-seller>\s*Jan Demo - DEMO#', $body);
     }
 
     public function testAFailedSendThrowsSoTheQueueRetries(): void
