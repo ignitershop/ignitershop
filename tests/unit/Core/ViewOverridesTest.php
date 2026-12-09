@@ -13,7 +13,7 @@ use IgniterShop\Core\Libraries\View;
  */
 final class ViewOverridesTest extends CIUnitTestCase
 {
-    private const VIEWS = 'Tests\Support\Core\Views\\';
+    private const string VIEWS = 'Tests\Support\Core\Views\\';
 
     public function testRendersTheInstallationsFileForANamespacedView(): void
     {
