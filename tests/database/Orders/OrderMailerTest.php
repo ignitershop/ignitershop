@@ -193,6 +193,24 @@ final class OrderMailerTest extends DatabaseTestCase
         $this->assertStringContainsString('obchod@example.com', $body);
     }
 
+    public function testTheHeaderIsTheShopNameAndTheSellerOnlyInTheFooter(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        service('settings')->set('Shop.name', 'Demo Shop');
+        service('settings')->set('Seller.companyName', 'Jan Demo - DEMO');
+
+        try {
+            (new OrderMailer())->send($order->id, OrderMailer::CONFIRMATION);
+        } finally {
+            service('settings')->forget('Seller.companyName');
+        }
+
+        $body = (string) ($this->email->archive['body'] ?? '');
+        $this->assertStringContainsString('data-mail-brand>Demo Shop</td>', $body);
+        $this->assertStringNotContainsString('data-mail-brand>Jan Demo', $body);
+        $this->assertMatchesRegularExpression('#data-seller>\s*Jan Demo - DEMO#', $body);
+    }
+
     public function testAFailedSendThrowsSoTheQueueRetries(): void
     {
         $order                    = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
