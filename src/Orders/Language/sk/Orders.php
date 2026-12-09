@@ -127,7 +127,7 @@ return [
         'processing' => [
             'subject' => 'Začali sme pripravovať objednávku {0}',
             'heading' => 'Pripravujeme objednávku {0}',
-            'body'    => 'Začali sme pripravovať vašu objednávku. Keď bude balík na ceste, dáme vám vedieť.',
+            'body'    => 'Začali sme pripravovať vašu objednávku. Ak máte otázky, stačí odpovedať na tento e-mail.',
             // Nepovinné, prázdne znamená bez riadku: kedy balík odíde, napr. „Zvyčajne ho odošleme do 5 pracovných dní.“
             'timing' => '',
         ],
