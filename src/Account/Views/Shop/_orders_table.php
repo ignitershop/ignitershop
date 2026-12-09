@@ -1,39 +1,33 @@
 <?php
 /**
+ * The customer's orders as cards: number and date, the status and the
+ * payment status, the total, then the links of the order.
+ *
  * @var list<IgniterShop\Orders\Entities\Order> $orders
  */
 ?>
-<div class="overflow-x-auto">
-    <table class="w-full text-left text-sm">
-        <thead class="border-b border-stone-200 text-stone-600">
-            <tr>
-                <th scope="col" class="py-2 pr-4 font-medium"><?= esc(lang('Account.orders.number')); ?></th>
-                <th scope="col" class="py-2 pr-4 font-medium"><?= esc(lang('Account.orders.placedAt')); ?></th>
-                <th scope="col" class="py-2 pr-4 font-medium"><?= esc(lang('Account.orders.status')); ?></th>
-                <th scope="col" class="py-2 pr-4 font-medium"><?= esc(lang('Account.orders.payment')); ?></th>
-                <th scope="col" class="py-2 pr-4 text-right font-medium"><?= esc(lang('Account.orders.total')); ?></th>
-                <th scope="col" class="py-2"><span class="sr-only"><?= esc(lang('Account.orders.show')); ?></span></th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php foreach ($orders as $order) : ?>
-                <tr class="border-b border-stone-100">
-                    <td class="py-2 pr-4 font-mono"><?= esc($order->number); ?></td>
-                    <td class="py-2 pr-4"><?= esc($order->placed_at->toLocalizedString(lang('App.formats.date'))); ?></td>
-                    <td class="py-2 pr-4"><?= esc($order->status()->label()); ?></td>
-                    <td class="py-2 pr-4"><?= esc($order->paymentStatus()->label()); ?></td>
-                    <td class="py-2 pr-4 text-right"><?= esc(format_money($order->total_gross)); ?></td>
-                    <td class="py-2 text-right">
-                        <a href="<?= esc(url_to('account-order', $order->public_id), 'attr'); ?>" class="underline underline-offset-4"><?= esc(lang('Account.orders.show')); ?></a>
-                        <?php if (class_exists(\IgniterShop\Returns\Cells\OrderReturns::class)) : ?>
-                            <span class="ml-3"><?= view_cell('IgniterShop\Returns\Cells\OrderReturns::account', ['order' => $order]); ?></span>
-                        <?php endif; ?>
-                        <?php if (class_exists(\IgniterShop\Reviews\Cells\OrderReviews::class)) : ?>
-                            <span class="ml-3"><?= view_cell('IgniterShop\Reviews\Cells\OrderReviews::account', ['order' => $order]); ?></span>
-                        <?php endif; ?>
-                    </td>
-                </tr>
-            <?php endforeach; ?>
-        </tbody>
-    </table>
-</div>
+<ul class="space-y-3">
+    <?php foreach ($orders as $order) : ?>
+        <?php $waiting = $order->awaitsPayment(); ?>
+        <li class="panel flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4" data-order="<?= esc($order->number, 'attr'); ?>">
+            <div class="min-w-0 flex-1">
+                <p class="font-bold"><span class="sr-only"><?= esc(lang('Account.orders.number')); ?> </span><?= esc($order->number); ?></p>
+                <p class="text-sm text-ink-muted"><span class="sr-only"><?= esc(lang('Account.orders.placedAt')); ?> </span><?= esc($order->placed_at->toLocalizedString(lang('App.formats.date'))); ?></p>
+            </div>
+            <p class="flex flex-wrap gap-2 text-xs font-bold">
+                <span class="rounded-full bg-surface-muted px-2.5 py-1"><span class="sr-only"><?= esc(lang('Account.orders.status')); ?>: </span><?= esc($order->status()->label()); ?></span>
+                <span class="rounded-full px-2.5 py-1 <?= $waiting ? 'bg-warning-soft text-warning' : 'bg-surface-muted'; ?>"><span class="sr-only"><?= esc(lang('Account.orders.payment')); ?>: </span><?= esc($order->paymentStatus()->label()); ?></span>
+            </p>
+            <p class="w-24 text-right font-bold whitespace-nowrap"><span class="sr-only"><?= esc(lang('Account.orders.total')); ?> </span><?= esc(format_money($order->total_gross)); ?></p>
+            <p class="flex w-full flex-wrap gap-x-4 gap-y-1 border-t-2 border-line pt-3 text-sm sm:w-auto sm:border-0 sm:pt-0">
+                <a href="<?= esc(url_to('account-order', $order->public_id), 'attr'); ?>" class="font-bold underline underline-offset-4"><?= esc(lang('Account.orders.show')); ?></a>
+                <?php if (class_exists(\IgniterShop\Returns\Cells\OrderReturns::class)) : ?>
+                    <span><?= view_cell('IgniterShop\Returns\Cells\OrderReturns::account', ['order' => $order]); ?></span>
+                <?php endif; ?>
+                <?php if (class_exists(\IgniterShop\Reviews\Cells\OrderReviews::class)) : ?>
+                    <span><?= view_cell('IgniterShop\Reviews\Cells\OrderReviews::account', ['order' => $order]); ?></span>
+                <?php endif; ?>
+            </p>
+        </li>
+    <?php endforeach; ?>
+</ul>

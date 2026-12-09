@@ -20,8 +20,11 @@ $example      ??= lang('Account.placeholders.' . $name);
 $placeholder  = $example === '' || $example === 'Account.placeholders.' . $name ? '' : ' placeholder="' . esc($example, 'attr') . '"';
 ?>
 <div>
-    <label for="<?= esc($id, 'attr'); ?>" class="block text-sm font-medium"><?= esc($label); ?><?= $required ? ' *' : ''; ?></label>
+    <label for="<?= esc($id, 'attr'); ?>" class="field-label"><?= esc($label); ?><?= $required ? ' *' : ''; ?></label>
     <input type="<?= esc($type, 'attr'); ?>" id="<?= esc($id, 'attr'); ?>" name="<?= esc($name, 'attr'); ?>"
-        value="<?= esc($value, 'attr'); ?>"<?= $placeholder; ?><?= $autocomplete !== '' ? ' autocomplete="' . esc($autocomplete, 'attr') . '"' : ''; ?><?= $required ? ' required' : ''; ?><?= $error !== null ? ' aria-invalid="true"' : ''; ?>
-        class="mt-1 w-full rounded-md border px-3 py-2 <?= $error !== null ? 'border-red-600' : 'border-stone-300'; ?>">
+        value="<?= esc($value, 'attr'); ?>"<?= $placeholder; ?><?= $autocomplete !== '' ? ' autocomplete="' . esc($autocomplete, 'attr') . '"' : ''; ?><?= $required ? ' required' : ''; ?><?= $error !== null ? ' aria-invalid="true" aria-describedby="' . esc($id, 'attr') . '-error"' : ''; ?>
+        class="field-input">
+    <?php if ($error !== null) : ?>
+        <p id="<?= esc($id, 'attr'); ?>-error" class="field-error"><?= esc($error); ?></p>
+    <?php endif; ?>
 </div>

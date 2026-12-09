@@ -13,7 +13,7 @@
 <h1 class="text-4xl sm:text-5xl"><?= esc(lang('Account.orders.title')); ?></h1>
 
 <?php if ($orders === []) : ?>
-    <p class="mt-6 text-sm text-stone-600"><?= esc(lang('Account.orders.empty')); ?></p>
+    <p class="panel mt-6 px-5 py-6 text-ink-muted"><?= esc(lang('Account.orders.empty')); ?></p>
 <?php else : ?>
     <div class="mt-6">
         <?= $this->include('IgniterShop\Account\Views\Shop\_orders_table'); ?>
@@ -24,7 +24,7 @@
             <?php if ($page > 1) : ?>
                 <a href="<?= esc(url_to('account-orders') . '?page=' . ($page - 1), 'attr'); ?>" rel="prev" class="underline underline-offset-4"><?= esc(lang('Account.orders.previous')); ?></a>
             <?php endif; ?>
-            <span class="text-stone-600"><?= esc(lang('Account.orders.pageOf', [$page, $pages])); ?></span>
+            <span class="text-ink-muted"><?= esc(lang('Account.orders.pageOf', [$page, $pages])); ?></span>
             <?php if ($page < $pages) : ?>
                 <a href="<?= esc(url_to('account-orders') . '?page=' . ($page + 1), 'attr'); ?>" rel="next" class="underline underline-offset-4"><?= esc(lang('Account.orders.next')); ?></a>
             <?php endif; ?>

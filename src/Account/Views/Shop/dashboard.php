@@ -1,8 +1,8 @@
 <?php
 /**
- * @var string                              $greetName
+ * @var string                                  $greetName the customer's first name, '' when the account has none
  * @var list<IgniterShop\Orders\Entities\Order> $orders
- * @var int                                 $ordersTotal
+ * @var int                                     $ordersTotal
  */
 ?>
 <?= $this->extend('IgniterShop\Account\Views\Shop\layout'); ?>
@@ -10,27 +10,24 @@
 <?= $this->section('title'); ?><?= esc(lang('Account.title')); ?><?= $this->endSection(); ?>
 
 <?= $this->section('content'); ?>
-<h1 class="text-4xl sm:text-5xl"><?= esc(lang('Account.dashboard.greeting', [$greetName])); ?></h1>
+<h1 class="text-4xl sm:text-5xl"><?= esc($greetName !== '' ? lang('Account.dashboard.greeting', [$greetName]) : lang('Account.title')); ?></h1>
 
-<section class="mt-8">
-    <h2 class="text-lg font-semibold"><?= esc(lang('Account.dashboard.recentOrders')); ?></h2>
+<section class="mt-10">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="eyebrow"><?= esc(lang('Account.dashboard.recentOrders')); ?></h2>
+        <?php if ($orders !== []) : ?>
+            <a href="<?= esc(url_to('account-orders'), 'attr'); ?>" class="text-sm underline underline-offset-4"><?= esc(lang('Account.dashboard.allOrders', [$ordersTotal])); ?></a>
+        <?php endif; ?>
+    </div>
     <?php if ($orders === []) : ?>
-        <p class="mt-2 text-sm text-stone-600"><?= esc(lang('Account.dashboard.noOrders')); ?></p>
+        <div class="panel mt-4 px-5 py-6 text-ink-muted">
+            <p><?= esc(lang('Account.dashboard.noOrders')); ?></p>
+            <a href="<?= esc(site_url(), 'attr'); ?>" class="btn btn-primary btn-sm mt-4"><?= esc(lang('Account.dashboard.shop')); ?></a>
+        </div>
     <?php else : ?>
-        <div class="mt-3">
+        <div class="mt-4">
             <?= $this->include('IgniterShop\Account\Views\Shop\_orders_table'); ?>
         </div>
-        <p class="mt-3 text-sm">
-            <a href="<?= esc(url_to('account-orders'), 'attr'); ?>" class="underline underline-offset-4"><?= esc(lang('Account.dashboard.allOrders', [$ordersTotal])); ?></a>
-        </p>
     <?php endif; ?>
 </section>
-
-<ul class="mt-10 grid gap-3 text-sm sm:grid-cols-2">
-    <?php foreach (['profile' => 'account-profile', 'addresses' => 'account-addresses', 'orders' => 'account-orders', 'privacy' => 'account-privacy'] as $key => $route) : ?>
-        <li>
-            <a href="<?= esc(url_to($route), 'attr'); ?>" class="block rounded-md border border-stone-200 px-4 py-3 hover:border-stone-400"><?= esc(lang('Account.nav.' . $key)); ?></a>
-        </li>
-    <?php endforeach; ?>
-</ul>
 <?= $this->endSection(); ?>

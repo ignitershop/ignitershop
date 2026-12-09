@@ -21,6 +21,7 @@ return [
         'recentOrders' => 'Recent orders',
         'noOrders'     => 'You have no orders yet.',
         'allOrders'    => 'All orders ({0})',
+        'shop'         => 'Go to the shop',
     ],
     'profile' => [
         'title'     => 'Personal details',
