@@ -4,6 +4,10 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ## [Unreleased]
 
+### Added
+
+- An e-mail when an order moves to `processing`: a template and language keys (`Orders.mail.processing.*`, with an optional `timing` line for when the parcel should leave). It is off until `processing` is added to `Orders::$statusMails` ([#19](https://github.com/ignitershop/ignitershop/issues/19), point 6).
+
 ### Changed
 
 - The home page's main button leads to all products by default, not to whichever category happens to be first, and its URL from Settings › Home page is used without a label too ([#15](https://github.com/ignitershop/ignitershop/issues/15)).

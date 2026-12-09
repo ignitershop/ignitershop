@@ -124,6 +124,13 @@ return [
             'heading' => 'Thank you for order {0}',
             'intro'   => 'We have received your order and will get it ready. Here is a summary.',
         ],
+        'processing' => [
+            'subject' => 'We have started on order {0}',
+            'heading' => 'We are preparing order {0}',
+            'body'    => 'We have started preparing your order. We will e-mail you again when the parcel is on its way.',
+            // Optional, empty means no line: when the parcel should leave, e.g. "We usually send it within 5 working days."
+            'timing' => '',
+        ],
         'shipped' => [
             'subject' => 'Order {0} is on its way',
             'heading' => 'Order {0} has been shipped',

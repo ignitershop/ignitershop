@@ -21,7 +21,10 @@ class Orders extends BaseConfig
     public string $mailQueue = 'emails';
 
     /**
-     * Status changes the customer gets an e-mail about.
+     * Status changes the customer gets an e-mail about: those with a
+     * template (`shipped`, `cancelled`, `processing`). Add `processing` to
+     * tell the customer that work on the order has started; it is off by
+     * default.
      *
      * @var list<string>
      */

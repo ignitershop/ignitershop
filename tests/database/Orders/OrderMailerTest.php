@@ -7,6 +7,7 @@ namespace Tests\Database\Orders;
 use CodeIgniter\Config\Services;
 use CodeIgniter\Test\Mock\MockEmail;
 use Config\Email;
+use IgniterShop\Orders\Config\Orders as OrdersConfig;
 use IgniterShop\Orders\Enums\Status;
 use IgniterShop\Orders\Jobs\OrderMailJob;
 use IgniterShop\Orders\Libraries\OrderMailer;
@@ -170,6 +171,43 @@ final class OrderMailerTest extends DatabaseTestCase
 
         (new OrderMailer())->send($order->id, OrderMailer::CANCELLED);
         $this->assertSame(lang('Orders.mail.cancelled.subject', [$order->number]), $this->email->archive['subject'] ?? null);
+    }
+
+    public function testTheProcessingMailIsRenderedInTheOrdersLanguage(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1], ['locale' => Locales::second()]);
+        $order = (new OrderStatus())->change($order, Status::Processing);
+
+        (new OrderMailer())->send($order->id, OrderMailer::PROCESSING);
+
+        $this->assertSame(lang('Orders.mail.processing.subject', [$order->number], Locales::second()), $this->email->archive['subject'] ?? null);
+        $body = (string) ($this->email->archive['body'] ?? '');
+        $this->assertStringContainsString(lang('Orders.mail.processing.heading', [$order->number], Locales::second()), $body);
+        $this->assertStringContainsString(lang('Orders.mail.processing.body', [], Locales::second()), $body);
+        $this->assertStringNotContainsString('data-processing-timing', $body, 'the timing line is empty unless a shop sets it');
+    }
+
+    public function testTheProcessingMailIsOffByDefaultAndQueuedWhenListed(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $jobs  = static fn (): int => db_connect()->table('queue_jobs')->like('payload', 'processing')->countAllResults();
+
+        (new OrderStatus())->change($order, Status::Processing);
+        $this->assertSame(0, $jobs());
+
+        $second = $this->placeOrder([$this->makeVariant('B-1', 1000) => 1]);
+        $config = config(OrdersConfig::class);
+        $kept   = $config->statusMails;
+
+        $config->statusMails = [...$kept, 'processing'];
+
+        try {
+            (new OrderStatus())->change($second, Status::Processing);
+        } finally {
+            $config->statusMails = $kept;
+        }
+
+        $this->assertSame(1, $jobs());
     }
 
     public function testTheFooterShowsTheSellerFromTheSettings(): void

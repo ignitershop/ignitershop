@@ -28,10 +28,11 @@ final class OrderMailer
 {
     public const string JOB          = 'order-mail';
     public const string CONFIRMATION = 'confirmation';
+    public const string PROCESSING   = 'processing';
     public const string SHIPPED      = 'shipped';
     public const string CANCELLED    = 'cancelled';
     public const string LINK         = 'link';
-    public const array MAILS         = [self::CONFIRMATION, self::SHIPPED, self::CANCELLED, self::LINK];
+    public const array MAILS         = [self::CONFIRMATION, self::PROCESSING, self::SHIPPED, self::CANCELLED, self::LINK];
 
     /**
      * @see OrderMailJob

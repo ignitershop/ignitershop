@@ -36,6 +36,10 @@ A link signed without an expiry (made before links expired, or while the lifetim
 
 A genuine link past its expiry opens the expired-link page (`ExpiredLinkPage`, status 410) instead of the order. It shows nothing about the order; it offers a sign-in button when the order belongs to an account, and a form "send me a new link" asking for the order's e-mail address, posting to `orders/{public id}/link`. When the address matches the order's (case-insensitive), `OrderLinkRequests` queues the `link` e-mail with a fresh link, always to the order's own address. The answer is the same whether the order exists and the address matched or not. Limits: `Orders::$linkResendsPerHour` requests per client an hour (default 10, IPv6 counted by /64, see `ClientAddress`), and per order one mail every `Orders::$linkResendCooldown` seconds (300) and at most `Orders::$linkResendDailyLimit` a day (5). A tampered or foreign link is still a plain 404.
 
+## Order e-mails
+
+The customer gets an e-mail when the order moves to a status in `Orders::$statusMails` that has a template: `shipped` and `cancelled` by default, and `processing`, which is off. A made-to-order shop turns it on from its `Config\Orders` (`public array $statusMails = ['processing', 'shipped', 'cancelled'];`, or `orders.statusMails` in `.env`) to tell the customer that work has started. The texts are language keys, `Orders.mail.processing.*`; `timing` is empty by default and a shop fills it in its own `app/Language/<locale>/Orders.php` to say when the parcel should leave ("We usually send it within 5 working days."), which then shows as a second paragraph.
+
 ## Print pages
 
 `admin/orders/print/packing-slips?order_ids[]=…` and `admin/orders/print/pick-list?order_ids[]=…` (`PrintController`) render without the admin layout (`Views/Admin/print/layout.php`), with `public/assets/css/print.css` (A4, one order per page on paper) and a print button (`public/assets/js/print-page.js`).
