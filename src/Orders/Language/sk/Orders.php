@@ -133,7 +133,7 @@ return [
         'processing' => [
             'subject' => 'Začali sme pripravovať objednávku {0}',
             'heading' => 'Pripravujeme objednávku {0}',
-            'body'    => 'Začali sme pripravovať vašu objednávku. Ak máte otázky, stačí odpovedať na tento e-mail.',
+            'body'    => 'Začali sme pripravovať vašu objednávku.',
             // Nepovinné, prázdne znamená bez riadku: kedy balík odíde, napr. „Zvyčajne ho odošleme do 5 pracovných dní.“
             'timing' => '',
         ],
@@ -146,8 +146,8 @@ return [
         'cancelled' => [
             'subject'  => 'Objednávka {0} bola zrušená',
             'heading'  => 'Objednávka {0} bola zrušená',
-            'body'     => 'Vaša objednávka bola zrušená. Ak máte otázky, stačí odpovedať na tento e-mail.',
-            'bodyPaid' => 'Vaša objednávka bola zrušená. Platbu vám vrátime. Ak máte otázky, stačí odpovedať na tento e-mail.',
+            'body'     => 'Vaša objednávka bola zrušená.',
+            'bodyPaid' => 'Vaša objednávka bola zrušená. Platbu vám vrátime.',
         ],
         'link' => [
             'subject'  => 'Nový odkaz na objednávku {0}',
