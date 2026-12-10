@@ -22,6 +22,7 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ### Fixed
 
+- The browser checks the postal code at checkout again for countries without a pattern of their own: the fallback pattern had an unescaped `-` in a character class, which browsers reject under the `v` flag they compile `pattern` with, so they ignored it. A country pack's `Customers::$postalCodePatterns` must escape a literal `-` in a character class too ([#27](https://github.com/ignitershop/ignitershop/issues/27)).
 - The customer account follows the storefront theme: the pages use the core components (`.panel`, `.btn-primary`, `.field-input`, `.check`) and the theme colours instead of fixed greys and reds, the navigation is a card (a scrolling row on phones), the orders are cards with their status and payment status, and sections have a small label (new `.eyebrow`). A destructive button is `.btn-danger`. The dashboard greets by first name and, without one, shows "Môj účet" instead of the e-mail address; its tiles that repeated the navigation are gone ([#32](https://github.com/ignitershop/ignitershop/issues/32)).
 
 - Every e-mail to a customer shows the shop's name at the top: the order, withdrawal, complaint and request e-mails used the seller's company name, which for a sole trader is a person's legal name. The seller's details stay in the footer, and the withdrawal, complaint and request e-mails to the seller keep the company name ([#13](https://github.com/ignitershop/ignitershop/issues/13), [#19](https://github.com/ignitershop/ignitershop/issues/19)).
