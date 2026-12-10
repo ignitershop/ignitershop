@@ -2,12 +2,14 @@
 /**
  * The saved products, shared by the storefront page and the account page.
  *
+ * @var bool|null $panel cards like the other account pages instead of a ruled list
  * @var list<array{id: int, name: string, url: string, image: array{src: string, srcset: string, alt: string, width: int, height: int}|null, price: string}> $items
  */
+$panel = $panel ?? false;
 ?>
-<ul class="mt-8 divide-y divide-line border-y border-line">
+<ul class="<?= $panel ? 'mt-6 grid gap-4' : 'mt-8 divide-y divide-line border-y border-line'; ?>">
     <?php foreach ($items as $item): ?>
-        <li class="flex items-center gap-4 py-4" data-wishlist-item>
+        <li class="flex items-center gap-4 <?= $panel ? 'panel p-4' : 'py-4'; ?>" data-wishlist-item>
             <?php if ($item['image'] !== null): ?>
                 <a href="<?= esc($item['url'], 'attr'); ?>" tabindex="-1" aria-hidden="true" class="shrink-0">
                     <img src="<?= esc($item['image']['src'], 'attr'); ?>" srcset="<?= esc($item['image']['srcset'], 'attr'); ?>" sizes="80px"

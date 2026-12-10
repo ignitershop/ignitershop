@@ -54,7 +54,7 @@ class WishlistController extends BaseController
     {
         // A signed-in customer has the list inside the account
         if (auth()->loggedIn()) {
-            return redirect()->route('account-wishlist');
+            return redirect()->to(url_to('account-wishlist'));
         }
 
         $service = $this->service();
@@ -78,7 +78,7 @@ class WishlistController extends BaseController
         $service = $this->service();
         $cards   = $service->isAvailable() ? $this->summaries($service->savedProductIds(), $this->request->getLocale()) : [];
 
-        $this->response->setHeader('X-Robots-Tag', 'noindex');
+        $this->response->setHeader('X-Robots-Tag', 'noindex, nofollow');
 
         return view('IgniterShop\Wishlist\Views\Shop\account', [
             'active' => 'wishlist',

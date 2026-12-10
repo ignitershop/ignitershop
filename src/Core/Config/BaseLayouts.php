@@ -8,7 +8,8 @@ use Tatter\Layouts\Config\Layouts;
 
 /**
  * The platform's layouts, for tatter/layouts: views extend
- * `config('Layouts')->shop` (storefront) or `->admin` (Tabler).
+ * `config('Layouts')->shop` (storefront), `->account` (the customer
+ * account) or `->admin` (Tabler).
  *
  * An installation's `app/Config/Layouts.php` extends this class, so the
  * layouts come from the platform:

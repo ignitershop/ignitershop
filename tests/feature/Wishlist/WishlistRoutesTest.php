@@ -272,11 +272,24 @@ final class WishlistRoutesTest extends DatabaseTestCase
         $result->assertSee('Produkt W-1');
         $result->assertSee('data-wishlist-item');
         $this->assertStringContainsString(esc(url_to('shop-product', $slug), 'attr'), (string) $result->response()->getBody());
-        // The account navigation, with the wishlist as the current page
+        // The account navigation, with the wishlist link as the current page
         $result->assertSee(lang('Account.nav.orders'));
-        $result->assertSee('aria-current="page"');
+        $this->assertMatchesRegularExpression('#<a href="' . preg_quote(esc(url_to('account-wishlist'), 'attr'), '#') . '"[^>]*aria-current="page"#', (string) $result->response()->getBody());
         $result->assertDontSee(lang('Wishlist.page.guestNote'));
-        $this->assertSame('noindex', $result->response()->getHeaderLine('X-Robots-Tag'));
+        $this->assertSame('noindex, nofollow', $result->response()->getHeaderLine('X-Robots-Tag'));
+    }
+
+    public function testTheStorefrontListSendsASignedInCustomerToTheirOwnLanguage(): void
+    {
+        $user = $this->makeCustomerUser();
+        $user->addGroup('customer');
+        $second = Locales::second();
+        service('request')->setLocale($second);
+
+        $result = $this->actingAs($user)->get($second . '/wishlist');
+
+        $result->assertRedirect();
+        $this->assertStringContainsString('/' . $second . '/account/wishlist', (string) $result->getRedirectUrl());
     }
 
     public function testAnEmptyAccountWishlistAndGuestsSignIn(): void
