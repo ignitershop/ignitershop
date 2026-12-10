@@ -238,6 +238,51 @@ final class OrderMailerTest extends DatabaseTestCase
         $this->assertStringNotContainsString('data-processing-timing', $body, 'the timing line is empty unless a shop sets it');
     }
 
+    public function testTheDefaultBodiesDoNotInviteAReplyAsTheHelpLineDoes(): void
+    {
+        foreach (['en' => 'just reply', 'sk' => 'stačí odpovedať'] as $locale => $phrase) {
+            foreach (['processing.body', 'cancelled.body', 'cancelled.bodyPaid'] as $key) {
+                $this->assertStringNotContainsStringIgnoringCase($phrase, lang('Orders.mail.' . $key, [], $locale), $locale . ' ' . $key);
+            }
+        }
+    }
+
+    public function testWithTheHelpLineOnTheStatusMailsInviteAReplyOnlyOnce(): void
+    {
+        // A phrase both the help line and the removed body sentence contain
+        $phrase = 'odpovedať na tento e-mail';
+
+        foreach ([false, true] as $paid) {
+            $order = $this->placeOrder([$this->makeVariant('A-' . (int) $paid, 1000) => 1], ['locale' => 'sk']);
+
+            if ($paid) {
+                $order = (new OrderStatus())->markPaid($order);
+            }
+
+            $order = (new OrderStatus())->change($order, Status::Processing);
+            $this->assertSame(1, $this->replyInvitations(OrderMailer::PROCESSING, $order->id, $phrase), 'processing, paid: ' . (int) $paid);
+
+            $order = (new OrderStatus())->change($order, Status::Cancelled);
+            $this->assertSame(1, $this->replyInvitations(OrderMailer::CANCELLED, $order->id, $phrase), 'cancelled, paid: ' . (int) $paid);
+        }
+    }
+
+    private function replyInvitations(string $mail, int $orderId, string $phrase): int
+    {
+        $config = config(Mail::class);
+        $kept   = $config->emailHelpLine;
+
+        $config->emailHelpLine = true;
+
+        try {
+            (new OrderMailer())->send($orderId, $mail);
+        } finally {
+            $config->emailHelpLine = $kept;
+        }
+
+        return substr_count(mb_strtolower((string) ($this->email->archive['body'] ?? '')), $phrase);
+    }
+
     public function testTheProcessingMailIsOffByDefaultAndQueuedWhenListed(): void
     {
         $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);

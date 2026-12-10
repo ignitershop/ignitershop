@@ -57,7 +57,7 @@ final class Registrar
     {
         return [
             'navigation' => [
-                ['key' => 'wishlist', 'route' => 'wishlist', 'label' => 'Wishlist.page.title'],
+                ['key' => 'wishlist', 'route' => 'account-wishlist', 'label' => 'Wishlist.page.title'],
             ],
         ];
     }

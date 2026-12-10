@@ -5,7 +5,7 @@
  * @var int                                 $pages
  */
 ?>
-<?= $this->extend('IgniterShop\Account\Views\Shop\layout'); ?>
+<?= $this->extend(config('Layouts')->account); ?>
 
 <?= $this->section('title'); ?><?= esc(lang('Account.orders.title')); ?><?= $this->endSection(); ?>
 

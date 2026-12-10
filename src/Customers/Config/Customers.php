@@ -38,7 +38,9 @@ class Customers extends BaseConfig
     /**
      * Postal code formats by country: ISO 3166-1 alpha-2 code => regular
      * expression for the whole value, written so that it works in PHP and
-     * in the browser (no delimiters, no anchors), e.g. '\d{5}'. A country
+     * in the browser (no delimiters, no anchors), e.g. '\d{5}'. The browser
+     * compiles it with the `v` flag: escape a literal `-` inside a
+     * character class ('[A-Z0-9 \-]'). A country
      * that is not listed gets a loose check
      * (CustomerRules::ZIP_FALLBACK_PATTERN).
      *
