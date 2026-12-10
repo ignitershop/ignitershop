@@ -14,6 +14,7 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ### Changed
 
+- The default texts of the processing and cancelled e-mails (`Orders.mail.processing.body`, `Orders.mail.cancelled.body`, `Orders.mail.cancelled.bodyPaid`) no longer end with "If you have any questions, just reply to this e-mail.", so with `emailHelpLine` on the e-mail does not say it twice. A shop that wants the line turns on `emailHelpLine` ([#28](https://github.com/ignitershop/ignitershop/issues/28)).
 - The home page's main button leads to all products by default, not to whichever category happens to be first, and its URL from Settings › Home page is used without a label too ([#15](https://github.com/ignitershop/ignitershop/issues/15)).
 
 ### Removed

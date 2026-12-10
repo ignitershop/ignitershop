@@ -238,6 +238,33 @@ final class OrderMailerTest extends DatabaseTestCase
         $this->assertStringNotContainsString('data-processing-timing', $body, 'the timing line is empty unless a shop sets it');
     }
 
+    public function testTheDefaultBodiesDoNotInviteAReplyAsTheHelpLineDoes(): void
+    {
+        foreach (['en' => 'just reply', 'sk' => 'stačí odpovedať'] as $locale => $phrase) {
+            foreach (['processing.body', 'cancelled.body', 'cancelled.bodyPaid'] as $key) {
+                $this->assertStringNotContainsStringIgnoringCase($phrase, lang('Orders.mail.' . $key, [], $locale), $locale . ' ' . $key);
+            }
+        }
+    }
+
+    public function testTheProcessingMailWithTheHelpLineOnInvitesAReplyOnce(): void
+    {
+        $order  = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $order  = (new OrderStatus())->change($order, Status::Processing);
+        $config = config(Mail::class);
+
+        $config->emailHelpLine = true;
+
+        try {
+            (new OrderMailer())->send($order->id, OrderMailer::PROCESSING);
+        } finally {
+            $config->emailHelpLine = false;
+        }
+
+        $body = (string) ($this->email->archive['body'] ?? '');
+        $this->assertSame(1, substr_count($body, lang('Mail.email.helpLine')));
+    }
+
     public function testTheProcessingMailIsOffByDefaultAndQueuedWhenListed(): void
     {
         $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);

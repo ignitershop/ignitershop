@@ -133,7 +133,7 @@ return [
         'processing' => [
             'subject' => 'We have started on order {0}',
             'heading' => 'We are preparing order {0}',
-            'body'    => 'We have started preparing your order. If you have any questions, just reply to this e-mail.',
+            'body'    => 'We have started preparing your order.',
             // Optional, empty means no line: when the parcel should leave, e.g. "We usually send it within 5 working days."
             'timing' => '',
         ],
@@ -146,8 +146,8 @@ return [
         'cancelled' => [
             'subject'  => 'Order {0} was cancelled',
             'heading'  => 'Order {0} was cancelled',
-            'body'     => 'Your order was cancelled. If you have any questions, just reply to this e-mail.',
-            'bodyPaid' => 'Your order was cancelled. We will refund your payment. If you have any questions, just reply to this e-mail.',
+            'body'     => 'Your order was cancelled.',
+            'bodyPaid' => 'Your order was cancelled. We will refund your payment.',
         ],
         'link' => [
             'subject'  => 'A new link to order {0}',
