@@ -24,6 +24,7 @@ return [
         'submit' => 'Save password',
         'saved'  => 'Your password is saved.',
     ],
+    'emailLabel'   => 'E-mail address',
     'placeholders' => [
         'email'      => 'jane@example.com',
         'username'   => 'jane.doe',

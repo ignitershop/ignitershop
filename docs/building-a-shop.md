@@ -60,7 +60,7 @@ Leave the starter files in `app/Config` as they are (`Autoload.php`, `Constants.
 | File | What it says |
 |---|---|
 | `Routes.php` | Remove the starter's `$routes->get('/', 'Home::index')`: the storefront, `/` included, comes from the Shop domain. The shop's own routes go here |
-| `Layouts.php` | `class Layouts extends \IgniterShop\Core\Config\BaseLayouts {}`: the `shop` and `admin` layouts of the platform |
+| `Layouts.php` | `class Layouts extends \IgniterShop\Core\Config\BaseLayouts {}`: the `shop`, `account` and `admin` layouts of the platform |
 | `Tasks.php` | `class Tasks extends \IgniterShop\Core\Config\BaseTasks {}`: the platform's jobs; the shop's own go into `init()` after `parent::init($schedule)` |
 | `Registrar.php` | The shop's own overrides only: `defaultLocale` (the language without a URL prefix), `supportedLocales` (the others, under `/<code>/` once switched on in Settings › Languages), `appTimezone`, extra install seeders (the methods of the carrier and gateway domains the shop uses, see [Base data of a new shop](install-data.md)), the local development host (`Dev()`: `host`) |
 

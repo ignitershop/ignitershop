@@ -14,7 +14,7 @@ $field = fn (string $name, string $label, bool $required = false, string $autoco
 $title  = lang($address === null ? 'Account.addresses.newTitle' : 'Account.addresses.editTitle');
 $action = $address === null ? url_to('account-address-create') : url_to('account-address-update', $address->id);
 ?>
-<?= $this->extend('IgniterShop\Account\Views\Shop\layout'); ?>
+<?= $this->extend(config('Layouts')->account); ?>
 
 <?= $this->section('title'); ?><?= esc($title); ?><?= $this->endSection(); ?>
 

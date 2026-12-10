@@ -61,6 +61,38 @@ final class DashboardTest extends AdminFeatureTestCase
         $result->assertDontSee(format_money(62345));
     }
 
+    public function testWithoutSalesTheChartGivesWayToANoSalesMessage(): void
+    {
+        $this->seedShop();
+
+        $this->assertNoChart();
+    }
+
+    public function testOnlyACancelledOrderLeavesTheChartEmpty(): void
+    {
+        $this->orderAt('2026-11-18 09:00:00', 5000, ['status' => 'cancelled']);
+
+        $this->assertNoChart();
+    }
+
+    public function testOnlyAnOrderOlderThanTheChartWindowLeavesTheChartEmpty(): void
+    {
+        $this->orderAt('2026-09-01 09:00:00', 5000);
+
+        $this->assertNoChart();
+    }
+
+    public function testASmallSaleInTheWindowShowsTheChart(): void
+    {
+        $this->orderAt('2026-11-18 09:00:00', 100);
+
+        $result = $this->actingAs($this->admin())->get('admin');
+
+        $result->assertOK();
+        $result->assertSee('data-revenue-chart');
+        $result->assertDontSee('data-revenue-empty');
+    }
+
     public function testChartIsCspSafe(): void
     {
         $this->orderAt('2026-11-18 09:00:00', 1000);
@@ -131,5 +163,14 @@ final class DashboardTest extends AdminFeatureTestCase
 
         cache()->clean();
         $this->actingAs($admin)->get('admin')->assertSee(format_money(3000));
+    }
+
+    private function assertNoChart(): void
+    {
+        $result = $this->actingAs($this->admin())->get('admin');
+
+        $result->assertOK();
+        $result->assertSee('data-revenue-empty');
+        $result->assertDontSee('data-revenue-chart');
     }
 }

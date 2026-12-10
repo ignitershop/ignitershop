@@ -4,7 +4,7 @@ use IgniterShop\Customers\Entities\CustomerAddress;
 
 /** @var array<string, list<CustomerAddress>> $addresses by type */
 ?>
-<?= $this->extend('IgniterShop\Account\Views\Shop\layout'); ?>
+<?= $this->extend(config('Layouts')->account); ?>
 
 <?= $this->section('title'); ?><?= esc(lang('Account.addresses.title')); ?><?= $this->endSection(); ?>
 

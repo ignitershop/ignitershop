@@ -4,7 +4,7 @@
  * @var bool                                    $isStaff
  */
 ?>
-<?= $this->extend('IgniterShop\Account\Views\Shop\layout'); ?>
+<?= $this->extend(config('Layouts')->account); ?>
 
 <?= $this->section('title'); ?><?= esc(lang('Account.privacy.title')); ?><?= $this->endSection(); ?>
 
