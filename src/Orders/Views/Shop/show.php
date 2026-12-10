@@ -4,6 +4,7 @@
  * @var \IgniterShop\Orders\Entities\Order                                                          $order
  * @var list<\IgniterShop\Orders\Entities\OrderItem>                                                $items
  * @var array{message: string, rows: list<array{label: string, value: string}>, qr: \IgniterShop\Payments\Data\PaymentQr|null}|null $instructions
+ * @var list<array{key: string, label: string, state: 'current'|'done'|'todo'}>                  $steps
  * @var bool                                                                                    $justPlaced
  * @var string|null                                                                             $paymentResult paid, pending or cancelled after returning from the gateway
  * @var string|null                                                                             $payUrl        signed action of the "Pay online" form, null when it cannot be paid online
@@ -34,6 +35,10 @@ $pickupPoint = $order->pickupPoint();
     <?php endif; ?>
 
     <h1 class="text-4xl sm:text-5xl"><?= esc(lang('Orders.shop.title', [$order->number])); ?></h1>
+
+    <?php if ($steps !== []) : ?>
+        <?= $this->include('IgniterShop\Orders\Views\Shop\_progress'); ?>
+    <?php endif; ?>
 
     <dl class="mt-6 grid gap-2 text-sm sm:grid-cols-2">
         <div><dt class="text-stone-600"><?= esc(lang('Orders.fields.placed_at')); ?></dt><dd><?= esc($order->placed_at->toLocalizedString(lang('App.formats.dateTime'))); ?></dd></div>

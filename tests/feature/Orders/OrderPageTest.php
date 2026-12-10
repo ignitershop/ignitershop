@@ -8,10 +8,13 @@ use CodeIgniter\Config\Services;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
 use CodeIgniter\Test\FeatureTestTrait;
+use IgniterShop\Orders\Config\Orders;
 use IgniterShop\Orders\Entities\Order;
+use IgniterShop\Orders\Enums\Status;
 use IgniterShop\Orders\Libraries\OrderLinks;
 use IgniterShop\Orders\Libraries\PaymentInstructions;
 use IgniterShop\Orders\Models\PaymentModel;
+use IgniterShop\Orders\Services\OrderStatus;
 use IgniterShop\Orders\Services\Tracking;
 use IgniterShop\Payments\Config\Payments;
 use IgniterShop\Payments\Data\PaymentQr;
@@ -241,6 +244,33 @@ final class OrderPageTest extends DatabaseTestCase
         $result->assertOK();
         $result->assertSee(lang('Orders.fields.tracking_number'));
         $result->assertSee('Z123', 'a');
+    }
+
+    public function testTheOrderPageShowsTheProgressWhateverTheMailSetting(): void
+    {
+        $this->assertFalse(config(Orders::class)->mailProgress);
+        $order = (new OrderStatus())->change($this->order(), Status::Processing);
+
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertOK();
+        $result->assertSee('data-order-progress');
+        $result->assertSee(lang('Orders.mail.progress.shipped'));
+        $result->assertSee('data-step="processing" data-state="current"');
+        $result->assertSee('data-step="shipped" data-state="todo"');
+        $result->assertSee(lang('Orders.shop.stepDone'));
+        $result->assertSee(lang('Orders.shop.stepTodo'));
+    }
+
+    public function testACancelledOrderShowsNoProgress(): void
+    {
+        $order = (new OrderStatus())->change($this->order(), Status::Processing);
+
+        $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->assertSee('data-order-progress');
+
+        $order = (new OrderStatus())->change($order, Status::Cancelled);
+
+        $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->assertDontSee('data-order-progress');
     }
 
     private function order(string $email = 'jana@example.com', ?int $userId = null): Order

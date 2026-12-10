@@ -11,6 +11,7 @@ use IgniterShop\Core\Controllers\BaseController;
 use IgniterShop\Orders\Entities\Order;
 use IgniterShop\Orders\Libraries\ExpiredLinkPage;
 use IgniterShop\Orders\Libraries\OrderLinks;
+use IgniterShop\Orders\Libraries\OrderProgress;
 use IgniterShop\Orders\Libraries\PaymentInstructions;
 use IgniterShop\Orders\Libraries\PaymentRedirect;
 use IgniterShop\Orders\Models\OrderItemModel;
@@ -63,6 +64,7 @@ class OrderController extends BaseController
             'instructions' => $order->awaitsPayment()
                 ? PaymentInstructions::present(model(PaymentModel::class, false)->firstPayment($order->id), $locale, $order->currency)
                 : null,
+            'steps'         => (new OrderProgress())->forPage($order, $locale),
             'justPlaced'    => session()->getFlashdata('orderPlaced') === $order->public_id,
             'paymentResult' => in_array($result, ['paid', 'pending', 'cancelled'], true) ? $result : null,
             'payUrl'        => $canPay ? PaymentRedirect::payUrl($order) : null,

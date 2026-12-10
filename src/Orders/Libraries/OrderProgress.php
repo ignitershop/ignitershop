@@ -12,8 +12,8 @@ use IgniterShop\Orders\Enums\Status;
 /**
  * The steps of an order as the customer's e-mails show them: received,
  * paid, being prepared, shipped, each done, the latest one current and the
- * rest still to come. Nothing for a cancelled order, or while
- * Orders::$mailProgress is off.
+ * rest still to come. Nothing for a cancelled order. In e-mails the steps
+ * also need Orders::$mailProgress; the order page always shows them.
  *
  * @internal
  */
@@ -24,7 +24,18 @@ final class OrderProgress
      */
     public function steps(Order $order, string $locale): array
     {
-        if (! config(OrdersConfig::class)->mailProgress || $order->isCancelled()) {
+        return config(OrdersConfig::class)->mailProgress ? $this->forPage($order, $locale) : [];
+    }
+
+    /**
+     * The same steps for the order page, which does not depend on the
+     * e-mail setting.
+     *
+     * @return list<array{key: string, label: string, state: 'current'|'done'|'todo'}>
+     */
+    public function forPage(Order $order, string $locale): array
+    {
+        if ($order->isCancelled()) {
             return [];
         }
 
