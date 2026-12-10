@@ -273,6 +273,52 @@ final class OrderPageTest extends DatabaseTestCase
         $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->assertDontSee('data-order-progress');
     }
 
+    public function testTheOrderPageShowsItemPicturesAndPersonalisationWhateverTheMailSetting(): void
+    {
+        $this->assertFalse(config(Orders::class)->mailItemImages);
+        $variant = $this->makeVariant('IMG-' . bin2hex(random_bytes(4)), 1000);
+        $product = (int) $this->grabFromDatabase('product_variants', 'product_id', ['id' => $variant]);
+        $now     = date('Y-m-d H:i:s');
+        $this->db->table('product_images')->insert([
+            'product_id' => $product, 'variant_id' => null, 'path' => 'page-pic.jpg', 'width' => 1600, 'height' => 1200,
+            'position'   => 0, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $order = $this->placeOrder([$variant => 1, $this->makeVariant('NOIMG-' . bin2hex(random_bytes(4)), 1000) => 1]);
+        $this->db->table('order_items')->where('order_id', $order->id)->where('variant_id', $variant)->update(['personalization' => "Anna\nBest wishes"]);
+
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertOK();
+        $this->assertSame(1, substr_count($result->getBody(), 'data-item-image'), 'only the item with a picture gets one');
+        $this->assertMatchesRegularExpression('#<img src="[^"]*page-pic\.jpg-\d+\.jpg"[^>]*data-item-image#', $result->getBody());
+        $result->assertSee('data-personalization');
+        $result->assertSee('Best wishes');
+    }
+
+    public function testTheOwnerSeesTheOrderInTheAccountLayout(): void
+    {
+        $user  = $this->makeUser();
+        $order = $this->order('jana@example.com', (int) $user->id);
+
+        $result = $this->actingAs($user)->get('orders/' . $order->public_id);
+
+        $result->assertOK();
+        $this->assertMatchesRegularExpression('#<a href="[^"]*account/orders"[^>]*aria-current="page"#', $result->getBody());
+        $this->assertMatchesRegularExpression('#class="[^"]*\bpanel\b#', $result->getBody());
+        $result->assertSee(lang('Orders.shop.title', [$order->number]));
+    }
+
+    public function testAGuestWithASignedLinkKeepsTheShopLayout(): void
+    {
+        $order = $this->order();
+
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertOK();
+        $result->assertDontSee(lang('Account.nav.label'));
+        $this->assertDoesNotMatchRegularExpression('#class="[^"]*\bpanel\b#', $result->getBody());
+    }
+
     private function order(string $email = 'jana@example.com', ?int $userId = null): Order
     {
         return $this->placeOrder([$this->makeVariant('A-' . bin2hex(random_bytes(4)), 1000) => 1], ['email' => $email, 'userId' => $userId]);

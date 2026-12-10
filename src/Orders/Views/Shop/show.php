@@ -1,113 +1,25 @@
 <?php
 
 /**
- * @var \IgniterShop\Orders\Entities\Order                                                          $order
- * @var list<\IgniterShop\Orders\Entities\OrderItem>                                                $items
- * @var array{message: string, rows: list<array{label: string, value: string}>, qr: \IgniterShop\Payments\Data\PaymentQr|null}|null $instructions
- * @var list<array{key: string, label: string, state: 'current'|'done'|'todo'}>                  $steps
- * @var bool                                                                                    $justPlaced
- * @var string|null                                                                             $paymentResult paid, pending or cancelled after returning from the gateway
- * @var string|null                                                                             $payUrl        signed action of the "Pay online" form, null when it cannot be paid online
+ * The customer's order page. The signed-in owner gets it inside the account
+ * (the account layout, navigation item "orders"); a guest with a signed link
+ * gets the plain shop layout.
+ *
+ * @var bool $owner
  */
-$addresses = array_filter([
-    lang('Orders.fields.billing_address')  => $order->billing_address,
-    lang('Orders.fields.shipping_address') => $order->shipping_address,
-]);
-$pickupPoint = $order->pickupPoint();
 ?>
-<?= $this->extend(config('Layouts')->shop); ?>
+<?= $this->extend($owner ? config('Layouts')->account : config('Layouts')->shop); ?>
 
 <?= $this->section('title'); ?><?= esc(lang('Orders.shop.title', [$order->number])); ?><?= $this->endSection(); ?>
 
+<?php if ($owner) : ?>
+<?= $this->section('content'); ?>
+<?= $this->include('IgniterShop\Orders\Views\Shop\_page'); ?>
+<?= $this->endSection(); ?>
+<?php else : ?>
 <?= $this->section('main'); ?>
 <main class="mx-auto max-w-4xl px-6 py-12">
-    <?php if ($justPlaced) : ?>
-        <div role="status" class="mb-8 rounded-md bg-green-50 px-4 py-3 text-green-900">
-            <p class="font-semibold"><?= esc(lang('Orders.shop.thanks')); ?></p>
-            <p class="mt-1 text-sm"><?= esc(lang('Orders.shop.thanksBody', [$order->email])); ?></p>
-        </div>
-    <?php endif; ?>
-
-    <?php if ($paymentResult !== null) : ?>
-        <div role="status" data-payment-result="<?= esc($paymentResult, 'attr'); ?>" class="mb-8 rounded-md px-4 py-3 <?= $paymentResult === 'paid' ? 'bg-green-50 text-green-900' : 'bg-amber-50 text-amber-900'; ?>">
-            <p class="font-semibold"><?= esc(lang('Orders.online.result.' . $paymentResult)); ?></p>
-        </div>
-    <?php endif; ?>
-
-    <h1 class="text-4xl sm:text-5xl"><?= esc(lang('Orders.shop.title', [$order->number])); ?></h1>
-
-    <?php if ($steps !== []) : ?>
-        <?= $this->include('IgniterShop\Orders\Views\Shop\_progress'); ?>
-    <?php endif; ?>
-
-    <dl class="mt-6 grid gap-2 text-sm sm:grid-cols-2">
-        <div><dt class="text-stone-600"><?= esc(lang('Orders.fields.placed_at')); ?></dt><dd><?= esc($order->placed_at->toLocalizedString(lang('App.formats.dateTime'))); ?></dd></div>
-        <div><dt class="text-stone-600"><?= esc(lang('Orders.fields.status')); ?></dt><dd data-order-status><?= esc($order->status()->label()); ?></dd></div>
-        <div><dt class="text-stone-600"><?= esc(lang('Orders.fields.payment_method')); ?></dt><dd><?= esc($order->payment_method_name); ?></dd></div>
-        <div><dt class="text-stone-600"><?= esc(lang('Orders.fields.payment_status')); ?></dt><dd><?= esc($order->paymentStatus()->label()); ?></dd></div>
-        <?php if ($order->tracking_number !== null) : ?>
-            <div data-tracking>
-                <dt class="text-stone-600"><?= esc(lang('Orders.fields.tracking_number')); ?></dt>
-                <dd>
-                    <?php if ($order->tracking_url !== null) : ?>
-                        <a href="<?= esc($order->tracking_url, 'attr'); ?>" class="font-mono underline underline-offset-4" rel="noopener noreferrer" target="_blank"><?= esc($order->tracking_number); ?></a>
-                    <?php else : ?>
-                        <span class="font-mono"><?= esc($order->tracking_number); ?></span>
-                    <?php endif; ?>
-                </dd>
-            </div>
-        <?php endif; ?>
-    </dl>
-
-    <?php if ($instructions !== null) : ?>
-        <?= $this->include('IgniterShop\Orders\Views\Shop\_payment_instructions'); ?>
-    <?php endif; ?>
-
-    <?php if ($payUrl !== null) : ?>
-        <form method="post" action="<?= esc($payUrl, 'attr'); ?>" class="mt-6" data-pay-online>
-            <?= csrf_field(); ?>
-            <button type="submit" class="btn btn-primary"><?= esc(lang('Orders.online.payNow', [format_money($order->total_gross)])); ?></button>
-        </form>
-    <?php endif; ?>
-
-    <section class="mt-8">
-        <h2 class="font-semibold"><?= esc(lang('Orders.fields.items')); ?></h2>
-        <?= $this->include('IgniterShop\Orders\Views\Shop\_summary'); ?>
-    </section>
-
-    <section class="mt-8 grid gap-6 text-sm sm:grid-cols-2">
-        <?php foreach ($addresses as $title => $address) : ?>
-            <div>
-                <h2 class="font-semibold"><?= esc($title); ?></h2>
-                <address class="mt-2 not-italic">
-                    <?php foreach (['name', 'company', 'street'] as $field) : ?>
-                        <?php if (($address[$field] ?? '') !== '') : ?><?= esc($address[$field]); ?><br><?php endif; ?>
-                    <?php endforeach; ?>
-                    <?= esc(($address['zip'] ?? '') . ' ' . ($address['city'] ?? '')); ?><br>
-                    <?= esc($address['country_code'] ?? ''); ?>
-                </address>
-            </div>
-        <?php endforeach; ?>
-        <?php if ($pickupPoint !== null) : ?>
-            <div data-pickup-point>
-                <h2 class="font-semibold"><?= esc(lang('Orders.fields.pickup_point')); ?></h2>
-                <address class="mt-2 not-italic">
-                    <?= esc($pickupPoint->name); ?><br>
-                    <?php if ($pickupPoint->street !== '') : ?><?= esc($pickupPoint->street); ?><br><?php endif; ?>
-                    <?= esc($pickupPoint->zip . ' ' . $pickupPoint->city); ?><br>
-                    <?= esc($pickupPoint->countryCode); ?>
-                </address>
-            </div>
-        <?php endif; ?>
-    </section>
-
-    <?php if ($order->note !== null) : ?>
-        <section class="mt-8 text-sm">
-            <h2 class="font-semibold"><?= esc(lang('Orders.fields.note')); ?></h2>
-            <p class="mt-2 whitespace-pre-line"><?= esc($order->note); ?></p>
-        </section>
-    <?php endif; ?>
-
-    <?= slot('orders.shop.show', ['order' => $order]); ?>
+    <?= $this->include('IgniterShop\Orders\Views\Shop\_page'); ?>
 </main>
 <?= $this->endSection(); ?>
+<?php endif; ?>

@@ -12,10 +12,11 @@ use IgniterShop\Orders\Config\Orders as OrdersConfig;
 use IgniterShop\Orders\Entities\OrderItem;
 
 /**
- * Small pictures for the item rows of order e-mails: the variant's first
- * image, else the product's first general one (never another variant's), as
- * an absolute URL of a JPEG rendition. Nothing while Orders::$mailItemImages
- * is off; an item without such a picture has none.
+ * Small pictures for the item rows of order e-mails and the order page: the
+ * variant's first image, else the product's first general one (never
+ * another variant's), as a URL of a JPEG rendition. The e-mails get none
+ * while Orders::$mailItemImages is off, the page always has them; an item
+ * without such a picture has none.
  *
  * @internal
  */
@@ -30,10 +31,29 @@ final class OrderItemImages
     {
         $config = config(OrdersConfig::class);
 
-        if (! $config->mailItemImages) {
-            return [];
-        }
+        return $config->mailItemImages ? $this->resolve($items, $config->mailItemImageWidth) : [];
+    }
 
+    /**
+     * The pictures of the order page, whatever the e-mail setting.
+     *
+     * @param list<OrderItem> $items
+     * @param int             $width displayed width in pixels
+     *
+     * @return array<int, string> image URL by order item id
+     */
+    public function forPage(array $items, int $width): array
+    {
+        return $this->resolve($items, $width);
+    }
+
+    /**
+     * @param list<OrderItem> $items
+     *
+     * @return array<int, string>
+     */
+    private function resolve(array $items, int $width): array
+    {
         $variantIds = array_values(array_unique(array_filter(array_map(static fn (OrderItem $item): ?int => $item->variant_id, $items))));
 
         if ($variantIds === []) {
@@ -56,7 +76,7 @@ final class OrderItemImages
 
         foreach ($items as $item) {
             $productId = $item->variant_id === null ? null : ($productOf[$item->variant_id] ?? null);
-            $url       = $productId === null ? null : $this->url($images[$productId] ?? [], $item->variant_id, $config->mailItemImageWidth);
+            $url       = $productId === null ? null : $this->url($images[$productId] ?? [], $item->variant_id, $width);
 
             if ($url !== null) {
                 $urls[$item->id] = $url;

@@ -7,6 +7,7 @@
  *
  * @var \IgniterShop\Orders\Entities\Order           $order
  * @var list<\IgniterShop\Orders\Entities\OrderItem> $items
+ * @var array<int, string>                            $itemImages image URL by order item id
  */
 ?>
 <table class="mt-4 w-full text-left text-sm">
@@ -22,13 +23,20 @@
         <?php foreach ($items as $item) : ?>
             <tr class="border-b border-stone-100 align-top">
                 <td class="py-3">
-                    <span class="font-medium"><?= esc($item->name); ?></span>
-                    <?php if ($item->variant_label !== null) : ?>
-                        <span class="block text-stone-600"><?= esc($item->variant_label); ?></span>
-                    <?php endif; ?>
-                    <?php if ($item->personalization !== null) : ?>
-                        <span class="mt-1 block text-sm" data-personalization><span class="text-ink-muted"><?= esc(lang('Orders.fields.personalization')); ?>:</span><br><?= nl2br(esc($item->personalization)); ?></span>
-                    <?php endif; ?>
+                    <div class="flex gap-3">
+                        <?php if (isset($itemImages[$item->id])) : ?>
+                            <img src="<?= esc($itemImages[$item->id], 'attr'); ?>" alt="" width="64" height="64" loading="lazy" class="size-16 shrink-0 rounded-control object-cover" data-item-image>
+                        <?php endif; ?>
+                        <div class="min-w-0">
+                            <span class="font-medium"><?= esc($item->name); ?></span>
+                            <?php if ($item->variant_label !== null) : ?>
+                                <span class="block text-stone-600"><?= esc($item->variant_label); ?></span>
+                            <?php endif; ?>
+                            <?php if ($item->personalization !== null) : ?>
+                                <span class="mt-1 block text-sm" data-personalization><span class="text-ink-muted"><?= esc(lang('Orders.fields.personalization')); ?>:</span><br><?= nl2br(esc($item->personalization)); ?></span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
                 </td>
                 <td class="py-3 text-right"><?= esc(format_money($item->unit_price_gross)); ?></td>
                 <td class="py-3 text-right"><?= esc((string) $item->quantity); ?></td>
