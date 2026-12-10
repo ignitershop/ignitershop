@@ -90,9 +90,13 @@
                 <div class="card-header">
                     <h3 class="card-title"><?= lang('Admin.dashboard.chartTitle'); ?></h3>
                 </div>
-                <div class="card-body">
-                    <?= $this->include('IgniterShop\Admin\Views\Admin\_revenue_chart'); ?>
-                </div>
+                <?php if (array_sum(array_column($chart['bars'], 'gross')) === 0): ?>
+                    <div class="card-body text-secondary" data-revenue-empty><?= lang('Admin.dashboard.noSales'); ?></div>
+                <?php else: ?>
+                    <div class="card-body">
+                        <?= $this->include('IgniterShop\Admin\Views\Admin\_revenue_chart'); ?>
+                    </div>
+                <?php endif; ?>
             </div>
         <?php endif; ?>
 
