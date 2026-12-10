@@ -56,4 +56,10 @@ A script provider returns paths under `public/assets` (`js/chat.js`). A path tha
 
 ## The admin layout
 
+## The account layout
+
+The account layout is the Account domain's (`IgniterShop\Account\Views\Shop\layout`, named in `Config\Layouts::$account`). A view of another domain extends `config('Layouts')->account`, fills the `content` section and passes `active`, the key of its entry in `Account::$navigation`, so the domain does not import Account. The Account views extend it the same way.
+
+## The admin layout
+
 The admin layout is the Admin domain's: `IgniterShop\Admin\Views\Layouts\admin`, with its sidebar, top bar, toasts and confirmation dialog next to it. An installation points `Config\Layouts::$admin` at it. The sidebar entries come from `AdminMenu()` in each domain's Registrar, see [Admin UI](admin-ui.md). The htmx feedback partial that other domains return (`IgniterShop\Core\Views\Layouts\Admin\_htmx_feedback`) stays in Core, so they need not depend on Admin.

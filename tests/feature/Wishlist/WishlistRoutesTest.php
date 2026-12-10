@@ -255,6 +255,54 @@ final class WishlistRoutesTest extends DatabaseTestCase
         $account->assertSeeLink(lang('Wishlist.page.title'));
     }
 
+    public function testASignedInCustomerSeesTheListInTheAccount(): void
+    {
+        $user = $this->makeCustomerUser();
+        $user->addGroup('customer');
+        $productId = $this->makeProduct('W-1');
+        $slug      = (string) $this->grabFromDatabase('product_translations', 'slug', ['product_id' => $productId, 'locale' => Locales::default()]);
+        $this->actingAs($user)->post('wishlist/toggle', $this->csrf(['product_id' => (string) $productId]));
+
+        // The storefront URL hands a signed-in customer over to the account
+        $this->actingAs($user)->get('wishlist')->assertRedirectTo(url_to('account-wishlist'));
+
+        $result = $this->actingAs($user)->get('account/wishlist');
+
+        $result->assertOK();
+        $result->assertSee('Produkt W-1');
+        $result->assertSee('data-wishlist-item');
+        $this->assertStringContainsString(esc(url_to('shop-product', $slug), 'attr'), (string) $result->response()->getBody());
+        // The account navigation, with the wishlist link as the current page
+        $result->assertSee(lang('Account.nav.orders'));
+        $this->assertMatchesRegularExpression('#<a href="' . preg_quote(esc(url_to('account-wishlist'), 'attr'), '#') . '"[^>]*aria-current="page"#', (string) $result->response()->getBody());
+        $result->assertDontSee(lang('Wishlist.page.guestNote'));
+        $this->assertSame('noindex, nofollow', $result->response()->getHeaderLine('X-Robots-Tag'));
+    }
+
+    public function testTheStorefrontListSendsASignedInCustomerToTheirOwnLanguage(): void
+    {
+        $user = $this->makeCustomerUser();
+        $user->addGroup('customer');
+        $second = Locales::second();
+        service('request')->setLocale($second);
+
+        $result = $this->actingAs($user)->get($second . '/wishlist');
+
+        $result->assertRedirect();
+        $this->assertStringContainsString('/' . $second . '/account/wishlist', (string) $result->getRedirectUrl());
+    }
+
+    public function testAnEmptyAccountWishlistAndGuestsSignIn(): void
+    {
+        $user = $this->makeCustomerUser();
+        $user->addGroup('customer');
+
+        $this->actingAs($user)->get('account/wishlist')->assertSee(lang('Wishlist.page.empty'));
+
+        auth()->logout();
+        $this->get('account/wishlist')->assertRedirectTo(url_to('login'));
+    }
+
     public function testTheUnsubscribeLinkWithdrawsConsent(): void
     {
         $this->useSigningKey();

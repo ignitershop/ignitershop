@@ -12,7 +12,7 @@ $field = fn (string $name, string $label, string $type = 'text', bool $required 
 );
 $buttonClass = 'btn btn-primary';
 ?>
-<?= $this->extend('IgniterShop\Account\Views\Shop\layout'); ?>
+<?= $this->extend(config('Layouts')->account); ?>
 
 <?= $this->section('title'); ?><?= esc(lang('Account.profile.title')); ?><?= $this->endSection(); ?>
 

@@ -6,6 +6,7 @@ namespace IgniterShop\Wishlist\Controllers;
 
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\IncomingRequest;
+use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 use IgniterShop\Core\Controllers\BaseController;
 use IgniterShop\Core\Libraries\SignedUrls;
@@ -49,8 +50,13 @@ class WishlistController extends BaseController
     /**
      * GET wishlist
      */
-    public function index(): string
+    public function index(): RedirectResponse|string
     {
+        // A signed-in customer has the list inside the account
+        if (auth()->loggedIn()) {
+            return redirect()->to(url_to('account-wishlist'));
+        }
+
         $service = $this->service();
         $locale  = $this->request->getLocale();
         $cards   = $service->isAvailable() ? $this->summaries($service->savedProductIds(), $locale) : [];
@@ -61,6 +67,22 @@ class WishlistController extends BaseController
             'available' => $service->isAvailable(),
             'loggedIn'  => auth()->loggedIn(),
             'items'     => array_map($this->item(...), $cards),
+        ]);
+    }
+
+    /**
+     * GET account/wishlist: the same list on the account layout.
+     */
+    public function account(): string
+    {
+        $service = $this->service();
+        $cards   = $service->isAvailable() ? $this->summaries($service->savedProductIds(), $this->request->getLocale()) : [];
+
+        $this->response->setHeader('X-Robots-Tag', 'noindex, nofollow');
+
+        return view('IgniterShop\Wishlist\Views\Shop\account', [
+            'active' => 'wishlist',
+            'items'  => array_map($this->item(...), $cards),
         ]);
     }
 
