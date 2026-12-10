@@ -119,6 +119,12 @@ return [
         'stepTodo'   => 'zatiaľ nie',
         'thanksBody' => 'Potvrdenie sme poslali na {0}. Odkaz z e-mailu si uschovajte, aby ste sa k objednávke mohli vrátiť.',
     ],
+    // Posledná objednávka na prehľade účtu
+    'dashboard' => [
+        'latest' => 'Vaša posledná objednávka',
+        'view'   => 'Zobraziť objednávku',
+        'pay'    => 'Zaplatiť',
+    ],
     'mail' => [
         'viewOrder' => 'Zobraziť objednávku',
         'progress'  => [

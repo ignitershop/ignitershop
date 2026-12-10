@@ -44,6 +44,16 @@ final class CustomerOrders
     }
 
     /**
+     * The newest order, or null when there is none.
+     *
+     * @param int|null $userId the linked account, null for none
+     */
+    public function latest(int $customerId, ?int $userId): ?Order
+    {
+        return $this->all($customerId, $userId)[0] ?? null;
+    }
+
+    /**
      * Ids and numbers of the customer's orders, newest first.
      *
      * @return array<int, string> order id => number

@@ -1,5 +1,7 @@
 <?php
 /**
+ * @var int                                     $customerId
+ * @var int                                     $userId
  * @var string                                  $greetName the customer's first name, '' when the account has none
  * @var list<IgniterShop\Orders\Entities\Order> $orders
  * @var int                                     $ordersTotal
@@ -11,6 +13,13 @@
 
 <?= $this->section('content'); ?>
 <h1 class="text-4xl sm:text-5xl"><?= esc($greetName !== '' ? lang('Account.dashboard.greeting', [$greetName]) : lang('Account.title')); ?></h1>
+
+<?php $cells = slot('account.dashboard', ['customerId' => $customerId, 'userId' => $userId]); ?>
+<?php if (trim($cells) !== '') : ?>
+    <div class="mt-8 grid gap-4 sm:grid-cols-2" data-dashboard-cells>
+        <?= $cells; ?>
+    </div>
+<?php endif; ?>
 
 <section class="mt-10">
     <div class="flex flex-wrap items-baseline justify-between gap-2">

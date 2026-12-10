@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IgniterShop\Wishlist\Config;
 
+use IgniterShop\Wishlist\Cells\AccountWishlist;
 use IgniterShop\Wishlist\Cells\ProductWishlists;
 use IgniterShop\Wishlist\Jobs\WishlistOfferJob;
 use IgniterShop\Wishlist\Libraries\WishlistOfferMailer;
@@ -63,7 +64,8 @@ final class Registrar
     }
 
     /**
-     * "On N wishlists" under the name in the admin product edit, see
+     * "On N wishlists" under the name in the admin product edit and the
+     * saved products on the account dashboard, see
      * IgniterShop\Core\Config\Slots.
      *
      * @return array{cells: list<array{slot: string, cell: string, order: int}>}
@@ -73,6 +75,7 @@ final class Registrar
         return [
             'cells' => [
                 ['slot' => 'catalog.admin.product', 'cell' => ProductWishlists::class . '::admin', 'order' => 10],
+                ['slot' => 'account.dashboard', 'cell' => AccountWishlist::class . '::dashboard', 'order' => 20],
             ],
         ];
     }

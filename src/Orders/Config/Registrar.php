@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IgniterShop\Orders\Config;
 
+use IgniterShop\Orders\Cells\AccountOrder;
 use IgniterShop\Orders\Cells\CustomerPanels;
 use IgniterShop\Orders\Jobs\OrderMailJob;
 use IgniterShop\Orders\Jobs\SellerMailJob;
@@ -94,7 +95,8 @@ final class Registrar
     }
 
     /**
-     * The orders and the accepted terms on the admin customer detail, see
+     * The orders and the accepted terms on the admin customer detail, and the
+     * latest order on the account dashboard, see
      * IgniterShop\Core\Config\Slots.
      *
      * @return array{cells: list<array{slot: string, cell: string, order: int}>}
@@ -105,6 +107,7 @@ final class Registrar
             'cells' => [
                 ['slot' => 'customers.admin.show', 'cell' => CustomerPanels::class . '::orders', 'order' => 10],
                 ['slot' => 'customers.admin.consents', 'cell' => CustomerPanels::class . '::terms', 'order' => 10],
+                ['slot' => 'account.dashboard', 'cell' => AccountOrder::class . '::dashboard', 'order' => 10],
             ],
         ];
     }

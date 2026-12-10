@@ -119,6 +119,12 @@ return [
         'stepTodo'   => 'not yet',
         'thanksBody' => 'We have sent a confirmation to {0}. Keep the link from the e-mail to see your order later.',
     ],
+    // The latest order on the account dashboard
+    'dashboard' => [
+        'latest' => 'Your latest order',
+        'view'   => 'Show order',
+        'pay'    => 'Pay',
+    ],
     'mail' => [
         'viewOrder' => 'View your order',
         'progress'  => [

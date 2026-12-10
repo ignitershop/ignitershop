@@ -24,6 +24,11 @@ return [
     'header' => [
         'count' => '{0, plural, =0{žiadny produkt} one{# produkt} few{# produkty} other{# produktov}}',
     ],
+    // Karta na prehľade účtu
+    'account' => [
+        'saved' => '{0, plural, one{# uložený produkt} few{# uložené produkty} other{# uložených produktov}}',
+        'show'  => 'Zobraziť obľúbené',
+    ],
     'page' => [
         'title'        => 'Obľúbené',
         'intro'        => 'Produkty, ktoré sa vám páčia. Kedykoľvek sa k nim vráťte.',
