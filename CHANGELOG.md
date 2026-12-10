@@ -22,6 +22,8 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ### Fixed
 
+- The dashboard's revenue chart no longer labels every tick of its axis €0 when there were no sales in the last 30 days: it shows "No sales in the last 30 days.", as the top products card does ([#2](https://github.com/ignitershop/ignitershop/issues/2)).
+
 - The customer account follows the storefront theme: the pages use the core components (`.panel`, `.btn-primary`, `.field-input`, `.check`) and the theme colours instead of fixed greys and reds, the navigation is a card (a scrolling row on phones), the orders are cards with their status and payment status, and sections have a small label (new `.eyebrow`). A destructive button is `.btn-danger`. The dashboard greets by first name and, without one, shows "Môj účet" instead of the e-mail address; its tiles that repeated the navigation are gone ([#32](https://github.com/ignitershop/ignitershop/issues/32)).
 
 - Every e-mail to a customer shows the shop's name at the top: the order, withdrawal, complaint and request e-mails used the seller's company name, which for a sole trader is a person's legal name. The seller's details stay in the footer, and the withdrawal, complaint and request e-mails to the seller keep the company name ([#13](https://github.com/ignitershop/ignitershop/issues/13), [#19](https://github.com/ignitershop/ignitershop/issues/19)).

@@ -61,6 +61,18 @@ final class DashboardTest extends AdminFeatureTestCase
         $result->assertDontSee(format_money(62345));
     }
 
+    public function testWithoutSalesTheChartGivesWayToANoSalesMessage(): void
+    {
+        $this->seedShop();
+
+        $result = $this->actingAs($this->admin())->get('admin');
+
+        $result->assertOK();
+        $result->assertSee('data-revenue-empty');
+        $result->assertSee(lang('Admin.dashboard.noSales'));
+        $result->assertDontSee('data-revenue-chart');
+    }
+
     public function testChartIsCspSafe(): void
     {
         $this->orderAt('2026-11-18 09:00:00', 1000);
