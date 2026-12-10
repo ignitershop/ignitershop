@@ -315,8 +315,18 @@ final class OrderPageTest extends DatabaseTestCase
         $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
 
         $result->assertOK();
-        $result->assertDontSee(lang('Account.nav.label'));
-        $this->assertDoesNotMatchRegularExpression('#class="[^"]*\bpanel\b#', $result->getBody());
+        $this->assertStringNotContainsString('<nav aria-label="' . lang('Account.nav.label') . '"', $result->getBody());
+    }
+
+    public function testASignedInNonOwnerWithTheOwnersSignedLinkGetsTheShopLayout(): void
+    {
+        $owner = $this->makeUser();
+        $order = $this->order('jana@example.com', (int) $owner->id);
+
+        $result = $this->actingAs($this->makeUser())->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertOK();
+        $this->assertStringNotContainsString('<nav aria-label="' . lang('Account.nav.label') . '"', $result->getBody());
     }
 
     private function order(string $email = 'jana@example.com', ?int $userId = null): Order

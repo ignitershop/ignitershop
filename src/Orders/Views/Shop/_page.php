@@ -75,6 +75,7 @@ $card        = $owner ? 'panel px-5 py-4' : '';
     <?= $this->include('IgniterShop\Orders\Views\Shop\_summary'); ?>
 </section>
 
+<?php if ($addresses !== [] || $pickupPoint !== null) : ?>
 <section class="mt-8 grid gap-6 text-sm sm:grid-cols-2 <?= $card; ?>">
     <?php foreach ($addresses as $title => $address) : ?>
         <div>
@@ -100,6 +101,7 @@ $card        = $owner ? 'panel px-5 py-4' : '';
         </div>
     <?php endif; ?>
 </section>
+<?php endif; ?>
 
 <?php if ($order->note !== null) : ?>
     <section class="mt-8 text-sm <?= $card; ?>">
