@@ -12,6 +12,7 @@ use IgniterShop\Testing\Cart\CartFixtures;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Testing\Orders\OrderFixtures;
 use IgniterShop\Testing\Orders\SignsUrls;
+use IgniterShop\Testing\Payments\OnlineGatewayFixtures;
 use Tests\Support\Account\AccountFixtures;
 use Tests\Support\Wishlist\WishlistFixtures;
 
@@ -28,6 +29,7 @@ final class AccountDashboardTest extends DatabaseTestCase
     use AuthenticationTesting;
     use CartFixtures;
     use FeatureTestTrait;
+    use OnlineGatewayFixtures;
     use OrderFixtures;
     use SignsUrls;
     use WishlistFixtures;
@@ -45,6 +47,7 @@ final class AccountDashboardTest extends DatabaseTestCase
     {
         $this->tearDownAccountServices();
         $this->restoreSigningKey();
+        $this->forgetOnlineGateway();
 
         parent::tearDown();
     }
@@ -71,9 +74,57 @@ final class AccountDashboardTest extends DatabaseTestCase
         $this->assertStringContainsString('data-dashboard-order="' . $latest->number . '"', $body);
         $result->assertSee('data-order-progress');
         $result->assertSee(lang('Orders.dashboard.latest'));
-        // Awaiting payment: the link says "Pay"
-        $result->assertSee(lang('Orders.dashboard.pay'));
-        $result->assertSee(url_to('account-order', $latest->public_id));
+        $card = $this->card($result->getBody());
+        // A bank transfer awaits the customer's payment: the link says "Pay"
+        $this->assertStringContainsString(lang('Orders.dashboard.pay'), $card);
+        $this->assertStringContainsString(url_to('account-order', $latest->public_id), html_entity_decode($card));
+        $this->assertStringNotContainsString('data-order-status', $card);
+    }
+
+    public function testCashOnDeliveryAndPaidOrdersOnlyOfferToShowTheOrder(): void
+    {
+        $this->seedShop();
+        $user = $this->makeCustomerUser('jana@example.com');
+        $this->orderFor($user, ['paymentMethodCode' => 'cash_on_delivery']);
+
+        $card = $this->card($this->actingAs($user)->get('account')->getBody());
+        $this->assertStringContainsString(lang('Orders.dashboard.view'), $card);
+        $this->assertStringNotContainsString(lang('Orders.dashboard.pay'), $card);
+
+        $paid = $this->orderFor($user);
+        db_connect()->table('orders')->where('id', $paid->id)->update(['payment_status' => 'paid']);
+
+        $card = $this->card($this->actingAs($user)->get('account')->getBody());
+        $this->assertStringContainsString(lang('Orders.dashboard.view'), $card);
+        $this->assertStringNotContainsString(lang('Orders.dashboard.pay'), $card);
+    }
+
+    public function testAFailedOnlinePaymentCanBeRetried(): void
+    {
+        $this->seedShop();
+        $this->enableOnlineGateway();
+        $user  = $this->makeCustomerUser('jana@example.com');
+        $order = $this->orderFor($user, ['paymentMethodCode' => 'online']);
+        db_connect()->table('orders')->where('id', $order->id)->update(['payment_status' => 'failed']);
+
+        $card = $this->card($this->actingAs($user)->get('account')->getBody());
+
+        $this->assertStringContainsString(lang('Orders.dashboard.pay'), $card);
+    }
+
+    public function testACancelledLatestOrderShowsItsStatus(): void
+    {
+        $this->seedShop();
+        $user  = $this->makeCustomerUser('jana@example.com');
+        $order = $this->orderFor($user);
+        db_connect()->table('orders')->where('id', $order->id)->update(['status' => 'cancelled']);
+
+        $card = $this->card($this->actingAs($user)->get('account')->getBody());
+
+        $this->assertStringContainsString('data-order-status', $card);
+        $this->assertStringContainsString(lang('Orders.status.cancelled'), $card);
+        $this->assertStringNotContainsString('data-order-progress', $card);
+        $this->assertStringNotContainsString(lang('Orders.dashboard.pay'), $card);
     }
 
     public function testTheOtherCustomersOrderIsNotShown(): void
@@ -111,11 +162,25 @@ final class AccountDashboardTest extends DatabaseTestCase
         $result->assertDontSee('data-dashboard-wishlist');
     }
 
-    private function orderFor(User $user): Order
+    /**
+     * @param array<string, mixed> $overrides
+     */
+    private function orderFor(User $user, array $overrides = []): Order
     {
         return $this->placeOrder(
             [$this->makeVariant('A-' . bin2hex(random_bytes(4)), 1000) => 1],
-            ['email' => (string) $user->getEmail(), 'userId' => (int) $user->id],
+            ['email' => (string) $user->getEmail(), 'userId' => (int) $user->id] + $overrides,
         );
+    }
+
+    /**
+     * The latest order card, so assertions do not match the recent orders
+     * table below it.
+     */
+    private function card(?string $body): string
+    {
+        $this->assertSame(1, preg_match('#<section[^>]*data-dashboard-order=.*?</section>#s', (string) $body, $match));
+
+        return $match[0];
     }
 }

@@ -50,7 +50,20 @@ final class CustomerOrders
      */
     public function latest(int $customerId, ?int $userId): ?Order
     {
-        return $this->all($customerId, $userId)[0] ?? null;
+        $orders = model(OrderModel::class, false);
+
+        if ($userId === null) {
+            $orders->where('customer_id', $customerId);
+        } else {
+            $orders->groupStart()
+                ->where('user_id', $userId)
+                ->orWhere('customer_id', $customerId)
+                ->groupEnd();
+        }
+
+        $row = $orders->orderBy('placed_at', 'DESC')->orderBy('id', 'DESC')->first();
+
+        return $row instanceof Order ? $row : null;
     }
 
     /**

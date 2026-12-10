@@ -9,7 +9,7 @@ use IgniterShop\Wishlist\Services\WishlistService;
 /**
  * "N saved products" with a link to the list on the account dashboard
  * (slot `account.dashboard`, registered in Config\Registrar). Nothing for an
- * empty list or while the wishlist is off.
+ * empty list.
  *
  * @internal
  */
@@ -20,13 +20,7 @@ final class AccountWishlist
      */
     public function dashboard(array $params): string
     {
-        $service = new WishlistService();
-
-        if (! $service->isAvailable()) {
-            return '';
-        }
-
-        $count = $service->count();
+        $count = (new WishlistService())->count();
 
         if ($count === 0) {
             return '';

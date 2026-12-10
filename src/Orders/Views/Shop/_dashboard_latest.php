@@ -3,6 +3,7 @@
  * The latest order on the account dashboard: number, date, total, the steps
  * and the links.
  *
+ * @var bool                                                                    $toPay whether the link says "Pay"
  * @var IgniterShop\Orders\Entities\Order                                       $order
  * @var list<array{key: string, label: string, state: 'current'|'done'|'todo'}> $steps
  */
@@ -19,7 +20,10 @@
     <?php if ($steps !== []) : ?>
         <?= view('IgniterShop\Orders\Views\Shop\_progress', ['steps' => $steps], ['saveData' => false]); ?>
     <?php endif; ?>
+    <?php if ($order->isCancelled()) : ?>
+        <p class="mt-3 text-sm font-bold" data-order-status><span class="rounded-full bg-surface-muted px-2.5 py-1"><span class="sr-only"><?= esc(lang('Account.orders.status')); ?>: </span><?= esc($order->status()->label()); ?></span></p>
+    <?php endif; ?>
     <p class="mt-4 flex flex-wrap gap-3">
-        <a href="<?= esc(url_to('account-order', $order->public_id), 'attr'); ?>" class="btn <?= $order->awaitsPayment() ? 'btn-primary' : 'btn-secondary'; ?> btn-sm"><?= esc(lang($order->awaitsPayment() ? 'Orders.dashboard.pay' : 'Orders.dashboard.view')); ?></a>
+        <a href="<?= esc(url_to('account-order', $order->public_id), 'attr'); ?>" class="btn <?= $toPay ? 'btn-primary' : 'btn-secondary'; ?> btn-sm"><?= esc(lang($toPay ? 'Orders.dashboard.pay' : 'Orders.dashboard.view')); ?></a>
     </p>
 </section>
