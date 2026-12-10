@@ -247,22 +247,40 @@ final class OrderMailerTest extends DatabaseTestCase
         }
     }
 
-    public function testTheProcessingMailWithTheHelpLineOnInvitesAReplyOnce(): void
+    public function testWithTheHelpLineOnTheStatusMailsInviteAReplyOnlyOnce(): void
     {
-        $order  = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
-        $order  = (new OrderStatus())->change($order, Status::Processing);
+        // A phrase both the help line and the removed body sentence contain
+        $phrase = 'odpovedať na tento e-mail';
+
+        foreach ([false, true] as $paid) {
+            $order = $this->placeOrder([$this->makeVariant('A-' . (int) $paid, 1000) => 1], ['locale' => 'sk']);
+
+            if ($paid) {
+                $order = (new OrderStatus())->markPaid($order);
+            }
+
+            $order = (new OrderStatus())->change($order, Status::Processing);
+            $this->assertSame(1, $this->replyInvitations(OrderMailer::PROCESSING, $order->id, $phrase), 'processing, paid: ' . (int) $paid);
+
+            $order = (new OrderStatus())->change($order, Status::Cancelled);
+            $this->assertSame(1, $this->replyInvitations(OrderMailer::CANCELLED, $order->id, $phrase), 'cancelled, paid: ' . (int) $paid);
+        }
+    }
+
+    private function replyInvitations(string $mail, int $orderId, string $phrase): int
+    {
         $config = config(Mail::class);
+        $kept   = $config->emailHelpLine;
 
         $config->emailHelpLine = true;
 
         try {
-            (new OrderMailer())->send($order->id, OrderMailer::PROCESSING);
+            (new OrderMailer())->send($orderId, $mail);
         } finally {
-            $config->emailHelpLine = false;
+            $config->emailHelpLine = $kept;
         }
 
-        $body = (string) ($this->email->archive['body'] ?? '');
-        $this->assertSame(1, substr_count($body, lang('Mail.email.helpLine')));
+        return substr_count(mb_strtolower((string) ($this->email->archive['body'] ?? '')), $phrase);
     }
 
     public function testTheProcessingMailIsOffByDefaultAndQueuedWhenListed(): void
