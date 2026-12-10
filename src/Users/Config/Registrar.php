@@ -8,8 +8,9 @@ use IgniterShop\Users\Jobs\StaffInviteJob;
 use IgniterShop\Users\Libraries\StaffInviteMailer;
 
 /**
- * Registers the domain's queue job. `jobHandlers` is a keyed array, so it
- * is merged into the package default instead of replacing it.
+ * Registers the domain's queue job and its language files as overrides of
+ * Shield's own. `jobHandlers` is a keyed array, so it is merged into the
+ * package default instead of replacing it; `overrides` is a list, appended.
  *
  * @internal
  */
@@ -25,6 +26,18 @@ final class Registrar
                 StaffInviteMailer::JOB => StaffInviteJob::class,
             ],
         ];
+    }
+
+    /**
+     * Makes Language/{en,sk}/Auth.php win over Shield's file of the same
+     * name (e.g. "E-mailová adresa" instead of "Emailová adresa"), see
+     * IgniterShop\Core\Config\Texts.
+     *
+     * @return array{overrides: list<string>}
+     */
+    public static function Texts(): array
+    {
+        return ['overrides' => ['IgniterShop\Users']];
     }
 
     /**
