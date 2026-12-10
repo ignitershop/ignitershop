@@ -114,6 +114,7 @@ return [
     'shop' => [
         'title'      => 'Objednávka {0}',
         'thanks'     => 'Ďakujeme za objednávku.',
+        'progress'   => 'Priebeh objednávky',
         'thanksBody' => 'Potvrdenie sme poslali na {0}. Odkaz z e-mailu si uschovajte, aby ste sa k objednávke mohli vrátiť.',
     ],
     'mail' => [

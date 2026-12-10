@@ -114,6 +114,7 @@ return [
     'shop' => [
         'title'      => 'Order {0}',
         'thanks'     => 'Thank you for your order.',
+        'progress'   => 'Order progress',
         'thanksBody' => 'We have sent a confirmation to {0}. Keep the link from the e-mail to see your order later.',
     ],
     'mail' => [
