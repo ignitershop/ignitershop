@@ -17,6 +17,12 @@ LocalisedRoutes::add($routes, static function (RouteCollection $routes, string $
     });
 });
 
+// The list of a signed-in customer inside the account; the app Registrar
+// puts the `session` filter on account*.
+LocalisedRoutes::add($routes, static function (RouteCollection $routes, string $as): void {
+    $routes->get('account/wishlist', '\IgniterShop\Wishlist\Controllers\WishlistController::account', ['as' => $as . 'account-wishlist']);
+});
+
 $routes->group('wishlist', static function (RouteCollection $routes): void {
     // Withdrawing marketing consent from an offer e-mail, signed. The POST
     // has a CSRF exception (app Registrar) for one-click unsubscribe from

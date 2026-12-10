@@ -5,9 +5,9 @@ The `Wishlist` domain lets visitors save products they like ("Obľúbené"), sho
 ## On the storefront
 
 - **The heart.** Product cards and the product page show a heart (`Cells\WishlistButton::render`). It is a plain POST form to `wishlist/toggle` (CSRF, works without JavaScript and redirects back); htmx swaps in the new button, refreshes the page's CSRF fields out of band and triggers `wishlist-updated`. The button has `aria-pressed` and a label with the product name. On the product page the variant chosen at the time is saved with the product.
-- **The list.** `wishlist` lists the saved products that are still visible, with a "Remove" button per product. It is `noindex`.
+- **The list.** `wishlist` lists the saved products that are still visible, with a "Remove" button per product. It is `noindex`. A signed-in customer is sent on to `account/wishlist`, the same list inside the account (`Views\Shop\account`, on the layout named in `Config\Layouts::$account`); guests stay on `wishlist`. The cards link to the product page and have no "Add to cart" button.
 - **The header** shows a heart with the count (`Cells\WishlistButton::header`), reloaded from `wishlist/count` on `wishlist-updated`.
-- **The account navigation** gets a "Wishlist" entry through `IgniterShop\Account\Config\Account::$navigation`, which any domain can extend from its Registrar.
+- **The account navigation** gets a "Wishlist" entry (`account-wishlist`) through `IgniterShop\Account\Config\Account::$navigation`, which any domain can extend from its Registrar.
 - The Shop and Catalog domains render the cells only when `class_exists()` finds them, so neither depends on this domain.
 
 Changes are rate limited per IP address and per session (`changes` per `changeSeconds`, 30 per minute); above that the toggle answers 429 with the message (`X-Swap-Error` lets htmx show it).
