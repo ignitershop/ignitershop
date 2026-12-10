@@ -73,7 +73,7 @@ The validation rules `valid_company_id`, `valid_tax_id` and `valid_vat_id` take 
 
 ## Postal codes
 
-`valid_zip[country_field]` checks the postal code against `Config\Customers::$postalCodePatterns[<country>]`: a regular expression for the whole value without delimiters and anchors, so the same string works in PHP and in the browser's `pattern`. Browsers compile `pattern` with the `v` flag, which is stricter than PHP inside a character class: escape a literal `-` there (`[A-Z0-9 \-]`), as well as `( ) [ ] { } / |`, or the browser ignores the pattern. A country without a pattern gets a loose check (2 to 12 letters, digits, spaces and hyphens).
+`valid_zip[country_field]` checks the postal code against `Config\Customers::$postalCodePatterns[<country>]`: a regular expression for the whole value without delimiters and anchors, so the same string works in PHP and in the browser's `pattern`. Browsers compile `pattern` with the `v` flag, which is stricter than PHP inside a character class: escape a literal `-` there (`[A-Z0-9 \-]`), as well as `( ) [ ] { } / | \`, or the browser ignores the pattern. Escaping a character that needs no escape is an error under `v` too (`\-` outside a class, `\_`, `\ `), so escape `-` only inside a class. A country without a pattern gets a loose check (2 to 12 letters, digits, spaces and hyphens).
 
 ## Countries
 

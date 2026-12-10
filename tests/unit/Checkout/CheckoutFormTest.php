@@ -9,6 +9,7 @@ use CodeIgniter\Test\CIUnitTestCase;
 use IgniterShop\Checkout\Libraries\CheckoutForm;
 use IgniterShop\Customers\Config\Customers as CustomersConfig;
 use IgniterShop\Customers\Validation\CustomerRules;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Customers\DigitsBusinessIdFormat;
 
 /**
@@ -66,19 +67,64 @@ final class CheckoutFormTest extends CIUnitTestCase
     {
         // Browsers compile the pattern attribute with the `v` flag, where a
         // stray `-` in a character class is a syntax error and the browser
-        // drops the pattern. Checked for the patterns of this installation
-        // (country packs included) and for the pinned ones.
-        $installed = CheckoutForm::zipPatterns();
+        // drops the pattern. Checked for the pinned patterns and, separately,
+        // for the patterns of this installation (country packs included).
+        $sets = ['pinned' => CheckoutForm::zipPatterns()];
         Factories::reset('config');
-        $installed += CheckoutForm::zipPatterns();
+        $sets['installed'] = CheckoutForm::zipPatterns();
 
-        foreach ($installed as $country => $pattern) {
-            $this->assertNull(self::vFlagClassError($pattern), sprintf('Postal code pattern of "%s": %s', $country, $pattern));
+        foreach ($sets as $set => $patterns) {
+            foreach ($patterns as $country => $pattern) {
+                $this->assertNull(self::vFlagError($pattern), sprintf('%s postal code pattern of "%s": %s', $set, $country, $pattern));
+            }
         }
     }
 
-    public function testTheBrowserFallbackPostalCodeCheckMatchesTheServer(): void
+    #[DataProvider('provideTheVFlagCheckerRejectsWhatTheBrowserRejects')]
+    public function testTheVFlagCheckerRejectsWhatTheBrowserRejects(string $pattern, bool $valid): void
     {
+        $this->assertSame($valid, self::vFlagError($pattern) === null, $pattern);
+    }
+
+    /**
+     * What `new RegExp(pattern, 'v')` says about each pattern.
+     *
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function provideTheVFlagCheckerRejectsWhatTheBrowserRejects(): iterable
+    {
+        yield 'digits' => ['^\d{5}$', true];
+
+        yield 'escaped hyphen in a class' => ['^[A-Z0-9 \-]{2,8}$', true];
+
+        yield 'ranges' => ['^[0-9A-HJKMNP-TV-Z]{26}$', true];
+
+        yield 'property escape in a class' => ['^[\p{L}\d]+$', true];
+
+        yield 'escaped slash and parentheses' => ['^\+?[0-9 \(\)\/\-]{6,32}$', true];
+
+        yield 'old fallback, hyphen at the end of a class' => ['^[A-Za-z0-9](?:[A-Za-z0-9 -]{0,8}[A-Za-z0-9])?$', false];
+
+        yield 'hyphen after a range' => ['^[a-z-]$', false];
+
+        yield 'chained range' => ['^[a-b-c]$', false];
+
+        yield 'unescaped parenthesis in a class' => ['^[(]$', false];
+
+        yield 'escaped hyphen outside a class' => ['^\d{5}\-\d{4}$', false];
+
+        yield 'escaped underscore in a class' => ['^[\_]$', false];
+
+        yield 'escaped space in a class' => ['^[\ ]$', false];
+
+        yield 'lone closing bracket' => ['^[ab]]$', false];
+    }
+
+    public function testEscapingTheHyphenKeptTheFallbackPostalCodeCheck(): void
+    {
+        // Both run through PCRE: this guards that the browser pattern and the
+        // server accept the same postal codes; the browser syntax is checked
+        // by testPostalCodePatternsCompileInTheBrowser.
         $pattern = '#' . CheckoutForm::zipPatterns()[''] . '#';
 
         foreach (['SW1A 1AA', '1010', 'K1A-0B1', '12345-6789', 'A'] as $zip) {
@@ -199,25 +245,40 @@ final class CheckoutFormTest extends CIUnitTestCase
     }
 
     /**
-     * Why a character class of a JavaScript pattern is invalid under the
-     * `v` flag, or null. Covers what postal code patterns use: escapes,
-     * ranges and the characters that must be escaped inside a class
-     * (`( ) [ ] { } / - \ |` and doubled punctuators); nested classes and
+     * Why a JavaScript pattern is invalid under the `v` flag the browser
+     * compiles the pattern attribute with, or null. Covers what postal code
+     * patterns use: escapes, a lone `]`, and character classes with ranges
+     * and the characters that must be escaped inside them
+     * (`( ) [ ] { } / - \ |` and doubled punctuators). Nested classes and
      * set operations count as errors.
      */
-    private static function vFlagClassError(string $pattern): ?string
+    private static function vFlagError(string $pattern): ?string
     {
         $length = strlen($pattern);
         $i      = 0;
 
         while ($i < $length) {
-            if ($pattern[$i] === '\\') {
-                $i += 2;
+            $char = $pattern[$i];
+
+            if ($char === '\\') {
+                $escape = self::vFlagEscape($pattern, $i, false);
+
+                if ($escape === null) {
+                    return sprintf('invalid escape at offset %d', $i);
+                }
+
+                $i += $escape[0];
 
                 continue;
             }
 
-            if ($pattern[$i++] !== '[') {
+            if ($char === ']') {
+                return sprintf('lone "]" at offset %d', $i);
+            }
+
+            $i++;
+
+            if ($char !== '[') {
                 continue;
             }
 
@@ -243,9 +304,14 @@ final class CheckoutFormTest extends CIUnitTestCase
                 }
 
                 if ($char === '\\') {
-                    $escaped = $pattern[$i + 1] ?? '';
-                    $atoms[] = ! in_array($escaped, ['d', 'D', 'w', 'W', 's', 'S', 'p', 'P', 'q'], true);
-                    $i += 2;
+                    $escape = self::vFlagEscape($pattern, $i, true);
+
+                    if ($escape === null) {
+                        return sprintf('invalid escape in a class at offset %d', $i);
+                    }
+
+                    $atoms[] = $escape[1];
+                    $i += $escape[0];
 
                     continue;
                 }
@@ -274,6 +340,44 @@ final class CheckoutFormTest extends CIUnitTestCase
                 if (! $before || ! $after || $chained) {
                     return 'unescaped "-" that is not a range';
                 }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Length of the escape at $offset and whether it stands for a single
+     * character (a class escape such as \d does not), or null when the `v`
+     * flag rejects it.
+     *
+     * @return array{int, bool}|null
+     */
+    private static function vFlagEscape(string $pattern, int $offset, bool $inClass): ?array
+    {
+        $rest        = substr($pattern, $offset + 1);
+        $punctuators = $inClass ? '&-!#%,:;<=>@`~' : '';
+
+        if ($rest !== '' && str_contains('^$\.*+?()[]{}|/' . $punctuators, $rest[0])) {
+            return [2, true];
+        }
+
+        $forms = [
+            '/\A[dDwWsS]/'                             => false,
+            '/\A[pP]\{[A-Za-z0-9_=]+\}/'               => false,
+            '/\A[nrtfv]/'                              => true,
+            '/\A0(?![0-9])/'                           => true,
+            '/\Ac[A-Za-z]/'                            => true,
+            '/\Ax[0-9A-Fa-f]{2}/'                      => true,
+            '/\Au(?:[0-9A-Fa-f]{4}|\{[0-9A-Fa-f]+\})/' => true,
+        ];
+        $forms += $inClass
+            ? ['/\Ab/' => true, '/\Aq\{[^}]*\}/' => false]
+            : ['/\A[bB]/' => false, '/\A[1-9][0-9]*/' => false, '/\Ak<[A-Za-z_$][\w$]*>/' => false];
+
+        foreach ($forms as $form => $single) {
+            if (preg_match($form, $rest, $match) === 1) {
+                return [1 + strlen($match[0]), $single];
             }
         }
 
