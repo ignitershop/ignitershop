@@ -23,6 +23,7 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ### Fixed
 
+- The sign-in, registration, magic-link and e-mail 2FA forms and the staff validation message take the e-mail label from the platform's `Users.emailLabel` ("E-mailová adresa" in Slovak) instead of Shield's "Emailová adresa". A pack or shop can reword it like any platform text ([#41](https://github.com/ignitershop/ignitershop/issues/41)).
 - The browser checks the postal code at checkout again for countries without a pattern of their own: the fallback pattern had an unescaped `-` in a character class, which browsers reject under the `v` flag they compile `pattern` with, so they ignored it. A country pack's `Customers::$postalCodePatterns` must escape a literal `-` in a character class too ([#27](https://github.com/ignitershop/ignitershop/issues/27)).
 - The customer account follows the storefront theme: the pages use the core components (`.panel`, `.btn-primary`, `.field-input`, `.check`) and the theme colours instead of fixed greys and reds, the navigation is a card (a scrolling row on phones), the orders are cards with their status and payment status, and sections have a small label (new `.eyebrow`). A destructive button is `.btn-danger`. The dashboard greets by first name and, without one, shows "Môj účet" instead of the e-mail address; its tiles that repeated the navigation are gone ([#32](https://github.com/ignitershop/ignitershop/issues/32)).
 

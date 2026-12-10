@@ -24,6 +24,7 @@ return [
         'submit' => 'Uložiť heslo',
         'saved'  => 'Heslo je uložené.',
     ],
+    'emailLabel'   => 'E-mailová adresa',
     'placeholders' => [
         'email'      => 'jana@example.com',
         'username'   => 'jana.novakova',

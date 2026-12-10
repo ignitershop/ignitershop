@@ -54,7 +54,7 @@ class StaffController extends BaseController
     {
         $post  = $this->request->getPost(['email', 'group']);
         $rules = [
-            'email' => ['label' => 'Auth.email', 'rules' => 'required|max_length[254]|valid_email'],
+            'email' => ['label' => 'Users.emailLabel', 'rules' => 'required|max_length[254]|valid_email'],
             'group' => ['label' => 'Users.staff.group', 'rules' => 'required|in_list[' . implode(',', AuthGroups::STAFF_GROUPS) . ']'],
         ];
 
