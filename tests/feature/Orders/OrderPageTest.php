@@ -258,11 +258,17 @@ final class OrderPageTest extends DatabaseTestCase
         $result->assertSee(lang('Orders.mail.progress.shipped'));
         $result->assertSee('data-step="processing" data-state="current"');
         $result->assertSee('data-step="shipped" data-state="todo"');
+        $result->assertSee(lang('Orders.shop.stepDone'));
+        $result->assertSee(lang('Orders.shop.stepTodo'));
     }
 
     public function testACancelledOrderShowsNoProgress(): void
     {
-        $order = (new OrderStatus())->change((new OrderStatus())->change($this->order(), Status::Processing), Status::Cancelled);
+        $order = (new OrderStatus())->change($this->order(), Status::Processing);
+
+        $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->assertSee('data-order-progress');
+
+        $order = (new OrderStatus())->change($order, Status::Cancelled);
 
         $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->assertDontSee('data-order-progress');
     }
