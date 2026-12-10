@@ -11,7 +11,7 @@
     <?= csrf_field(); ?>
 
     <div>
-        <label for="login-email" class="block text-sm font-medium text-stone-700"><?= esc(lang('Auth.email')); ?></label>
+        <label for="login-email" class="block text-sm font-medium text-stone-700"><?= esc(lang('Users.emailLabel')); ?></label>
         <input type="email" id="login-email" name="email" inputmode="email" autocomplete="email" required
             value="<?= esc(old('email') ?? ''); ?>" placeholder="<?= esc(lang('Users.placeholders.email'), 'attr'); ?>"
             class="mt-1 block w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 shadow-sm focus:border-stone-900 focus:ring-2 focus:ring-stone-900/20 focus:outline-none">

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Users;
 
 use CodeIgniter\Config\Services;
+use CodeIgniter\Events\Events;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Test\FeatureTestTrait;
 use IgniterShop\Testing\DatabaseTestCase;
@@ -26,6 +27,35 @@ final class AuthViewsTest extends DatabaseTestCase
         // These pages sit behind the auth rate limit; a shared throttler
         // still counts the requests of the test before (e.g. logins).
         Services::resetSingle('throttler');
+    }
+
+    /**
+     * The e-mail label is the platform's own text, spelled the Slovak way
+     * ("E-mailová adresa"), not Shield's "Emailová adresa".
+     */
+    public function testSlovakSignInSpellsTheEmailLabelWithAHyphen(): void
+    {
+        $locale = service('language')->getLocale();
+        $slovak = static function (): void {
+            service('request')->setLocale('sk');
+            service('language')->setLocale('sk');
+        };
+
+        Events::on('post_controller_constructor', $slovak);
+
+        try {
+            $result = $this->get('login');
+        } finally {
+            Events::removeListener('post_controller_constructor', $slovak);
+            service('language')->setLocale($locale);
+        }
+
+        $result->assertOK();
+        // esc() writes the accent as an entity
+        $body = html_entity_decode($result->getBody());
+
+        $this->assertStringContainsString('E-mailová adresa', $body);
+        $this->assertStringNotContainsString('Emailová adresa', $body);
     }
 
     /**
