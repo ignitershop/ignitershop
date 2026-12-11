@@ -34,4 +34,16 @@ class Slots extends BaseConfig
      * @var list<array{slot: string, cell: string, order?: int}>
      */
     public array $cells = [];
+
+    /**
+     * Cells to leave out, as `Class::method` (the class name is matched
+     * without regard to case or a leading backslash). The registered lists
+     * are appended, so this is how an installation switches a platform
+     * cell off: its `app/Config/Registrar.php` returns the list from
+     * `Slots()`, `['disabled' => [AccountWishlist::class . '::dashboard']]`.
+     * `.env` cannot add list entries.
+     *
+     * @var list<string>
+     */
+    public array $disabled = [];
 }

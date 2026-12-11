@@ -85,6 +85,26 @@ final class ReturnsPagesTest extends DatabaseTestCase
         $result->assertSee(lang('Returns.withdrawal.madeToMeasure'));
     }
 
+    public function testTheReturnsBoxOffersWithdrawalAsPrimaryAndComplaintAsSecondaryButton(): void
+    {
+        $order = $this->moveOrderTo($this->placeOrder([$this->makeVariant('A-1', 1000) => 1]), Status::Shipped, 2);
+
+        $body = (string) $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->getBody();
+
+        $this->assertMatchesRegularExpression('#class="btn btn-primary"[^>]*data-withdrawal-button#', $body);
+        $this->assertMatchesRegularExpression('#class="btn btn-secondary"[^>]*data-complaint-link#', $body);
+    }
+
+    public function testTheComplaintButtonIsPrimaryWhenWithdrawalIsGone(): void
+    {
+        $order = $this->moveOrderTo($this->placeOrder([$this->makeVariant('A-1', 1000) => 1]), Status::Shipped, 30);
+
+        $body = (string) $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->getBody();
+
+        $this->assertStringNotContainsString('data-withdrawal-button', $body);
+        $this->assertMatchesRegularExpression('#class="btn btn-primary"[^>]*data-complaint-link#', $body);
+    }
+
     public function testTheButtonIsGoneAfterTheDeadline(): void
     {
         $order = $this->moveOrderTo($this->placeOrder([$this->makeVariant('A-1', 1000) => 1]), Status::Shipped, 30);
@@ -320,7 +340,7 @@ final class ReturnsPagesTest extends DatabaseTestCase
 
         $first = $this->get('withdrawal/' . $order->public_id);
         $this->assertMatchesRegularExpression('#name="quantities_sent" value="1"#', (string) $first->getBody());
-        $this->assertMatchesRegularExpression('#<input type="checkbox"[^>]*checked#', (string) $first->getBody());
+        $this->assertMatchesRegularExpression('#<input type="checkbox"[^>]*name="quantities\[\d+\]"[^>]*checked#', (string) $first->getBody());
 
         // Nothing ticked and no confirmation: the form comes back with an error
         $this->postForm('withdrawal/' . $order->public_id, ['quantities_sent' => '1'])->assertRedirectTo(url_to('withdrawal-form', $order->public_id));
@@ -328,8 +348,8 @@ final class ReturnsPagesTest extends DatabaseTestCase
 
         $again = (string) $this->get('withdrawal/' . $order->public_id)->getBody();
 
-        $this->assertMatchesRegularExpression('#<input type="checkbox"#', $again);
-        $this->assertDoesNotMatchRegularExpression('#<input type="checkbox"[^>]*checked#', $again);
+        $this->assertMatchesRegularExpression('#<input type="checkbox"[^>]*name="quantities\[\d+\]"#', $again);
+        $this->assertDoesNotMatchRegularExpression('#<input type="checkbox"[^>]*name="quantities\[\d+\]"[^>]*checked#', $again);
     }
 
     public function testTheAccountOrderListHasTheWithdrawalButton(): void

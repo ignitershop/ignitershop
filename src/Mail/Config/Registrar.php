@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IgniterShop\Mail\Config;
 
+use IgniterShop\Mail\Cells\AccountHelpLine;
 use IgniterShop\Mail\Validation\MailRules;
 
 /**
@@ -22,6 +23,21 @@ final class Registrar
         return [
             'ruleSets' => [
                 MailRules::class,
+            ],
+        ];
+    }
+
+    /**
+     * The help line at the end of the account dashboard, see
+     * IgniterShop\Core\Config\Slots.
+     *
+     * @return array{cells: list<array{slot: string, cell: string, order: int}>}
+     */
+    public static function Slots(): array
+    {
+        return [
+            'cells' => [
+                ['slot' => 'account.dashboard', 'cell' => AccountHelpLine::class . '::dashboard', 'order' => 90],
             ],
         ];
     }

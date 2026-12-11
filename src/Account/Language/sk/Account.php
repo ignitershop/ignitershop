@@ -17,11 +17,12 @@ return [
         'noCustomer' => 'Váš účet nie je možné zobraziť. Kontaktujte nás, prosím.',
     ],
     'dashboard' => [
-        'greeting'     => 'Dobrý deň, {0}',
-        'recentOrders' => 'Posledné objednávky',
-        'noOrders'     => 'Zatiaľ nemáte žiadne objednávky.',
-        'allOrders'    => 'Všetky objednávky ({0})',
-        'shop'         => 'Prejsť do obchodu',
+        'greeting'        => 'Dobrý deň, {0}',
+        'recentOrders'    => 'Posledné objednávky',
+        'noOrders'        => 'Zatiaľ nemáte žiadne objednávky.',
+        'allOrders'       => 'Všetky objednávky ({0})',
+        'manageAddresses' => 'Spravovať adresy',
+        'shop'            => 'Prejsť do obchodu',
     ],
     'profile' => [
         'title'     => 'Osobné údaje',
@@ -81,6 +82,7 @@ return [
         'previous' => 'Predchádzajúca',
         'next'     => 'Ďalšia',
         'pageOf'   => 'Strana {0} z {1}',
+        'page'     => 'Strana',
     ],
     'privacy' => [
         'title'        => 'Ochrana osobných údajov',

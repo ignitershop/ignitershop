@@ -22,7 +22,7 @@ return [
         'closed'                => 'Odstúpiť od zmluvy už nie je možné. Ak máte otázky, napíšte nám.',
         'nothingLeft'           => 'Pri tejto objednávke už nie je čo vrátiť.',
         'items'                 => 'Ktorý tovar vraciate',
-        'itemsHint'             => 'Odškrtnite alebo nastavte na 0 tovar, ktorý si ponechávate.',
+        'itemsHint'             => 'Tovar, ktorý si ponechávate, nechajte nezaškrtnutý alebo pri ňom nastavte počet na 0.',
         'returning'             => 'Vraciam',
         'reasonHint'            => 'Dôvod uvádzať nemusíte.',
         'ibanHint'              => 'Na tento účet vám vrátime platbu.',
@@ -106,10 +106,10 @@ return [
     ],
 
     'desiredResolutionHint' => [
-        'repair'      => 'Oprava chyby',
+        'repair'      => 'Odstránenie vady',
         'replacement' => 'Výmena za nový kus',
         'discount'    => 'Zľava z ceny, tovar si ponecháte',
-        'refund'      => 'Vrátenie peňazí po vrátení tovaru',
+        'refund'      => 'Peniaze späť po vrátení tovaru',
     ],
 
     'desiredResolution' => [

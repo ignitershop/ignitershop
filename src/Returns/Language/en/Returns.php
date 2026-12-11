@@ -22,7 +22,7 @@ return [
         'closed'                => 'It is no longer possible to withdraw from the contract. If you have any questions, write to us.',
         'nothingLeft'           => 'There is nothing left to return from this order.',
         'items'                 => 'Which goods you are returning',
-        'itemsHint'             => 'Untick, or set to 0, the goods you are keeping.',
+        'itemsHint'             => 'Leave the goods you are keeping unticked, or set their quantity to 0.',
         'returning'             => 'Returning',
         'reasonHint'            => 'You do not have to give a reason.',
         'ibanHint'              => 'We will refund your payment to this account.',
@@ -106,8 +106,8 @@ return [
     ],
 
     'desiredResolutionHint' => [
-        'repair'      => 'Fix the fault',
-        'replacement' => 'Swap for a new piece',
+        'repair'      => 'Repair of the fault',
+        'replacement' => 'Replacement with a new piece',
         'discount'    => 'Price reduction, you keep the goods',
         'refund'      => 'Money back once the goods are returned',
     ],
