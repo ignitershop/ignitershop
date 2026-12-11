@@ -17,7 +17,7 @@ use IgniterShop\Cart\Libraries\StockPolicy;
  * @var string|null                                         $message
  * @var array<string, string>                               $errors
  */
-$htmx      = static fn (string $url): string => 'hx-post="' . esc($url, 'attr') . '" hx-target="#cart" hx-swap="outerHTML"';
+$htmx      = static fn (string $url): string => 'hx-post="' . esc($url, 'attr') . '" hx-target="#cart" hx-swap="outerHTML show:none"';
 $lineCards ??= [];
 $step      = 'inline-flex size-9 items-center justify-center text-lg font-bold transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40';
 $choice    = 'flex cursor-pointer items-start justify-between gap-4 rounded-card border-2 border-line bg-surface px-4 py-3 transition hover:border-control has-checked:border-accent has-checked:shadow-[4px_4px_0_var(--color-offset)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink';
@@ -105,7 +105,7 @@ $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppe
                                                 <form action="<?= esc(url_to('cart-update', $line->itemId)); ?>" method="post" <?= $htmx(url_to('cart-update', $line->itemId)); ?>>
                                                     <?= csrf_field(); ?>
                                                     <input type="hidden" name="quantity" value="<?= esc((string) max(1, $line->quantity - 1), 'attr'); ?>">
-                                                    <button type="submit" class="<?= $step; ?>" aria-label="<?= esc(lang('Cart.decrease', [$line->name]), 'attr'); ?>" <?= $line->quantity <= 1 ? 'disabled' : ''; ?>>−</button>
+                                                    <button type="submit" id="qty-dec-<?= esc((string) $line->itemId, 'attr'); ?>" class="<?= $step; ?>" aria-label="<?= esc(lang('Cart.decrease', [$line->name]), 'attr'); ?>" <?= $line->quantity <= 1 ? 'disabled' : ''; ?>>−</button>
                                                 </form>
                                                 <form action="<?= esc(url_to('cart-update', $line->itemId)); ?>" method="post" <?= $htmx(url_to('cart-update', $line->itemId)); ?> hx-trigger="change">
                                                     <?= csrf_field(); ?>
@@ -118,7 +118,7 @@ $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppe
                                                 <form action="<?= esc(url_to('cart-update', $line->itemId)); ?>" method="post" <?= $htmx(url_to('cart-update', $line->itemId)); ?>>
                                                     <?= csrf_field(); ?>
                                                     <input type="hidden" name="quantity" value="<?= esc((string) min($max, $line->quantity + 1), 'attr'); ?>">
-                                                    <button type="submit" class="<?= $step; ?>" aria-label="<?= esc(lang('Cart.increase', [$line->name]), 'attr'); ?>" <?= $line->quantity >= $max ? 'disabled' : ''; ?>>+</button>
+                                                    <button type="submit" id="qty-inc-<?= esc((string) $line->itemId, 'attr'); ?>" class="<?= $step; ?>" aria-label="<?= esc(lang('Cart.increase', [$line->name]), 'attr'); ?>" <?= $line->quantity >= $max ? 'disabled' : ''; ?>>+</button>
                                                 </form>
                                             </div>
                                         <?php endif; ?>
@@ -160,7 +160,7 @@ $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppe
                             <?php endif; ?>
                             <?php foreach ($shippingOptions as $option) : ?>
                                 <label class="<?= $choice; ?>">
-                                    <input type="radio" name="shipping_method_code" value="<?= esc($option->code, 'attr'); ?>" class="sr-only"
+                                    <input type="radio" id="cart-shipping-<?= esc($option->code, 'attr'); ?>" name="shipping_method_code" value="<?= esc($option->code, 'attr'); ?>" class="sr-only"
                                         <?= $totals->shipping?->code === $option->code ? 'checked' : ''; ?>>
                                     <span>
                                         <span class="block font-bold"><?= esc($option->name); ?></span>
@@ -186,7 +186,7 @@ $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppe
                             <?php endif; ?>
                             <?php foreach ($paymentOptions as $option) : ?>
                                 <label class="<?= $choice; ?>">
-                                    <input type="radio" name="payment_method_code" value="<?= esc($option->code, 'attr'); ?>" class="sr-only"
+                                    <input type="radio" id="cart-payment-<?= esc($option->code, 'attr'); ?>" name="payment_method_code" value="<?= esc($option->code, 'attr'); ?>" class="sr-only"
                                         <?= $totals->payment?->code === $option->code ? 'checked' : ''; ?>>
                                     <span>
                                         <span class="block font-bold"><?= esc($option->name); ?></span>

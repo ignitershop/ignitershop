@@ -17,7 +17,7 @@ $config    = config('Checkout');
 $logoBase  = base_url('assets/vendor/tabler/payments/');
 $isChecked = static fn (string $name, string $value): string => ($form[$name] ?? '') === $value ? ' checked' : '';
 ?>
-<div id="checkout-methods" class="space-y-10" hx-post="<?= esc(url_to('checkout-methods'), 'attr'); ?>" hx-trigger="change" hx-target="this" hx-swap="outerHTML">
+<div id="checkout-methods" class="space-y-10" hx-post="<?= esc(url_to('checkout-methods'), 'attr'); ?>" hx-trigger="change" hx-target="this" hx-swap="outerHTML show:none">
     <?php if (($methodsMessage ?? null) !== null) : ?>
         <p role="status" class="alert alert-warning"><?= esc($methodsMessage); ?></p>
     <?php endif; ?>
@@ -26,7 +26,7 @@ $isChecked = static fn (string $name, string $value): string => ($form[$name] ??
         <legend class="mb-1 font-bold"><?= esc(lang('Checkout.fields.shipping_method_code')); ?></legend>
         <?php foreach ($shippingOptions as $option) : ?>
             <label class="<?= $choice; ?>">
-                <input type="radio" name="shipping_method_code" value="<?= esc($option->code, 'attr'); ?>" class="sr-only"<?= $isChecked('shipping_method_code', $option->code); ?>>
+                <input type="radio" id="checkout-shipping-<?= esc($option->code, 'attr'); ?>" name="shipping_method_code" value="<?= esc($option->code, 'attr'); ?>" class="sr-only"<?= $isChecked('shipping_method_code', $option->code); ?>>
                 <span>
                     <span class="block font-bold"><?= esc($option->name); ?></span>
                     <?php if ($option->description !== null) : ?>
@@ -53,7 +53,7 @@ $isChecked = static fn (string $name, string $value): string => ($form[$name] ??
         <?php endif; ?>
         <?php foreach ($paymentOptions as $option) : ?>
             <label class="<?= $choice; ?>">
-                <input type="radio" name="payment_method_code" value="<?= esc($option->code, 'attr'); ?>" class="sr-only"<?= $isChecked('payment_method_code', $option->code); ?>>
+                <input type="radio" id="checkout-payment-<?= esc($option->code, 'attr'); ?>" name="payment_method_code" value="<?= esc($option->code, 'attr'); ?>" class="sr-only"<?= $isChecked('payment_method_code', $option->code); ?>>
                 <span>
                     <span class="block font-bold"><?= esc($option->name); ?></span>
                     <?php if ($option->description !== null) : ?>
