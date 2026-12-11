@@ -23,13 +23,15 @@ database.tests.username = root
 database.tests.password =
 ```
 
-Or pass the same settings as environment variables to PHPUnit directly (Composer scripts drop variables with a dot in their name, so call `vendor/bin/phpunit`, not `composer test`):
+Or pass the same settings as environment variables. Composer scripts drop variables with a dot in their name, so use the underscore form (`database_tests_DBDriver`, …), which `composer ci` and `composer test` pass on:
 
 ```bash
-env database.tests.DBDriver=MySQLi database.tests.hostname=127.0.0.1 \
-    database.tests.database=ignitershop_test database.tests.username=root \
-    database.tests.password= vendor/bin/phpunit
+database_tests_DBDriver=MySQLi database_tests_hostname=127.0.0.1 \
+    database_tests_database=ignitershop_test database_tests_username=root \
+    database_tests_password= composer ci
 ```
+
+With the dotted form, call `vendor/bin/phpunit` directly, not a Composer script.
 
 ## Checks
 

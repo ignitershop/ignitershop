@@ -12,6 +12,25 @@ namespace IgniterShop\Testing;
 final class LocalEnv
 {
     /**
+     * A setting from the environment in its dotted name or its underscore
+     * form (`database.tests.DBDriver`, `database_tests_DBDriver`). Composer
+     * scripts drop variables with a dot in their name, and CodeIgniter's
+     * config classes read either form, so the bootstrap's own checks do too.
+     */
+    public static function get(string $name): ?string
+    {
+        foreach ([$name, str_replace('.', '_', $name)] as $key) {
+            $value = env($key);
+
+            if (is_string($value) && $value !== '') {
+                return $value;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Forgets every variable whose name starts with one of the prefixes
      * and a dot (`kros` drops `kros.apiToken`), case-insensitively.
      */
