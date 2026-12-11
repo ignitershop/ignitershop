@@ -25,11 +25,11 @@ class ShopSettingsController extends BaseController
     public function update(): RedirectResponse|string
     {
         $settings = new ShopSettings();
-        $values   = $settings->normalize((array) $this->request->getPost([...ShopSettings::FIELDS, 'adminLogo']));
+        $values   = $settings->normalize((array) $this->request->getPost([...ShopSettings::FIELDS, 'adminLogo', 'adminLogoDark']));
         $uploads  = new ImageUploads($this->request);
         $errors   = [];
 
-        foreach (['logo', 'adminLogo'] as $field) {
+        foreach (['logo', 'adminLogo', 'adminLogoDark'] as $field) {
             try {
                 $path = $uploads->take('uploads.' . $field);
             } catch (SiteImageException $e) {

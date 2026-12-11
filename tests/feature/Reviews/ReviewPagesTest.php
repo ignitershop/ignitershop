@@ -22,6 +22,7 @@ use IgniterShop\Testing\Locales;
 use IgniterShop\Testing\Orders\OrderFixtures;
 use IgniterShop\Testing\Orders\SignsUrls;
 use Michalsn\CodeIgniterSignedUrl\Config\Services as SignedUrlServices;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Reviews\ReviewFixtures;
 
 /**
@@ -50,6 +51,8 @@ final class ReviewPagesTest extends DatabaseTestCase
         auth()->logout();
         $this->restoreSigningKey();
         Time::setTestNow();
+        setting()->forget('Reviews.requestsEnabled');
+        setting()->forget('Reviews.requireMarketingConsent');
 
         parent::tearDown();
     }
@@ -149,6 +152,35 @@ final class ReviewPagesTest extends DatabaseTestCase
         $this->assertStringContainsString(esc(lang('Reviews.verified')), $body);
         $this->assertStringContainsString('data-reviews-verified', $body);
         $this->assertStringContainsString('"aggregateRating":{"@type":"AggregateRating","ratingValue":4', $body);
+    }
+
+    #[DataProvider('provideTheReviewHintsPromiseAnEmailOnlyWhenOneIsSent')]
+    public function testTheReviewHintsPromiseAnEmailOnlyWhenOneIsSent(bool $requests, bool $consent, bool $emailed): void
+    {
+        setting('Reviews.requestsEnabled', $requests);
+        setting('Reviews.requireMarketingConsent', $consent);
+        $slug = (string) db_connect()->table('product_translations')->select('slug')->where(['product_id' => (new ReviewService())->reviewable($this->orderOfTwo())[0]['productId'], 'locale' => Locales::default()])->get()->getRow('slug');
+
+        $body = (string) $this->get('p/' . $slug)->response()->getBody();
+
+        $this->assertStringContainsString(esc(lang($emailed ? 'Reviews.section.emptyHint' : 'Reviews.section.emptyHintNoEmail')), $body);
+        $this->assertStringNotContainsString(esc(lang($emailed ? 'Reviews.section.emptyHintNoEmail' : 'Reviews.section.emptyHint')), $body);
+        $this->assertStringContainsString(esc(lang($emailed ? 'Reviews.section.howVerified' : 'Reviews.section.howVerifiedNoEmail')), $body);
+        $this->assertStringNotContainsString(esc(lang($emailed ? 'Reviews.section.howVerifiedNoEmail' : 'Reviews.section.howVerified')), $body);
+    }
+
+    /**
+     * @return iterable<string, array{bool, bool, bool}> requests on, marketing consent required, e-mail promised
+     */
+    public static function provideTheReviewHintsPromiseAnEmailOnlyWhenOneIsSent(): iterable
+    {
+        yield 'requests on, no consent needed' => [true, false, true];
+
+        yield 'requests on, consent needed' => [true, true, false];
+
+        yield 'requests off, no consent needed' => [false, false, false];
+
+        yield 'requests off, consent needed' => [false, true, false];
     }
 
     public function testAPublishedReviewShowsItsPhotos(): void

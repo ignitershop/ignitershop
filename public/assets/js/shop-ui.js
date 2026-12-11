@@ -606,6 +606,37 @@ document.addEventListener('alpine:init', () => {
         reopen = [];
     });
 
+    // After the cart swaps itself, htmx puts the focus back on the control with
+    // the same id. When that control is gone or disabled (a removed line, a
+    // stepper button at its limit), move the focus to the line's quantity
+    // field, or to the cart heading, so it does not fall to <body>
+    let cartFocusId = '';
+
+    document.addEventListener('htmx:beforeSwap', (event) => {
+        const active = document.activeElement;
+
+        cartFocusId = event.detail.target?.id === 'cart' && active instanceof HTMLElement && active.closest('#cart') ? active.id : '';
+    });
+
+    document.addEventListener('htmx:afterSettle', (event) => {
+        if (event.detail.target?.id !== 'cart' || cartFocusId === '') {
+            return;
+        }
+
+        const id = cartFocusId;
+
+        cartFocusId = '';
+
+        if (document.activeElement !== document.body) {
+            return;
+        }
+
+        const line = /^qty-(?:dec|inc|remove)-(\d+)$/.exec(id);
+        const target = (line ? document.getElementById(`qty-${line[1]}`) : null) ?? document.getElementById('cart-items');
+
+        target?.focus({ preventScroll: true });
+    });
+
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') {
             return;

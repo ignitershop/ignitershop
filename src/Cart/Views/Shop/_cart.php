@@ -17,7 +17,7 @@ use IgniterShop\Cart\Libraries\StockPolicy;
  * @var string|null                                         $message
  * @var array<string, string>                               $errors
  */
-$htmx      = static fn (string $url): string => 'hx-post="' . esc($url, 'attr') . '" hx-target="#cart" hx-swap="outerHTML show:none"';
+$htmx      = static fn (string $url): string => 'hx-post="' . esc($url, 'attr') . '" hx-target="#cart" hx-swap="outerHTML"';
 $lineCards ??= [];
 $step      = 'inline-flex size-9 items-center justify-center text-lg font-bold transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40';
 $choice    = 'flex cursor-pointer items-start justify-between gap-4 rounded-card border-2 border-line bg-surface px-4 py-3 transition hover:border-control has-checked:border-accent has-checked:shadow-[4px_4px_0_var(--color-offset)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink';
@@ -41,7 +41,7 @@ $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppe
             <div class="space-y-10">
                 <section aria-labelledby="cart-items">
                     <div class="flex items-baseline justify-between gap-4">
-                        <h2 id="cart-items" class="<?= $heading; ?>"><?= esc(lang('Cart.summary')); ?> · <?= esc(lang('Cart.itemsCount', [count($totals->allLines())])); ?></h2>
+                        <h2 id="cart-items" tabindex="-1" class="<?= $heading; ?> focus:outline-none"><?= esc(lang('Cart.summary')); ?> · <?= esc(lang('Cart.itemsCount', [count($totals->allLines())])); ?></h2>
                         <form action="<?= esc(url_to('cart-clear')); ?>" method="post" <?= $htmx(url_to('cart-clear')); ?> hx-confirm="<?= esc(lang('Cart.clearConfirm'), 'attr'); ?>">
                             <?= csrf_field(); ?>
                             <button type="submit" class="link-caps text-xs" data-cart-clear><?= esc(lang('Cart.clear')); ?></button>
@@ -126,7 +126,7 @@ $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppe
                                             <span class="text-lg font-bold whitespace-nowrap tabular-nums"><?= esc(format_money($line->lineTotalGross)); ?></span>
                                             <form action="<?= esc(url_to('cart-remove', $line->itemId)); ?>" method="post" <?= $htmx(url_to('cart-remove', $line->itemId)); ?>>
                                                 <?= csrf_field(); ?>
-                                                <button type="submit" class="inline-flex size-8 items-center justify-center rounded-full border-2 border-line text-ink-muted transition-colors hover:border-control hover:text-ink" aria-label="<?= esc(lang('Cart.removeItem', [$line->name]), 'attr'); ?>" title="<?= esc(lang('Cart.remove'), 'attr'); ?>">
+                                                <button type="submit" id="qty-remove-<?= esc((string) $line->itemId, 'attr'); ?>" class="inline-flex size-8 items-center justify-center rounded-full border-2 border-line text-ink-muted transition-colors hover:border-control hover:text-ink" aria-label="<?= esc(lang('Cart.removeItem', [$line->name]), 'attr'); ?>" title="<?= esc(lang('Cart.remove'), 'attr'); ?>">
                                                     <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg>
                                                 </button>
                                             </form>

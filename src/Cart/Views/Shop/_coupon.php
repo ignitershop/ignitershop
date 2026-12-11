@@ -8,7 +8,7 @@
  * @var array<string, string>         $errors
  */
 $applied = $totals->appliedCouponCode();
-$htmx    = static fn (string $url): string => 'hx-post="' . esc($url, 'attr') . '" hx-target="#cart" hx-swap="outerHTML show:none"';
+$htmx    = static fn (string $url): string => 'hx-post="' . esc($url, 'attr') . '" hx-target="#cart" hx-swap="outerHTML"';
 ?>
 <div data-coupon>
     <?php if ($applied !== null) : ?>
