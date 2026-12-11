@@ -82,6 +82,39 @@ final class CatalogImporterTest extends DatabaseTestCase
         $this->assertSame(1, $this->db->table('product_images')->where('product_id', $pen)->countAllResults());
     }
 
+    public function testCategoriesTakeTheirPositionFromTheFileOrFromItsOrder(): void
+    {
+        $name    = static fn (string $text): array => [Locales::default() => $text];
+        $catalog = [
+            'categories' => [
+                ['key' => 'c', 'name' => $name('Cc')],
+                ['key' => 'a', 'name' => $name('Aa')],
+                ['key' => 'b', 'name' => $name('Bb'), 'position' => 7],
+                ['key' => 'a1', 'parent' => 'a', 'name' => $name('Child two')],
+                ['key' => 'a2', 'parent' => 'a', 'name' => $name('Child one')],
+            ],
+        ];
+        $position = fn (string $label): int => (int) $this->db->table('categories c')
+            ->join('category_translations t', 't.category_id = c.id')->where('t.name', $label)->get()->getRow('position');
+
+        (new CatalogImporter(images: new ProductImageService($this->config)))->import($catalog);
+
+        // The order of the file per level, an explicit position wins
+        $this->assertSame(0, $position('Cc'));
+        $this->assertSame(1, $position('Aa'));
+        $this->assertSame(7, $position('Bb'));
+        $this->assertSame(0, $position('Child two'));
+        $this->assertSame(1, $position('Child one'));
+
+        // Importing a file in another order moves the existing categories
+        $catalog['categories'] = [$catalog['categories'][1], $catalog['categories'][0]];
+        (new CatalogImporter(images: new ProductImageService($this->config)))->import($catalog);
+
+        $this->assertSame(0, $position('Aa'));
+        $this->assertSame(1, $position('Cc'));
+        $this->assertSame(7, $position('Bb'));
+    }
+
     public function testVariantsWithOptionsGtinAndSpecs(): void
     {
         $green   = $this->fixtures->jpeg(600, 600, 'pen-green.jpg');

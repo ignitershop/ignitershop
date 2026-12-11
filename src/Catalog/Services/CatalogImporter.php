@@ -35,7 +35,7 @@ use InvalidArgumentException;
  *
  *     {
  *       "categories": [
- *         {"key": "business", "name": {"sk": "Pre firmy"}, "business": true},
+ *         {"key": "business", "name": {"sk": "Pre firmy"}, "business": true, "position": 1},
  *         {"key": "pens", "parent": "business", "name": {"sk": "Perá"}, "description": {"sk": "…"}}
  *       ],
  *       "options": [
@@ -152,6 +152,7 @@ final class CatalogImporter
     {
         $stats   = ['categories' => 0, 'created' => 0, 'updated' => 0, 'images' => 0, 'documents' => 0, 'failed' => 0];
         $keys    = [];
+        $places  = [];
         $options = $this->options((array) ($catalog['options'] ?? []));
 
         foreach ((array) ($catalog['categories'] ?? []) as $category) {
@@ -159,9 +160,15 @@ final class CatalogImporter
                 continue;
             }
 
-            $key        = (string) ($category['key'] ?? '');
-            $parent     = isset($category['parent']) ? ($keys[(string) $category['parent']] ?? null) : null;
-            $keys[$key] = $this->category($category, $parent, $imageDirectory);
+            $key    = (string) ($category['key'] ?? '');
+            $parent = isset($category['parent']) ? ($keys[(string) $category['parent']] ?? null) : null;
+            // Without a "position" a category takes its place among the siblings in the file
+            $level      = $parent ?? 0;
+            $place      = $places[$level] ?? 0;
+            $position   = isset($category['position']) && is_numeric($category['position']) ? (int) $category['position'] : $place;
+            $keys[$key] = $this->category($category, $parent, $imageDirectory, $position);
+
+            $places[$level] = $place + 1;
             $stats['categories']++;
         }
 
@@ -239,7 +246,7 @@ final class CatalogImporter
     /**
      * @param array<string, mixed> $category
      */
-    private function category(array $category, ?int $parentId, string $directory = ''): int
+    private function category(array $category, ?int $parentId, string $directory = '', ?int $position = null): int
     {
         $translations = $this->translations($category, ['name', 'slug', 'description', 'meta_title', 'meta_description']);
         $default      = config('App')->defaultLocale;
@@ -262,9 +269,14 @@ final class CatalogImporter
             ? (int) $existing['id']
             : $this->categories->create([
                 'parent_id'   => $parentId,
+                'position'    => $position,
                 'is_business' => ($category['business'] ?? false) === true ? 1 : 0,
                 'is_active'   => ($category['active'] ?? true) === false ? 0 : 1,
             ], $translations);
+
+        if ($existing !== null && $position !== null) {
+            $this->db->table('categories')->where('id', $categoryId)->update(['position' => $position]);
+        }
 
         $this->categoryImage($categoryId, $category['image'] ?? null, $directory);
 
