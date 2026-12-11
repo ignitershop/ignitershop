@@ -26,6 +26,7 @@ final class AdminShopSettingsTest extends AdminFeatureTestCase
     {
         Services::resetSingle('settings');
         cache()->delete(ShopSettings::CACHE_KEY);
+        cache()->delete(ShopSettings::LOGO_CACHE_KEY);
 
         parent::tearDown();
     }
@@ -48,6 +49,13 @@ final class AdminShopSettingsTest extends AdminFeatureTestCase
         $this->assertStringContainsString('value="' . esc(config(Shop::class)->name, 'attr') . '"', (string) $result->response()->getBody());
     }
 
+    public function testTheLogoIsCachedForTheErrorPages(): void
+    {
+        $this->postAs($this->userInGroup('superadmin'), 'admin/shop', ['name' => 'Demo', 'logo' => '/assets/brand/shop.svg']);
+
+        $this->assertSame('assets/brand/shop.svg', cache(ShopSettings::LOGO_CACHE_KEY));
+    }
+
     public function testSuperadminRenamesTheShop(): void
     {
         $result = $this->postAs($this->userInGroup('superadmin'), 'admin/shop', [
@@ -62,6 +70,7 @@ final class AdminShopSettingsTest extends AdminFeatureTestCase
         $this->seeInDatabase('audit_logs', ['action' => 'settings.updated']);
         // Cached for the error pages, which never query the database
         $this->assertSame('Demo Dielňa', cache(ShopSettings::CACHE_KEY));
+        $this->assertSame('', cache(ShopSettings::LOGO_CACHE_KEY));
 
         // The storefront uses it at once
         $home = $this->get('/');

@@ -48,6 +48,12 @@ final readonly class ShopSettings
      */
     public const string CACHE_KEY = 'shop_name';
 
+    /**
+     * Cache key of the shop logo (a path under public/, empty for none) for
+     * the same pages.
+     */
+    public const string LOGO_CACHE_KEY = 'shop_logo';
+
     private Settings $settings;
 
     public function __construct(?Settings $settings = null)
@@ -73,6 +79,18 @@ final readonly class ShopSettings
         $values['adminLogo'] = is_scalar($adminLogo) ? (string) $adminLogo : '';
 
         return $values;
+    }
+
+    /**
+     * Caches the name and the logo for the error pages, which must not query
+     * the database.
+     */
+    public function cacheForErrorPages(): void
+    {
+        $all = $this->all();
+
+        cache()->save(self::CACHE_KEY, $all['name'], 0);
+        cache()->save(self::LOGO_CACHE_KEY, ltrim(trim($all['logo']), '/'), 0);
     }
 
     /**
@@ -144,7 +162,7 @@ final readonly class ShopSettings
 
         $after = $this->all();
 
-        cache()->save(self::CACHE_KEY, $after['name'], 0);
+        $this->cacheForErrorPages();
 
         $adminBefore = ['logo' => $before['adminLogo']];
         $adminAfter  = ['logo' => $after['adminLogo']];

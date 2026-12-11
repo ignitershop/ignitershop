@@ -50,6 +50,24 @@ final class RevenueChartTest extends CIUnitTestCase
         $this->assertStringContainsString('V' . (RevenueChart::PLOT_TOP + RevenueChart::CORNER_RADIUS), (string) $today['path']);
     }
 
+    public function testDayLabelsFollowTheLanguageOfTheAdmin(): void
+    {
+        $original = service('language')->getLocale();
+
+        try {
+            service('language')->setLocale('sk');
+            $slovak = (new RevenueChart($this->days([0, 100])))->layout()['bars'][1]['label'];
+
+            service('language')->setLocale('en');
+            $english = (new RevenueChart($this->days([0, 100])))->layout()['bars'][1]['label'];
+        } finally {
+            service('language')->setLocale($original);
+        }
+
+        $this->assertSame('19. 11.', $slovak);
+        $this->assertSame('19/11', $english);
+    }
+
     /**
      * @param list<int> $values gross cents, oldest first, ending 2026-11-19
      *

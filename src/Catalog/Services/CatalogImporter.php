@@ -152,7 +152,6 @@ final class CatalogImporter
     {
         $stats   = ['categories' => 0, 'created' => 0, 'updated' => 0, 'images' => 0, 'documents' => 0, 'failed' => 0];
         $keys    = [];
-        $places  = [];
         $options = $this->options((array) ($catalog['options'] ?? []));
 
         foreach ((array) ($catalog['categories'] ?? []) as $category) {
@@ -162,13 +161,9 @@ final class CatalogImporter
 
             $key    = (string) ($category['key'] ?? '');
             $parent = isset($category['parent']) ? ($keys[(string) $category['parent']] ?? null) : null;
-            // Without a "position" a category takes its place among the siblings in the file
-            $level      = $parent ?? 0;
-            $place      = $places[$level] ?? 0;
-            $position   = isset($category['position']) && is_numeric($category['position']) ? (int) $category['position'] : $place;
+            // Only an explicit "position" is applied to a category that exists; a new one without it goes to the end of its level
+            $position   = isset($category['position']) && is_numeric($category['position']) ? (int) $category['position'] : null;
             $keys[$key] = $this->category($category, $parent, $imageDirectory, $position);
-
-            $places[$level] = $place + 1;
             $stats['categories']++;
         }
 
@@ -275,7 +270,7 @@ final class CatalogImporter
             ], $translations);
 
         if ($existing !== null && $position !== null) {
-            $this->db->table('categories')->where('id', $categoryId)->update(['position' => $position]);
+            $this->categories->move($categoryId, $parentId, $position);
         }
 
         $this->categoryImage($categoryId, $category['image'] ?? null, $directory);

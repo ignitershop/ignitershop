@@ -300,6 +300,21 @@ Paths shown as `WRITEPATH/…` and `FCPATH/…` are relative to CodeIgniter's `w
 | `host` | `string` | `"shop.test"` |  | Host name of the local development site, without scheme or port (`.env`: `dev.host = myshop.test`, or the installation's Registrar). |
 | `users` | `array<string, list<string>>` | `["superadmin" => ["superadmin"], "admin" => ["admin"], "customer" => ["customer"]]` |  | The dev users, user name => their groups, each signing in as `<name>@<host>`. The seeder creates the missing ones and never touches an existing account with such an address; only an account in its listed groups is offered for one-click login. |
 
+### ErrorPages
+
+`IgniterShop\Core\Config\ErrorPages` · `.env`: `errorpages.<property>` · Registrar: `ErrorPages()` · see [Building a shop](building-a-shop.md)
+
+| Property | Type | Default | Kind | Meaning |
+|---|---|---|---|---|
+| `backgroundColor` | `string` | `"#ffffff"` |  | Page background of the 404 and production 500 page, a hex colour. |
+| `textColor` | `string` | `"#1c1917"` |  | Colour of the title and the shop name, a hex colour. |
+| `mutedColor` | `string` | `"#57534e"` |  | Colour of the message and the status code, a hex colour. |
+| `accentColor` | `string` | `"#1c1917"` |  | Background of the "Back to the home page" button, a hex colour. |
+| `buttonTextColor` | `string` | `"#ffffff"` |  | Text colour of the button, a hex colour. |
+| `font` | `string` | `''` |  | Font stack (web-safe fonts, names with spaces in single or double quotes, at most 200 characters; in `.env` wrap the value in quotes and use the other kind inside: `errorpages.font = "'Trebuchet MS', sans-serif"`). Empty: the system font. |
+
+A value that is not valid falls back to the default. The page also shows the shop's logo (the one in Settings › Shop, which is cached with the name when the settings are saved, else `Shop::$logo`; a picture under `public/`, with `$logoWidth` and `$logoHeight` as its largest size) in place of the shop's name when it is set; the page never reads the database, the session or the asset bundles.
+
 ### Install
 
 `IgniterShop\Core\Config\Install` · `.env`: `install.<property>` · Registrar: `Install()` · see [Base data of a new shop](install-data.md)

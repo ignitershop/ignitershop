@@ -82,37 +82,39 @@ final class CatalogImporterTest extends DatabaseTestCase
         $this->assertSame(1, $this->db->table('product_images')->where('product_id', $pen)->countAllResults());
     }
 
-    public function testCategoriesTakeTheirPositionFromTheFileOrFromItsOrder(): void
+    public function testNewCategoriesAreAppendedInFileOrderAndAnExplicitPositionMovesOne(): void
     {
-        $name    = static fn (string $text): array => [Locales::default() => $text];
-        $catalog = [
-            'categories' => [
-                ['key' => 'c', 'name' => $name('Cc')],
-                ['key' => 'a', 'name' => $name('Aa')],
-                ['key' => 'b', 'name' => $name('Bb'), 'position' => 7],
-                ['key' => 'a1', 'parent' => 'a', 'name' => $name('Child two')],
-                ['key' => 'a2', 'parent' => 'a', 'name' => $name('Child one')],
-            ],
-        ];
+        $name     = static fn (string $text): array => [Locales::default() => $text];
         $position = fn (string $label): int => (int) $this->db->table('categories c')
             ->join('category_translations t', 't.category_id = c.id')->where('t.name', $label)->get()->getRow('position');
+        $import = fn (array $categories) => (new CatalogImporter(images: new ProductImageService($this->config)))->import(['categories' => $categories]);
 
-        (new CatalogImporter(images: new ProductImageService($this->config)))->import($catalog);
+        // The shop's menu already has two top categories, arranged by hand
+        $import([['key' => 'a', 'name' => $name('Aa')], ['key' => 'b', 'name' => $name('Bb')]]);
 
-        // The order of the file per level, an explicit position wins
-        $this->assertSame(0, $position('Cc'));
-        $this->assertSame(1, $position('Aa'));
-        $this->assertSame(7, $position('Bb'));
-        $this->assertSame(0, $position('Child two'));
-        $this->assertSame(1, $position('Child one'));
+        foreach (['Aa' => 5, 'Bb' => 2] as $label => $place) {
+            $id = (int) $this->grabFromDatabase('category_translations', 'category_id', ['name' => $label]);
+            $this->db->table('categories')->where('id', $id)->update(['position' => $place]);
+        }
 
-        // Importing a file in another order moves the existing categories
-        $catalog['categories'] = [$catalog['categories'][1], $catalog['categories'][0]];
-        (new CatalogImporter(images: new ProductImageService($this->config)))->import($catalog);
+        // New ones go after the existing ones, in the order of the file; the existing ones keep their places
+        $import([
+            ['key' => 'y', 'name' => $name('Yy')],
+            ['key' => 'a', 'name' => $name('Aa')],
+            ['key' => 'x', 'name' => $name('Xx')],
+            ['key' => 'b', 'name' => $name('Bb')],
+        ]);
 
-        $this->assertSame(0, $position('Aa'));
-        $this->assertSame(1, $position('Cc'));
-        $this->assertSame(7, $position('Bb'));
+        $this->assertSame(2, $position('Bb'));
+        $this->assertSame(5, $position('Aa'));
+        $this->assertGreaterThan(5, $position('Yy'));
+        $this->assertGreaterThan($position('Yy'), $position('Xx'));
+
+        // An explicit position moves an existing category
+        $import([['key' => 'b', 'name' => $name('Bb'), 'position' => 9]]);
+
+        $this->assertSame(9, $position('Bb'));
+        $this->assertSame(5, $position('Aa'));
     }
 
     public function testVariantsWithOptionsGtinAndSpecs(): void
