@@ -97,7 +97,7 @@
         <tbody>
             <?php foreach ($order->vat_breakdown as $row) : ?>
                 <tr>
-                    <th scope="row" class="py-0.5 text-left font-normal"><?= esc((string) $row['rate']); ?> %</th>
+                    <th scope="row" class="py-0.5 text-left font-normal"><?= esc(format_percent((string) $row['rate'])); ?></th>
                     <td><?= esc(format_money((int) $row['net'])); ?></td>
                     <td><?= esc(format_money((int) $row['vat'])); ?></td>
                     <td><?= esc(format_money((int) $row['gross'])); ?></td>
