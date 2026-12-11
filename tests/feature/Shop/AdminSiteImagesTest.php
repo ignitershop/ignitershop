@@ -127,6 +127,28 @@ final class AdminSiteImagesTest extends AdminFeatureTestCase
         $this->assertSame('', setting('Admin.logo'));
     }
 
+    public function testTheDarkAdminLogoIsUploadedAndRemoved(): void
+    {
+        $this->uploads->send(['uploads' => ['adminLogoDark' => $this->uploads->jpeg()]]);
+
+        $this->postAs($this->userInGroup('superadmin'), 'admin/shop', ['name' => 'Demo obchod'])->assertRedirectTo(url_to('admin-shop-settings'));
+        Services::resetSingle('settings');
+        $dark = (string) setting('Admin.logoDark');
+
+        $this->assertStringStartsWith($this->uploads->folder(), $dark);
+        $this->assertSame('', (string) setting('Admin.logo'));
+
+        // A path that leaves public/ is refused
+        $this->uploads->send([]);
+        $result = $this->postAs($this->userInGroup('superadmin'), 'admin/shop', ['name' => 'Demo obchod', 'adminLogoDark' => '../x.svg']);
+        $result->assertOK();
+        $this->assertStringContainsString(esc(lang('Shop.admin.invalidLogo')), (string) $result->response()->getBody());
+
+        $this->postAs($this->userInGroup('superadmin'), 'admin/shop', ['name' => 'Demo obchod', 'adminLogoDark' => ''])->assertRedirect();
+        Services::resetSingle('settings');
+        $this->assertSame('', setting('Admin.logoDark'));
+    }
+
     public function testTheLibraryListsUploadedPicturesForStaffWithSettings(): void
     {
         $this->uploads->send(['uploads' => ['heroImage2' => $this->uploads->jpeg()]]);

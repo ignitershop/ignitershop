@@ -27,10 +27,17 @@ class Admin extends BaseConfig
     /**
      * Logo in the sidebar instead of the name, a path relative to public/,
      * e.g. 'assets/brand/admin-logo.svg'. The sidebar is light in the light
-     * theme and dark in the dark one, so the logo must read on both.
-     * Empty: the name as text, else the IgniterShop logo.
+     * theme and dark in the dark one, so the logo must read on both, unless
+     * $logoDark is set. Empty: the name as text, else the IgniterShop logo.
      */
     public string $logo = '';
+
+    /**
+     * Optional logo for the dark theme, a path relative to public/. The
+     * sidebar shows it instead of $logo in the dark theme; empty: $logo is
+     * shown in both themes. Has no effect without $logo.
+     */
+    public string $logoDark = '';
 
     /**
      * Primary colour (buttons, links, checked controls, the active menu
