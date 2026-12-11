@@ -18,7 +18,7 @@ $oldResolution = (string) old('desired_resolution');
 <?= $this->section('title'); ?><?= esc(lang('Returns.complaint.title')); ?><?= $this->endSection(); ?>
 
 <?= $this->section('content'); ?>
-    <p class="mb-4 text-sm"><a href="<?= esc($orderUrl, 'attr'); ?>" class="underline underline-offset-4" data-back-to-order><span aria-hidden="true">←</span> <?= esc(lang('Returns.backToOrder', [$order->number])); ?></a></p>
+    <p class="mb-4 text-sm"><a href="<?= esc($orderUrl, 'attr'); ?>" class="underline underline-offset-4" data-back-to-order><span aria-hidden="true">←</span> <?= esc(lang('Returns.orderLink', [$order->number])); ?></a></p>
 
     <h1 class="text-3xl sm:text-4xl"><?= esc(lang('Returns.complaint.title')); ?></h1>
     <p class="mt-2 text-stone-700"><?= esc(lang('Returns.complaint.forOrder', [$order->number])); ?></p>

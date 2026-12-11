@@ -24,7 +24,7 @@
     <?= $this->include('IgniterShop\Returns\Views\Shop\_withdrawal_details'); ?>
 
     <p class="mt-8 flex flex-wrap gap-4">
-        <a href="<?= esc($orderUrl, 'attr'); ?>" class="btn btn-primary" data-back-to-order><?= esc(lang('Returns.toOrder')); ?></a>
+        <a href="<?= esc($orderUrl, 'attr'); ?>" class="btn btn-primary" data-back-to-order><?= esc(lang('Returns.backToOrder')); ?></a>
         <a href="<?= esc(site_url('/'), 'attr'); ?>" class="btn btn-secondary"><?= esc(lang('Returns.backToShop')); ?></a>
     </p>
 <?= $this->endSection(); ?>

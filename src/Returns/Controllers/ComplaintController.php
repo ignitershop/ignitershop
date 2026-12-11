@@ -13,6 +13,7 @@ use IgniterShop\Returns\Config\Returns as ReturnsConfig;
 use IgniterShop\Returns\Entities\Complaint;
 use IgniterShop\Returns\Enums\DesiredResolution;
 use IgniterShop\Returns\Exceptions\ReturnsException;
+use IgniterShop\Returns\Libraries\OrderPageFrame;
 use IgniterShop\Returns\Models\ComplaintModel;
 use IgniterShop\Returns\Services\ComplaintService;
 use Override;
@@ -33,7 +34,7 @@ class ComplaintController extends ReturnsController
 
         $items = model(OrderItemModel::class, false)->forOrder($order->id);
 
-        return view('IgniterShop\Returns\Views\Shop\complaint_form', $this->frame($order) + [
+        return view('IgniterShop\Returns\Views\Shop\complaint_form', OrderPageFrame::for($order) + [
             'order'         => $order,
             'items'         => $items,
             'itemImages'    => (new OrderItemImages())->forPage($items, 64),
@@ -93,7 +94,7 @@ class ComplaintController extends ReturnsController
 
         $this->noIndex();
 
-        return view('IgniterShop\Returns\Views\Shop\complaint_sent', $this->frame($order) + [
+        return view('IgniterShop\Returns\Views\Shop\complaint_sent', OrderPageFrame::for($order) + [
             'order'     => $order,
             'complaint' => $complaint,
         ]);

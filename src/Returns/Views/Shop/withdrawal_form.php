@@ -16,13 +16,15 @@
  */
 $oldQuantities = old('quantities');
 $oldQuantities = is_array($oldQuantities) ? $oldQuantities : [];
+// An unticked box posts nothing, so a re-shown form tells a posted one apart by this marker
+$wasPosted = old('quantities_sent') === '1';
 ?>
 <?= $this->extend($owner ? config('Layouts')->account : config('Layouts')->shop); ?>
 
 <?= $this->section('title'); ?><?= esc(lang('Returns.withdrawal.title')); ?><?= $this->endSection(); ?>
 
 <?= $this->section('content'); ?>
-    <p class="mb-4 text-sm"><a href="<?= esc($orderUrl, 'attr'); ?>" class="underline underline-offset-4" data-back-to-order><span aria-hidden="true">←</span> <?= esc(lang('Returns.backToOrder', [$order->number])); ?></a></p>
+    <p class="mb-4 text-sm"><a href="<?= esc($orderUrl, 'attr'); ?>" class="underline underline-offset-4" data-back-to-order><span aria-hidden="true">←</span> <?= esc(lang('Returns.orderLink', [$order->number])); ?></a></p>
 
     <h1 class="text-3xl sm:text-4xl"><?= esc(lang('Returns.withdrawal.title')); ?></h1>
     <p class="mt-2 text-stone-700"><?= esc(lang('Returns.withdrawal.forOrder', [$order->number])); ?></p>
@@ -46,6 +48,7 @@ $oldQuantities = is_array($oldQuantities) ? $oldQuantities : [];
     <?php else : ?>
         <form method="post" action="<?= esc(url_to('withdrawal-submit', $order->public_id), 'attr'); ?>" class="mt-8 space-y-4">
             <?= csrf_field(); ?>
+            <input type="hidden" name="quantities_sent" value="1">
 
             <fieldset class="panel px-5 py-4">
                 <legend class="font-semibold"><?= esc(lang('Returns.withdrawal.items')); ?></legend>
@@ -65,7 +68,7 @@ $oldQuantities = is_array($oldQuantities) ? $oldQuantities : [];
                             <?php if ($line['quantity'] === 1) : ?>
                                 <?php /* A single piece is a tick; the server reads a missing key as none */ ?>
                                 <label class="flex shrink-0 items-center gap-2 font-medium">
-                                    <input type="checkbox" id="<?= esc($fieldId, 'attr'); ?>" name="<?= esc($name, 'attr'); ?>" value="1"<?= ($oldQuantities === [] || (int) ($oldQuantities[(string) $item->id] ?? 0) > 0) ? ' checked' : ''; ?>>
+                                    <input type="checkbox" id="<?= esc($fieldId, 'attr'); ?>" name="<?= esc($name, 'attr'); ?>" value="1"<?= (! $wasPosted || (int) ($oldQuantities[(string) $item->id] ?? 0) > 0) ? ' checked' : ''; ?>>
                                     <?= esc(lang('Returns.withdrawal.returning')); ?>
                                 </label>
                             <?php else : ?>

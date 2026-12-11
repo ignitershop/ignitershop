@@ -8,8 +8,8 @@ return [
     'lookupSubmit'    => 'Poslať odkaz',
     'linkSent'        => 'Ak objednávka s týmto číslom a e-mailom existuje, poslali sme na jej e-mailovú adresu odkaz na formulár.',
     'backToShop'      => 'Späť do obchodu',
-    'backToOrder'     => 'Objednávka {0}',
-    'toOrder'         => 'Späť na objednávku',
+    'orderLink'       => 'Objednávka {0}',
+    'backToOrder'     => 'Späť na objednávku',
 
     'withdrawal' => [
         'title'                 => 'Odstúpenie od zmluvy',
@@ -22,7 +22,7 @@ return [
         'closed'                => 'Odstúpiť od zmluvy už nie je možné. Ak máte otázky, napíšte nám.',
         'nothingLeft'           => 'Pri tejto objednávke už nie je čo vrátiť.',
         'items'                 => 'Ktorý tovar vraciate',
-        'itemsHint'             => 'Pri položkách, ktoré si ponechávate, nastavte počet na 0.',
+        'itemsHint'             => 'Odškrtnite alebo nastavte na 0 tovar, ktorý si ponechávate.',
         'returning'             => 'Vraciam',
         'reasonHint'            => 'Dôvod uvádzať nemusíte.',
         'ibanHint'              => 'Na tento účet vám vrátime platbu.',
@@ -105,10 +105,10 @@ return [
     ],
 
     'desiredResolutionHint' => [
-        'repair'      => 'Chybu opravíme.',
-        'replacement' => 'Pošleme vám nový kus.',
-        'discount'    => 'Tovar si ponecháte a my vám znížime cenu.',
-        'refund'      => 'Tovar vrátite a my vám vrátime peniaze.',
+        'repair'      => 'Oprava chyby',
+        'replacement' => 'Výmena za nový kus',
+        'discount'    => 'Zľava z ceny, tovar si ponecháte',
+        'refund'      => 'Vrátenie peňazí po vrátení tovaru',
     ],
 
     'desiredResolution' => [

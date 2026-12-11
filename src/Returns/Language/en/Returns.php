@@ -8,8 +8,8 @@ return [
     'lookupSubmit'    => 'Send the link',
     'linkSent'        => 'If an order with this number and e-mail exists, we have sent a link to the form to its e-mail address.',
     'backToShop'      => 'Back to the shop',
-    'backToOrder'     => 'Order {0}',
-    'toOrder'         => 'Back to the order',
+    'orderLink'       => 'Order {0}',
+    'backToOrder'     => 'Back to the order',
 
     'withdrawal' => [
         'title'                 => 'Withdrawal from the contract',
@@ -22,7 +22,7 @@ return [
         'closed'                => 'It is no longer possible to withdraw from the contract. If you have any questions, write to us.',
         'nothingLeft'           => 'There is nothing left to return from this order.',
         'items'                 => 'Which goods you are returning',
-        'itemsHint'             => 'Set the quantity to 0 for the items you are keeping.',
+        'itemsHint'             => 'Untick, or set to 0, the goods you are keeping.',
         'returning'             => 'Returning',
         'reasonHint'            => 'You do not have to give a reason.',
         'ibanHint'              => 'We will refund your payment to this account.',
@@ -105,10 +105,10 @@ return [
     ],
 
     'desiredResolutionHint' => [
-        'repair'      => 'We fix the fault.',
-        'replacement' => 'We send you a new piece.',
-        'discount'    => 'You keep the goods and we lower the price.',
-        'refund'      => 'You return the goods and we refund the price.',
+        'repair'      => 'Fix the fault',
+        'replacement' => 'Swap for a new piece',
+        'discount'    => 'Price reduction, you keep the goods',
+        'refund'      => 'Money back once the goods are returned',
     ],
 
     'desiredResolution' => [

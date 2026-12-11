@@ -12,6 +12,7 @@ use IgniterShop\Returns\Config\Returns as ReturnsConfig;
 use IgniterShop\Returns\Entities\Withdrawal;
 use IgniterShop\Returns\Exceptions\ReturnsException;
 use IgniterShop\Returns\Libraries\IbanCipher;
+use IgniterShop\Returns\Libraries\OrderPageFrame;
 use IgniterShop\Returns\Libraries\WithdrawalWindow;
 use IgniterShop\Returns\Models\WithdrawalModel;
 use IgniterShop\Returns\Services\WithdrawalService;
@@ -36,7 +37,7 @@ class WithdrawalController extends ReturnsController
 
         $eligible = $window->eligibleItems($order);
 
-        return view('IgniterShop\Returns\Views\Shop\withdrawal_form', $this->frame($order) + [
+        return view('IgniterShop\Returns\Views\Shop\withdrawal_form', OrderPageFrame::for($order) + [
             'order'            => $order,
             'itemImages'       => (new OrderItemImages())->forPage(array_map(static fn (array $line): OrderItem => $line['item'], $eligible), 64),
             'open'             => $window->isOpen($order),
@@ -90,7 +91,7 @@ class WithdrawalController extends ReturnsController
 
         $this->noIndex();
 
-        return view('IgniterShop\Returns\Views\Shop\withdrawal_sent', $this->frame($order) + [
+        return view('IgniterShop\Returns\Views\Shop\withdrawal_sent', OrderPageFrame::for($order) + [
             'order'           => $order,
             'withdrawal'      => $withdrawal,
             'iban'            => $iban === null ? null : IbanCipher::mask($iban),

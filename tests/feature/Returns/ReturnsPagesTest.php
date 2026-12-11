@@ -285,6 +285,53 @@ final class ReturnsPagesTest extends DatabaseTestCase
         }
     }
 
+    public function testASignedInNonOwnerKeepsTheShopLayoutAndASignedBackLink(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1], ['userId' => (int) $this->makeUser()->id]);
+        $this->grantAccess($order);
+
+        $result = $this->actingAs($this->makeUser())->get('withdrawal/' . $order->public_id);
+
+        $result->assertOK();
+        $body = html_entity_decode((string) $result->getBody());
+        $this->assertStringNotContainsString('<nav aria-label="' . lang('Account.nav.label') . '"', $body);
+        $this->assertStringContainsString('orders/' . $order->public_id . '?expires=', $body);
+    }
+
+    public function testAnUntickedSinglePieceIsLeftOutAndATickedOneIsWithdrawn(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1, $this->makeVariant('B-1', 1000) => 1]);
+        $this->grantAccess($order);
+        $kept = (int) $this->grabFromDatabase('order_items', 'id', ['order_id' => $order->id, 'sku' => 'A-1']);
+        $sent = (int) $this->grabFromDatabase('order_items', 'id', ['order_id' => $order->id, 'sku' => 'B-1']);
+
+        $this->postForm('withdrawal/' . $order->public_id, ['quantities_sent' => '1', 'quantities' => [(string) $sent => '1'], 'confirm' => '1']);
+
+        $withdrawal = model(WithdrawalModel::class, false)->where('order_id', $order->id)->first();
+        $this->assertInstanceOf(Withdrawal::class, $withdrawal);
+        $this->assertSame([$sent], array_column($withdrawal->items, 'order_item_id'));
+        $this->assertNotContains($kept, array_column($withdrawal->items, 'order_item_id'));
+    }
+
+    public function testTheFormAfterAnErrorKeepsUntickedPiecesUnticked(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $this->grantAccess($order);
+
+        $first = $this->get('withdrawal/' . $order->public_id);
+        $this->assertMatchesRegularExpression('#name="quantities_sent" value="1"#', (string) $first->getBody());
+        $this->assertMatchesRegularExpression('#<input type="checkbox"[^>]*checked#', (string) $first->getBody());
+
+        // Nothing ticked and no confirmation: the form comes back with an error
+        $this->postForm('withdrawal/' . $order->public_id, ['quantities_sent' => '1'])->assertRedirectTo(url_to('withdrawal-form', $order->public_id));
+        $this->withSession();
+
+        $again = (string) $this->get('withdrawal/' . $order->public_id)->getBody();
+
+        $this->assertMatchesRegularExpression('#<input type="checkbox"#', $again);
+        $this->assertDoesNotMatchRegularExpression('#<input type="checkbox"[^>]*checked#', $again);
+    }
+
     public function testTheAccountOrderListHasTheWithdrawalButton(): void
     {
         $user   = $this->makeCustomerUser('jana@example.com');
