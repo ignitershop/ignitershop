@@ -113,6 +113,7 @@ return [
     ],
     'shop' => [
         'title'      => 'Order {0}',
+        'allOrders'  => 'All orders',
         'thanks'     => 'Thank you for your order.',
         'progress'   => 'Order progress',
         'stepDone'   => 'done',

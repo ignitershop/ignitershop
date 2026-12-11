@@ -85,6 +85,26 @@ final class ReturnsPagesTest extends DatabaseTestCase
         $result->assertSee(lang('Returns.withdrawal.madeToMeasure'));
     }
 
+    public function testTheReturnsBoxOffersWithdrawalAsPrimaryAndComplaintAsSecondaryButton(): void
+    {
+        $order = $this->moveOrderTo($this->placeOrder([$this->makeVariant('A-1', 1000) => 1]), Status::Shipped, 2);
+
+        $body = (string) $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->getBody();
+
+        $this->assertMatchesRegularExpression('#class="btn btn-primary"[^>]*data-withdrawal-button#', $body);
+        $this->assertMatchesRegularExpression('#class="btn btn-secondary"[^>]*data-complaint-link#', $body);
+    }
+
+    public function testTheComplaintButtonIsPrimaryWhenWithdrawalIsGone(): void
+    {
+        $order = $this->moveOrderTo($this->placeOrder([$this->makeVariant('A-1', 1000) => 1]), Status::Shipped, 30);
+
+        $body = (string) $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->getBody();
+
+        $this->assertStringNotContainsString('data-withdrawal-button', $body);
+        $this->assertMatchesRegularExpression('#class="btn btn-primary"[^>]*data-complaint-link#', $body);
+    }
+
     public function testTheButtonIsGoneAfterTheDeadline(): void
     {
         $order = $this->moveOrderTo($this->placeOrder([$this->makeVariant('A-1', 1000) => 1]), Status::Shipped, 30);
