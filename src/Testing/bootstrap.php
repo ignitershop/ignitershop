@@ -169,8 +169,8 @@ foreach (Publisher::discover() as $publisher) {
 
 unset($packageRoot, $testApp, $publisher);
 
-if (env('database.tests.DBDriver') !== 'MySQLi') {
-    fwrite(STDERR, "The tests need MariaDB or MySQL: set the database.tests connection in a .env in the package root.\n");
+if (LocalEnv::get('database.tests.DBDriver') !== 'MySQLi') {
+    fwrite(STDERR, "The tests need MariaDB or MySQL: set the database.tests connection in a .env in the package root (or as database_tests_* environment variables).\n");
 
     exit(1);
 }
