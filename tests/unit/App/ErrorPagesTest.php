@@ -7,6 +7,7 @@ namespace Tests\Unit\App;
 use Closure;
 use CodeIgniter\Events\Events;
 use CodeIgniter\Test\CIUnitTestCase;
+use IgniterShop\Core\Config\ErrorPages;
 
 /**
  * The branded error views, rendered the way the exception handler does:
@@ -77,6 +78,42 @@ final class ErrorPagesTest extends CIUnitTestCase
     public function testProductionPageFallsBackTo500(): void
     {
         $this->assertStringContainsString('>500<', self::render('production', ['code' => 0]));
+    }
+
+    public function testInvalidThemeValuesFallBackToTheDefaults(): void
+    {
+        $config                  = new ErrorPages();
+        $config->backgroundColor = 'red; } body { display: none';
+        $config->accentColor     = '#b45309';
+        $config->font            = 'Georgia, "x"; }';
+
+        $theme = $config->theme();
+
+        $this->assertSame(ErrorPages::DEFAULTS['background'], $theme['background']);
+        $this->assertSame('#b45309', $theme['accent']);
+        $this->assertSame(ErrorPages::DEFAULTS['font'], $theme['font']);
+
+        $config->font = "Georgia, 'Times New Roman', serif";
+        $this->assertSame("Georgia, 'Times New Roman', serif", $config->theme()['font']);
+    }
+
+    public function testThePageUsesTheConfiguredColoursAndNeverAnInvalidOne(): void
+    {
+        $config = config(ErrorPages::class);
+        $before = [$config->backgroundColor, $config->accentColor];
+
+        $config->backgroundColor = '#faf5ee';
+        $config->accentColor     = 'url(javascript:x)';
+
+        try {
+            $html = self::render('error_404', ['message' => 'x', 'code' => 404]);
+        } finally {
+            [$config->backgroundColor, $config->accentColor] = $before;
+        }
+
+        $this->assertStringContainsString('background: #faf5ee;', $html);
+        $this->assertStringNotContainsString('javascript', $html);
+        $this->assertStringContainsString('background: ' . ErrorPages::DEFAULTS['accent'] . ';', $html);
     }
 
     /**
