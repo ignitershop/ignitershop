@@ -36,7 +36,7 @@ The PDF is still generated and downloadable in the admin and in the customer's a
 
 ### The look of the PDF
 
-The PDF takes its colours from the e-mail theme (`Config\Mail::emailTheme()`: the accent, text, muted, border and background colours), so a shop that styled its e-mails gets matching invoices. The logo is the one in Settings › Shop (a file under `public/`, PNG, JPEG, WebP or SVG), embedded in the file at the width of `Mail::$emailLogoWidth`; without one the supplier's name stands in its place. The font stays DejaVu Sans, which covers Slovak diacritics. To change the markup, override `Invoices\Views\Pdf\document` (see [themes](themes.md)).
+The PDF takes its colours from the e-mail theme (`Config\Mail::emailTheme()`), so a shop that styled its e-mails gets matching invoices: the text, muted and border colours, the card colour for the payment box, and the accent only for the rules. The logo is the e-mail logo, `Mail::$emailLogo`, when it is a path on this site (`/img/mail.png`) to a PNG, JPEG, WebP or SVG file under `public/` of up to 1 MB; it is embedded in the file at the width of `Mail::$emailLogoWidth` (at most 60 px high). The storefront logo is not used, as it is made for a dark band and is often white. Without such a logo (an address, a missing file, or a raster image on a server without ext-gd) the supplier's name stands in its place. The font stays DejaVu Sans, which covers Slovak diacritics. Invoices already stored keep their PDF; only newly issued ones get the new look. To change the markup, override `Invoices\Views\Pdf\document` (see [themes](themes.md)).
 
 ### Cards on the admin invoice detail: `detailCards`
 

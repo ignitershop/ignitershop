@@ -27,6 +27,8 @@ use RuntimeException;
  */
 final class InvoicePdf
 {
+    private const int MAX_LOGO_BYTES = 1_048_576;
+
     /**
      * The HTML the PDF is rendered from.
      */
@@ -59,20 +61,34 @@ final class InvoicePdf
     }
 
     /**
-     * The shop's logo (Settings › Shop, a file under public/) as a data URI,
-     * since dompdf runs without remote access. Null without a readable
-     * logo: the invoice then shows the supplier's name instead.
+     * The e-mail logo (`Config\Mail::$emailLogo`) as a data URI when it is a
+     * path on this site (`/img/mail.png`) to a file under public/, since
+     * dompdf runs without remote access. The storefront logo is not used:
+     * it is made for a dark band and is often white. Null for an address,
+     * a missing, oversized (over 1 MB) or linked-out file, and for a raster
+     * image without ext-gd: the invoice then shows the supplier's name.
      */
     public function logo(): ?string
     {
-        $logo = ltrim(trim((string) setting('Shop.logo')), '/');
-        $type = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp', 'svg' => 'image/svg+xml'][strtolower(pathinfo($logo, PATHINFO_EXTENSION))] ?? null;
+        $logo = trim(config(Mail::class)->emailLogo);
 
-        if ($logo === '' || $type === null || str_contains($logo, '..') || ! is_file(FCPATH . $logo)) {
+        if ($logo === '' || ! str_starts_with($logo, '/') || str_starts_with($logo, '//')) {
             return null;
         }
 
-        $bytes = file_get_contents(FCPATH . $logo);
+        $extension = strtolower(pathinfo($logo, PATHINFO_EXTENSION));
+        $type      = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp', 'svg' => 'image/svg+xml'][$extension] ?? null;
+        $public    = realpath(FCPATH);
+        $file      = realpath(FCPATH . ltrim($logo, '/'));
+
+        if ($type === null || ($extension !== 'svg' && ! QrImage::canRenderPng())
+                           || $public === false || $file === false
+                           || ! str_starts_with($file, rtrim($public, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
+                           || ! is_file($file) || (int) filesize($file) > self::MAX_LOGO_BYTES) {
+            return null;
+        }
+
+        $bytes = file_get_contents($file);
 
         return $bytes === false ? null : 'data:' . $type . ';base64,' . base64_encode($bytes);
     }

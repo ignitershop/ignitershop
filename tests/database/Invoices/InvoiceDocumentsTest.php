@@ -17,6 +17,7 @@ use IgniterShop\Invoices\Libraries\UblInvoiceExporter;
 use IgniterShop\Invoices\Models\InvoiceModel;
 use IgniterShop\Invoices\Services\InvoiceDocuments;
 use IgniterShop\Invoices\Services\InvoiceService;
+use IgniterShop\Mail\Config\Mail;
 use IgniterShop\Payments\Config\Payments;
 use IgniterShop\Payments\Data\PaymentQr;
 use IgniterShop\Settings\Validation\SettingsRules;
@@ -98,24 +99,54 @@ final class InvoiceDocumentsTest extends DatabaseTestCase
         $this->assertStringNotContainsString('23.00', $html);
     }
 
-    public function testTheShopLogoIsEmbeddedAsADataUri(): void
+    public function testTheEmailLogoIsEmbeddedAsADataUri(): void
     {
         $file = FCPATH . 'invoice-pdf-test-logo.svg';
         file_put_contents($file, '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>');
+        $mail     = config(Mail::class);
+        $previous = $mail->emailLogo;
 
         try {
-            setting('Shop.logo', 'invoice-pdf-test-logo.svg');
-            $invoice = $this->invoice();
-            $html    = (new InvoicePdf())->html($invoice);
+            $mail->emailLogo = '/invoice-pdf-test-logo.svg';
+            $invoice         = $this->invoice();
+            $html            = (new InvoicePdf())->html($invoice);
 
             $this->assertStringContainsString('data-logo', $html);
             $this->assertStringContainsString('data:image/svg+xml;base64,', $html);
 
-            setting('Shop.logo', 'missing-logo.png');
+            // The storefront logo is not the invoice's: with no e-mail logo the supplier's name stands in
+            $mail->emailLogo = '';
+            setting('Shop.logo', 'invoice-pdf-test-logo.svg');
             $this->assertStringNotContainsString('data-logo', (new InvoicePdf())->html($invoice));
         } finally {
             @unlink($file);
+            $mail->emailLogo = $previous;
             setting()->forget('Shop.logo');
+        }
+    }
+
+    public function testNoLogoFromAnAddressAMissingOversizedOrLinkedOutFile(): void
+    {
+        $big     = FCPATH . 'invoice-pdf-test-big.svg';
+        $link    = FCPATH . 'invoice-pdf-test-link.svg';
+        $outside = WRITEPATH . 'invoice-pdf-test-outside.svg';
+        $svg     = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>';
+        file_put_contents($big, $svg . str_repeat(' ', 1_048_577));
+        file_put_contents($outside, $svg);
+        symlink($outside, $link);
+        $mail     = config(Mail::class);
+        $previous = $mail->emailLogo;
+
+        try {
+            foreach (['https://example.com/logo.png', '//example.com/logo.png', '/missing-logo.png', '/invoice-pdf-test-big.svg', '/invoice-pdf-test-link.svg', '/../writable/invoice-pdf-test-outside.svg'] as $logo) {
+                $mail->emailLogo = $logo;
+                $this->assertNull((new InvoicePdf())->logo(), $logo);
+            }
+        } finally {
+            @unlink($link);
+            @unlink($big);
+            @unlink($outside);
+            $mail->emailLogo = $previous;
         }
     }
 

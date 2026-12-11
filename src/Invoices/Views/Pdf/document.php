@@ -8,7 +8,7 @@
  * @var array<string, mixed>               $data
  * @var string                             $locale
  * @var array<string, mixed>               $theme    the e-mail theme (Config\Mail::emailTheme()): colours of the PDF
- * @var string|null                        $logo     the shop's logo as a data URI
+ * @var string|null                        $logo     the e-mail logo as a data URI
  * @var bool                               $vatPayer
  * @var \IgniterShop\Payments\Data\PaymentQr|null $qr       payment QR code of an unpaid bank transfer invoice
  * @var string|null                        $qrImage  its PNG as a data URI
@@ -30,7 +30,7 @@ $accent    = (string) $theme['button'];
 $ink       = (string) $theme['text'];
 $muted     = (string) $theme['muted'];
 $border    = (string) $theme['border'];
-$panel     = (string) $theme['background'];
+$panel     = (string) $theme['card'];
 $cell      = 'padding: 5px 6px; border-bottom: 1px solid ' . $border . ';';
 $right     = $cell . ' text-align: right;';
 $head      = 'padding: 5px 6px; border-bottom: 2px solid ' . $accent . '; text-align: left; font-weight: bold; font-size: 8pt; color: ' . $muted . ';';
@@ -47,13 +47,13 @@ $headRight = $head . ' text-align: right;';
         <tr>
             <td style="vertical-align: top;">
                 <?php if ($logo !== null) : ?>
-                    <img src="<?= esc($logo); ?>" alt="<?= esc($text($seller, 'name'), 'attr'); ?>" style="width: <?= (int) $theme['logoWidth']; ?>px;" data-logo>
+                    <img src="<?= esc($logo); ?>" alt="<?= esc($text($seller, 'name'), 'attr'); ?>" style="width: <?= (int) $theme['logoWidth']; ?>px; max-height: 60px;" data-logo>
                 <?php else : ?>
                     <div style="font-size: 14pt; font-weight: bold;"><?= esc($text($seller, 'company') !== '' ? $text($seller, 'company') : $text($seller, 'name')); ?></div>
                 <?php endif; ?>
             </td>
             <td style="vertical-align: top; text-align: right;">
-                <div style="font-size: 16pt; font-weight: bold; color: <?= $accent; ?>;" data-title><?= esc($t($invoice->isCreditNote() ? 'creditNoteTitle' : 'invoiceTitle', [$invoice->number])); ?></div>
+                <div style="font-size: 16pt; font-weight: bold;" data-title><?= esc($t($invoice->isCreditNote() ? 'creditNoteTitle' : 'invoiceTitle', [$invoice->number])); ?></div>
                 <?php if ($preceding !== null) : ?>
                     <div style="margin-top: 4px; color: <?= $muted; ?>;"><?= esc($t('references', [$text($preceding, 'number'), $date($preceding['issue_date'] ?? '')])); ?></div>
                 <?php endif; ?>
@@ -197,7 +197,7 @@ $headRight = $head . ' text-align: right;';
                     <?php if ((int) ($totals['prepaid'] ?? 0) !== 0) : ?>
                         <tr><td style="padding: 2px 0;"><?= esc($t('prepaid')); ?></td><td style="text-align: right;"><?= esc($money($totals['prepaid'] ?? 0)); ?></td></tr>
                     <?php endif; ?>
-                    <tr><td style="padding: 2px 0; font-weight: bold; color: <?= $accent; ?>;"><?= esc($t($invoice->isCreditNote() ? 'refund' : 'payable')); ?></td><td style="text-align: right; font-weight: bold; color: <?= $accent; ?>;"><?= esc($money($totals['payable'] ?? 0)); ?></td></tr>
+                    <tr><td style="padding: 2px 0; font-weight: bold;"><?= esc($t($invoice->isCreditNote() ? 'refund' : 'payable')); ?></td><td style="text-align: right; font-weight: bold;"><?= esc($money($totals['payable'] ?? 0)); ?></td></tr>
                 </table>
             </td>
         </tr>
