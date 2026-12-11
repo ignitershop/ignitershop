@@ -59,6 +59,7 @@ return [
     // depend on the locale a date object was created in)
     'formats' => [
         'date'            => 'dd/MM/yyyy',
+        'dayMonth'        => 'dd/MM',
         'dateTime'        => 'dd/MM/yyyy HH:mm',
         'dateTimeSeconds' => 'dd/MM/yyyy HH:mm:ss',
         'timeSeconds'     => 'HH:mm:ss',
