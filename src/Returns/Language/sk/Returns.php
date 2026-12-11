@@ -42,6 +42,7 @@ return [
         'intro'           => 'Popíšte, prosím, čo sa s tovarom stalo. Reklamáciu vybavíme najneskôr do {0} dní od jej uplatnenia.',
         'descriptionHint' => 'Čo je chybné, kedy ste vadu zistili a ako sa prejavuje.',
         'photoHint'       => 'Nepovinné. JPEG, PNG alebo WebP, najviac 10 MB.',
+        'photoDrop'       => 'Vyberte fotku alebo ju sem presuňte.',
         'confirmationTo'  => 'Potvrdenie o prijatí reklamácie vám pošleme na {0}.',
         'submit'          => 'Odoslať reklamáciu',
         'button'          => 'Reklamovať tovar',

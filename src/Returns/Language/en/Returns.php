@@ -42,6 +42,7 @@ return [
         'intro'           => 'Please describe what is wrong with the goods. We handle a complaint within {0, plural, one{# day} other{# days}} of receiving it.',
         'descriptionHint' => 'What is faulty, when you noticed it and how it shows.',
         'photoHint'       => 'Optional. JPEG, PNG or WebP, up to 10 MB.',
+        'photoDrop'       => 'Choose a photo or drop it here.',
         'confirmationTo'  => 'We will send a confirmation of your complaint to {0}.',
         'submit'          => 'Send the complaint',
         'button'          => 'Make a complaint',
