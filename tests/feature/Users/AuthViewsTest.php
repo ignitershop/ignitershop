@@ -140,6 +140,17 @@ final class AuthViewsTest extends DatabaseTestCase
         $this->assertStringContainsString(lang('Users.emailDetails.username') . ': jana', $staff);
     }
 
+    public function testTheStaffInviteLeavesTheUsernameOutOfTheDetails(): void
+    {
+        $data = ['link' => 'https://example.com/invite', 'days' => 3, 'ipAddress' => '127.0.0.1', 'userAgent' => 'Agent', 'date' => 'now', 'user' => new User(['username' => 'invitee'])];
+
+        $html = $this->render('IgniterShop\\Users\\Views\\Email\\staff_invite_email', $data);
+
+        $this->assertStringContainsString(lang('Users.emailDetails.ip') . ': 127.0.0.1', $html);
+        $this->assertStringNotContainsString(lang('Users.emailDetails.username'), $html);
+        $this->assertStringNotContainsString('invitee', $html);
+    }
+
     public function testTheDetailsFollowTheMailTheme(): void
     {
         $views = config('Auth')->views;
@@ -161,6 +172,7 @@ final class AuthViewsTest extends DatabaseTestCase
         }
 
         $this->assertStringContainsString('border-top: 1px solid #e8dccb;', $themed);
+        $this->assertStringContainsString('color: #8a7a6e; word-break', $themed);
         $this->assertStringContainsString('color: #8a7a6e;', $themed);
     }
 

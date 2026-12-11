@@ -10,7 +10,8 @@
  */
 $theme    = config('Mail')->emailTheme();
 $mailFont = $theme['font'];
-$username = trim((string) ($user->username ?? ''));
+// A view that is not about the account the e-mail goes to (the staff invite) leaves the username out
+$username = trim($this->renderSection('hideUsername')) === '1' ? '' : trim((string) ($user->username ?? ''));
 ?>
 <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width: 100%; margin-top: 32px; border-top: 1px solid <?= $theme['border']; ?>;">
     <tr>

@@ -5,7 +5,7 @@ declare(strict_types=1);
 return [
     'emailIgnore'  => 'Ak ste o tento e-mail nežiadali, môžete ho ignorovať.',
     'emailDetails' => [
-        'who'      => 'Kto o e-mail požiadal',
+        'who'      => 'Podrobnosti o požiadavke',
         'username' => 'Používateľské meno',
         'ip'       => 'IP adresa',
         'device'   => 'Zariadenie',

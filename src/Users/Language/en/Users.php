@@ -5,7 +5,7 @@ declare(strict_types=1);
 return [
     'emailIgnore'  => 'If you did not request this e-mail, you can safely ignore it.',
     'emailDetails' => [
-        'who'      => 'Who asked for this e-mail',
+        'who'      => 'Request details',
         'username' => 'Username',
         'ip'       => 'IP address',
         'device'   => 'Device',
