@@ -55,8 +55,8 @@ class ErrorPages extends BaseConfig
     public string $buttonTextColor = self::DEFAULTS['buttonText'];
 
     /**
-     * Font stack: names separated by commas, names with spaces in single
-     * quotes, at most 200 characters. Web-safe fonts only (the page loads
+     * Font stack: names separated by commas, names with spaces in single or
+     * double quotes, at most 200 characters. Web-safe fonts only (the page loads
      * nothing). Empty: the system font.
      */
     public string $font = '';
@@ -78,6 +78,24 @@ class ErrorPages extends BaseConfig
         ];
     }
 
+    /**
+     * The logo path when it is one the storefront accepts (Settings › Shop):
+     * a picture under public/, no `..`, a known extension; else ''.
+     * The same rule as IgniterShop\Shop\Services\ShopSettings::RULES['logo'].
+     */
+    public static function logoPath(string $path): string
+    {
+        $path = trim($path);
+
+        if (str_starts_with($path, '//')) {
+            return '';
+        }
+
+        $path = ltrim($path, '/');
+
+        return preg_match('/\A(?!.*\.\.)[a-z0-9][a-z0-9\/_.-]*\.(png|svg|webp|jpe?g)\z/i', $path) === 1 && strlen($path) <= 255 ? $path : '';
+    }
+
     private function hex(string $value, string $default): string
     {
         return preg_match('/\A#[0-9a-f]{3}(?:[0-9a-f]{3})?\z/i', $value) === 1 ? $value : $default;
@@ -86,7 +104,7 @@ class ErrorPages extends BaseConfig
     private function fontStack(string $value, string $default): string
     {
         $value = trim($value);
-        $name  = "(?:[\\w -]+|'[\\w -]+')";
+        $name  = '(?:[\\w -]+|\'[\\w -]+\'|"[\\w -]+")';
 
         return $value !== '' && strlen($value) <= 200 && preg_match('/\A' . $name . '(?:\s*,\s*' . $name . ')*\z/', $value) === 1 ? $value : $default;
     }

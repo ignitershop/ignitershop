@@ -311,9 +311,9 @@ Paths shown as `WRITEPATH/…` and `FCPATH/…` are relative to CodeIgniter's `w
 | `mutedColor` | `string` | `"#57534e"` |  | Colour of the message and the status code, a hex colour. |
 | `accentColor` | `string` | `"#1c1917"` |  | Background of the "Back to the home page" button, a hex colour. |
 | `buttonTextColor` | `string` | `"#ffffff"` |  | Text colour of the button, a hex colour. |
-| `font` | `string` | `''` |  | Font stack (web-safe fonts, names with spaces in single quotes, at most 200 characters). Empty: the system font. |
+| `font` | `string` | `''` |  | Font stack (web-safe fonts, names with spaces in single or double quotes, at most 200 characters; in `.env` wrap the value in quotes and use the other kind inside: `errorpages.font = "'Trebuchet MS', sans-serif"`). Empty: the system font. |
 
-A value that is not valid falls back to the default. The page also shows `Shop::$logo` (with `$logoWidth` and `$logoHeight` as its largest size) in place of the shop's name when it is set; the page never reads the database, the session or the asset bundles.
+A value that is not valid falls back to the default. The page also shows the shop's logo (the one in Settings › Shop, which is cached with the name when the settings are saved, else `Shop::$logo`; a picture under `public/`, with `$logoWidth` and `$logoHeight` as its largest size) in place of the shop's name when it is set; the page never reads the database, the session or the asset bundles.
 
 ### Install
 

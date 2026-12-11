@@ -7,7 +7,10 @@ declare(strict_types=1);
  *
  * The exception handler includes these views as plain PHP, so there are
  * no layouts or sections. The page uses nothing that may be what failed:
- * no database, no session, no asset bundles. The CSS is inline.
+ * no database, no session, no asset bundles. The CSS is inline: that works
+ * because CodeIgniter's exception handler echoes this view without sending
+ * the Content-Security-Policy header (a stylesheet link would need the
+ * policy's say).
  *
  * @var int|string $statusCode
  * @var string     $statusTitle
@@ -35,6 +38,7 @@ try {
     // No name in the header.
 }
 
+// The defaults mirror IgniterShop\Core\Config\ErrorPages::DEFAULTS, for when the config cannot be read
 $theme = [
     'background' => '#ffffff', 'text' => '#1c1917', 'muted' => '#57534e', 'accent' => '#1c1917', 'buttonText' => '#ffffff',
     'font'       => 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
@@ -52,12 +56,14 @@ $logoWidth  = 160;
 $logoHeight = 40;
 
 try {
-    // Config\Shop::$logo: a path under public/ or an http(s) address, else the name as text
-    $shop = config('Shop');
-    $path = trim($shop->logo);
+    // The logo of Settings › Shop, cached next to the name (no database here), else Config\Shop::$logo;
+    // only a picture under public/ (the rule of Settings › Shop), else the name as text
+    $shop   = config('Shop');
+    $cached = cache('shop_logo');
+    $path   = IgniterShop\Core\Config\ErrorPages::logoPath(is_string($cached) ? $cached : (string) $shop->logo);
 
-    if ($path !== '' && preg_match('#\A(?:https?://[^\s"<>]+|/?[\w./-]+)\z#', $path) === 1 && ! str_starts_with($path, '//')) {
-        $logo       = preg_match('#\Ahttps?://#', $path) === 1 ? $path : base_url(ltrim($path, '/'));
+    if ($path !== '') {
+        $logo       = base_url($path);
         $logoWidth  = max(16, min(600, $shop->logoWidth));
         $logoHeight = max(16, min(300, $shop->logoHeight));
     }
@@ -88,7 +94,7 @@ try {
         h1 { margin: 1rem 0 .5rem; font-size: 1.5rem; font-weight: 600; }
         p { margin: 0; color: <?= $theme['muted']; ?>; }
         a.button { display: inline-block; margin-top: 2rem; padding: .5rem 1rem; border-radius: .25rem; background: <?= $theme['accent']; ?>; color: <?= $theme['buttonText']; ?>; font-weight: 500; text-decoration: none; }
-        a.button:hover, a.button:focus { opacity: .85; }
+        a.button:hover, a.button:focus { box-shadow: inset 0 0 0 999px rgba(0, 0, 0, .18); }
     </style>
 </head>
 <body>

@@ -116,6 +116,41 @@ final class ErrorPagesTest extends CIUnitTestCase
         $this->assertStringContainsString('background: ' . ErrorPages::DEFAULTS['accent'] . ';', $html);
     }
 
+    public function testOnlyAPictureUnderPublicIsAccepted(): void
+    {
+        foreach (['javascript:alert(1)', 'data:image/svg+xml,x', '//evil.example/a.png', 'https://evil.example/a.png', '../secret.png', 'a/../b.png', 'a".png', "a'.png", 'logo.php', 'logo', ''] as $bad) {
+            $this->assertSame('', ErrorPages::logoPath($bad), $bad);
+        }
+
+        $this->assertSame('assets/brand/logo.svg', ErrorPages::logoPath('/assets/brand/logo.svg'));
+        $this->assertSame('logo.PNG', ErrorPages::logoPath('logo.PNG'));
+    }
+
+    public function testDoubleQuotedFontNamesAreAllowedButNothingThatBreaksOut(): void
+    {
+        $config       = new ErrorPages();
+        $config->font = '"Segoe UI", Roboto, sans-serif';
+        $this->assertSame('"Segoe UI", Roboto, sans-serif', $config->theme()['font']);
+
+        foreach (['a; color: red', 'a } b', 'url(x)', 'a: b', 'a\\b', '<b>', '"a<b"'] as $bad) {
+            $config->font = $bad;
+            $this->assertSame(ErrorPages::DEFAULTS['font'], $config->theme()['font'], $bad);
+        }
+    }
+
+    public function testThePageShowsTheCachedLogoOfSettings(): void
+    {
+        cache()->save('shop_logo', 'assets/brand/shop.svg', 60);
+
+        try {
+            $html = self::render('error_404', ['message' => 'x', 'code' => 404]);
+        } finally {
+            cache()->delete('shop_logo');
+        }
+
+        $this->assertStringContainsString('<img class="logo" src="' . esc(base_url('assets/brand/shop.svg'), 'attr') . '"', $html);
+    }
+
     /**
      * @param array<string, mixed> $vars
      */
