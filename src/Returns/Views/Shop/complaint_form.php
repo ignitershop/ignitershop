@@ -32,7 +32,7 @@ $oldResolution = (string) old('desired_resolution');
             <div class="mt-3 space-y-2">
                 <?php foreach ($items as $index => $item) : ?>
                     <label class="choice-card flex items-center gap-3">
-                        <input type="radio" name="order_item_id" value="<?= esc((string) $item->id, 'attr'); ?>" required<?= $oldItem === (string) $item->id || ($oldItem === '' && $index === 0) ? ' checked' : ''; ?>>
+                        <input type="radio" class="top-1/2 -translate-y-1/2" name="order_item_id" value="<?= esc((string) $item->id, 'attr'); ?>" required<?= $oldItem === (string) $item->id || ($oldItem === '' && $index === 0) ? ' checked' : ''; ?>>
                         <?php if (isset($itemImages[$item->id])) : ?>
                             <img src="<?= esc($itemImages[$item->id], 'attr'); ?>" alt="" width="64" height="64" loading="lazy" class="size-16 shrink-0 rounded-control object-cover" data-item-image>
                         <?php endif; ?>

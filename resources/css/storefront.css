@@ -988,6 +988,14 @@
         }
     }
 
+    /* Windows High Contrast drops background colours: keep the dot and the tick visible */
+    @media (forced-colors: active) {
+        .choice-card > input:checked::before {
+            forced-color-adjust: none;
+            background-color: CanvasText;
+        }
+    }
+
     /* A thin bar at the top of the window while htmx loads (shop-ui.js) */
     html[data-loading] body::before {
         content: "";

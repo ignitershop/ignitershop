@@ -13,8 +13,7 @@ use Michalsn\CodeIgniterSignedUrl\Config\SignedUrl as SignedUrlConfig;
 use Michalsn\CodeIgniterSignedUrl\Exceptions\SignedUrlException;
 
 /**
- * The link to an order's review page. E-mailed and shown on the order page
- * it is a signed URL that expires after Reviews::$linkLifetimeDays; the
+ * The link to an order's review page. E-mailed to the customer, it is a signed URL that expires after Reviews::$linkLifetimeDays; the
  * signed-in owner of the order opens the page without a signature. The
  * order's public id alone opens nothing. The form posts to the same URL,
  * so a submit carries the same signature.

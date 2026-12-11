@@ -160,7 +160,7 @@ $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppe
                             <?php endif; ?>
                             <?php foreach ($shippingOptions as $option) : ?>
                                 <label class="<?= $choice; ?>">
-                                    <input type="radio" name="shipping_method_code" value="<?= esc($option->code, 'attr'); ?>" 
+                                    <input type="radio" name="shipping_method_code" value="<?= esc($option->code, 'attr'); ?>"
                                         <?= $totals->shipping?->code === $option->code ? 'checked' : ''; ?>>
                                     <span>
                                         <span class="block font-bold"><?= esc($option->name); ?></span>
@@ -186,7 +186,7 @@ $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppe
                             <?php endif; ?>
                             <?php foreach ($paymentOptions as $option) : ?>
                                 <label class="<?= $choice; ?>">
-                                    <input type="radio" name="payment_method_code" value="<?= esc($option->code, 'attr'); ?>" 
+                                    <input type="radio" name="payment_method_code" value="<?= esc($option->code, 'attr'); ?>"
                                         <?= $totals->payment?->code === $option->code ? 'checked' : ''; ?>>
                                     <span>
                                         <span class="block font-bold"><?= esc($option->name); ?></span>
