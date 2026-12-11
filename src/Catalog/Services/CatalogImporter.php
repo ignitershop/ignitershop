@@ -43,7 +43,7 @@ use InvalidArgumentException;
  *          "values": [{"code": "green", "name": {"sk": "Zelená", "en": "Green"}}]}
  *       ],
  *       "products": [
- *         {"sku": "AP800191", "status": "active", "tax_class": "standard",
+ *         {"sku": "AP800191", "status": "active", "position": 0, "tax_class": "standard",
  *          "name": {"sk": "Rozoros guľôčkové pero"}, "short_description": {"sk": "…"}, "description": {"sk": "…"},
  *          "specs": {"sk": [["Materiál", "hliník"], ["Rozmer", "ø10×137 mm"]]},
  *          "price_net": "0,78", "stock": null, "weight_g": 12, "gtin": "5996425916680",
@@ -171,7 +171,9 @@ final class CatalogImporter
             }
 
             try {
-                $result = $this->product($product, $keys, $options, $imageDirectory, $replaceImages);
+                // Without a "position" a product takes its place in the file
+                $position = isset($product['position']) && is_numeric($product['position']) ? (int) $product['position'] : (int) $index;
+                $result   = $this->product($product, $keys, $options, $imageDirectory, $replaceImages, $position);
                 $stats[$result['created'] ? 'created' : 'updated']++;
                 $stats['images'] += $result['images'];
                 $stats['documents'] += $result['documents'];
@@ -348,7 +350,7 @@ final class CatalogImporter
      *
      * @return array{created: bool, images: int, documents: int}
      */
-    private function product(array $product, array $categoryKeys, array $options, string $imageDirectory, bool $replaceImages): array
+    private function product(array $product, array $categoryKeys, array $options, string $imageDirectory, bool $replaceImages, int $position = 0): array
     {
         $sku = trim((string) ($product['sku'] ?? ''));
 
@@ -376,13 +378,14 @@ final class CatalogImporter
 
         if ($isCreated) {
             $productId = $this->products->create(
-                ['tax_class_id' => $taxClassId, 'status' => (string) ($product['status'] ?? 'draft')],
+                ['tax_class_id' => $taxClassId, 'status' => (string) ($product['status'] ?? 'draft'), 'position' => $position],
                 $translations,
                 $variants[0]['row'],
                 StockReason::Import,
             );
         } else {
             $productId = (int) $existing['product_id'];
+            $this->db->table('products')->where('id', $productId)->update(['position' => $position]);
 
             foreach ($translations as $locale => $fields) {
                 $this->products->saveTranslation($productId, $locale, $fields);

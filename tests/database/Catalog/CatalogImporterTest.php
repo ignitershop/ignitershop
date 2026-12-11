@@ -82,6 +82,31 @@ final class CatalogImporterTest extends DatabaseTestCase
         $this->assertSame(1, $this->db->table('product_images')->where('product_id', $pen)->countAllResults());
     }
 
+    public function testProductsTakeTheirPositionFromTheFileOrFromItsOrder(): void
+    {
+        $name    = static fn (string $text): array => [Locales::default() => $text];
+        $catalog = ['products' => [
+            ['sku' => 'POS-A', 'name' => $name('A'), 'price' => '1'],
+            ['sku' => 'POS-B', 'name' => $name('B'), 'price' => '1', 'position' => 9],
+            ['sku' => 'POS-C', 'name' => $name('C'), 'price' => '1'],
+        ]];
+        $position = fn (string $sku): int => (int) $this->grabFromDatabase('products', 'position', ['id' => $this->grabFromDatabase('product_variants', 'product_id', ['sku' => $sku])]);
+
+        (new CatalogImporter(images: new ProductImageService($this->config)))->import($catalog);
+
+        $this->assertSame(0, $position('POS-A'));
+        $this->assertSame(9, $position('POS-B'));
+        $this->assertSame(2, $position('POS-C'));
+
+        // Again, in another order: the existing products move
+        $catalog['products'] = [$catalog['products'][2], $catalog['products'][0]];
+        (new CatalogImporter(images: new ProductImageService($this->config)))->import($catalog);
+
+        $this->assertSame(0, $position('POS-C'));
+        $this->assertSame(1, $position('POS-A'));
+        $this->assertSame(9, $position('POS-B'));
+    }
+
     public function testVariantsWithOptionsGtinAndSpecs(): void
     {
         $green   = $this->fixtures->jpeg(600, 600, 'pen-green.jpg');

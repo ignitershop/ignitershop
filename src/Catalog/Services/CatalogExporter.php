@@ -266,6 +266,7 @@ final readonly class CatalogExporter
                 'sku'             => $sku,
                 'status'          => $row['status'],
                 'tax_class'       => $row['tax_class'],
+                'position'        => (int) $row['position'],
                 'made_to_measure' => (int) $row['is_made_to_measure'] === 1,
             ] + ($translations[$id] ?? []);
 

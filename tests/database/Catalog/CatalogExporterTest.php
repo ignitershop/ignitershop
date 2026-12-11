@@ -122,6 +122,8 @@ final class CatalogExporterTest extends DatabaseTestCase
         // The product extension's data, under its key
         $this->assertSame(['fake' => ['motto' => 'Carpe diem']], $coaster['extensions']);
         $this->assertArrayNotHasKey('extensions', $first['catalog']['products'][1]);
+        // The position the importer gave them from the order of the file
+        $this->assertSame([0, 1], array_column($first['catalog']['products'], 'position'));
         $this->assertSame([Locales::default() => 'podtacky', Locales::second() => 'coasters'], $coaster['slug']);
         $this->assertSame(['file' => 'images/products/coaster-plain-1.jpg', 'kind' => 'ai', 'alt' => 'Podtácky na stole'], $coaster['images'][0]);
         $this->assertSame('render', $coaster['images'][1]['kind']);

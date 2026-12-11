@@ -126,7 +126,7 @@ final readonly class ProductListingQuery
             ->where('p.status', ProductStatus::Active->value)
             ->where('p.deleted_at')
             ->where('v.deleted_at')
-            ->groupBy(['p.id', 'p.created_at']);
+            ->groupBy(['p.id', 'p.position', 'p.created_at']);
 
         if ($categoryIds !== null) {
             $builder->whereIn(
@@ -164,12 +164,18 @@ final readonly class ProductListingQuery
 
         // Recommended: the products placed in the category itself in the
         // order the admin dragged them, then the rest (from subcategories)
-        // newest first. Without a category it is the newest first.
+        // by position, then newest first. Without a category it is by
+        // position, then the newest first.
         if ($sort === ProductSort::Recommended && $featuredIn !== null) {
             // MariaDB does not let ORDER BY reuse an aggregate's alias in an
             // expression; products not placed in it sort after the others.
             $builder->join('product_categories featured', 'featured.product_id = p.id AND featured.category_id = ' . $featuredIn, 'left')
                 ->orderBy('COALESCE(MIN(featured.sort_order), 4294967295)', 'ASC', false);
+        }
+
+        if ($sort === ProductSort::Recommended) {
+            // Products keep position 0 until a shop sets one, so the default order stays the newest first
+            $builder->orderBy('p.position', 'ASC');
         }
 
         match ($sort) {

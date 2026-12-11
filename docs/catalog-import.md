@@ -59,6 +59,7 @@ The example assumes a shop whose default locale is `en` and which also runs in `
 | Field | Meaning |
 |---|---|
 | `key`, `parent` | link categories to each other and to products within the file |
+| `position` | on a product: its place in the default order of a category (0 first, then the newest). Without it a product takes its place from the order in the file, and a product that already exists is moved there too. The export writes it |
 | `business` | `true` makes a category a section for businesses: the storefront shows prices without VAT in it and below it |
 | `name`, `description`, `short_description`, `care_instructions`, `safety_info` | per locale; only supported locales are taken |
 | `specs` | product parameters per locale: a list of `[name, value]` pairs or `Name: value` lines. The product page shows them as a table and they go into the schema.org data |

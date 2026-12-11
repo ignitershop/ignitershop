@@ -70,6 +70,33 @@ final class ProductListingQueryTest extends DatabaseTestCase
         $this->assertSame([$placed, $newer], $this->query()->page($ids, null, null, ProductSort::Recommended, Locales::default(), 10, 0, $category)['ids']);
     }
 
+    public function testTheRecommendedOrderFollowsThePositionAndZeroKeepsTheNewestFirst(): void
+    {
+        $category = $this->category('Tričká');
+        Time::setTestNow('2026-01-01 10:00:00');
+        $oldest = $this->product('TEE-1', 2490, [$category]);
+        Time::setTestNow('2026-01-02 10:00:00');
+        $middle = $this->product('TEE-2', 2490, [$category]);
+        Time::setTestNow('2026-01-03 10:00:00');
+        $newest = $this->product('TEE-3', 2490, [$category]);
+        Time::setTestNow();
+        $ids = fn (ProductSort $sort): array => $this->query()->page([$category], null, null, $sort, Locales::default(), 10, 0)['ids'];
+
+        // Every position 0: the newest first, as before positions were used
+        $this->assertSame([$newest, $middle, $oldest], $ids(ProductSort::Recommended));
+
+        $this->db->table('products')->where('id', $oldest)->update(['position' => 1]);
+        $this->db->table('products')->where('id', $middle)->update(['position' => 2]);
+
+        // Position 0 first (the newest first among them), then 1, then 2; "Newest" ignores it
+        $this->assertSame([$newest, $oldest, $middle], $ids(ProductSort::Recommended));
+        $this->assertSame([$newest, $middle, $oldest], $ids(ProductSort::Newest));
+
+        $this->db->table('products')->where('id', $newest)->update(['position' => 5]);
+
+        $this->assertSame([$oldest, $middle, $newest], $ids(ProductSort::Recommended));
+    }
+
     public function testFiltersByOptionValuePriceAndStock(): void
     {
         $options = new OptionService();
