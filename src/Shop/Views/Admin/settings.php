@@ -74,8 +74,12 @@
                             </div>
                         </div>
                         <div class="card-body">
-                            <?php foreach (['logo' => 'shop-logo', 'shareImage' => 'shop-share-image', 'adminLogo' => 'shop-admin-logo'] as $field => $id): ?>
-                                <div class="<?= $field === 'adminLogo' ? 'mb-0' : 'mb-4'; ?>">
+                            <?php
+                            $pictureFields = ['logo' => 'shop-logo', 'shareImage' => 'shop-share-image', 'adminLogo' => 'shop-admin-logo', 'adminLogoDark' => 'shop-admin-logo-dark'];
+                            $lastPicture   = array_key_last($pictureFields);
+                            ?>
+                            <?php foreach ($pictureFields as $field => $id): ?>
+                                <div class="<?= $field === $lastPicture ? 'mb-0' : 'mb-4'; ?>">
                                     <label class="form-label" for="<?= $id; ?>"><?= lang('Shop.admin.fields.' . $field); ?></label>
                                     <?= $this->setData([
                                         'id'          => $id,

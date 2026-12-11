@@ -23,7 +23,8 @@ final class ProductReviews
     public function section(array $params): string
     {
         $productId = (int) $params['productId'];
-        $perPage   = config(ReviewsConfig::class)->perPage;
+        $config    = ReviewsConfig::current();
+        $perPage   = $config->perPage;
 
         $reviews = model(ReviewModel::class, false)->approvedFor($productId, $perPage + 1);
 
@@ -33,6 +34,8 @@ final class ProductReviews
             'photos'    => ReviewPhotoViews::of($reviews),
             'perPage'   => $perPage,
             'productId' => $productId,
+            // The e-mail with the review link is only sent to every buyer when requests are on and need no marketing consent
+            'emailed' => $config->requestsEnabled && ! $config->requireMarketingConsent,
         ], ['saveData' => false]);
     }
 }

@@ -6,6 +6,7 @@ namespace IgniterShop\Shop\Services;
 
 use CodeIgniter\Events\Events;
 use CodeIgniter\Settings\Settings;
+use IgniterShop\Shop\Libraries\ShareImage;
 
 /**
  * The shop's identity, set in Settings › Shop and stored by
@@ -23,6 +24,12 @@ final readonly class ShopSettings
     public const array FIELDS = ['name', 'description', 'logo', 'shareImage', 'deliveryNote'];
 
     /**
+     * A share image path: a PNG, WebP or JPEG under public/, never outside it
+     * (not SVG: share networks do not show it).
+     */
+    public const string SHARE_IMAGE_PATTERN = '/\A(?!.*\.\.)[a-z0-9][a-z0-9\/_.-]*\.(png|webp|jpe?g)\z/i';
+
+    /**
      * Validation rules of each field, without labels (also what
      * catalog:import checks an imported value against). The logo is a
      * picture under public/, never outside it.
@@ -33,8 +40,8 @@ final readonly class ShopSettings
         'name'         => 'required|max_length[100]',
         'description'  => 'permit_empty|max_length[300]',
         'deliveryNote' => 'permit_empty|max_length[300]',
-        'shareImage'   => 'permit_empty|max_length[255]|regex_match[/\A(?!.*\.\.)[a-z0-9][a-z0-9\/_.-]*\.(png|webp|jpe?g)\z/i]',
         'logo'         => 'permit_empty|max_length[255]|regex_match[/\A(?!.*\.\.)[a-z0-9][a-z0-9\/_.-]*\.(png|svg|webp|jpe?g)\z/i]',
+        'shareImage'   => 'permit_empty|max_length[255]|regex_match[' . self::SHARE_IMAGE_PATTERN . ']',
     ];
 
     /**
@@ -42,6 +49,19 @@ final readonly class ShopSettings
      * the same form as `adminLogo`.
      */
     public const string ADMIN_LOGO = 'Admin.logo';
+
+    /**
+     * The admin's logo for the dark theme (Admin::$logoDark), optional; the
+     * sidebar falls back to the main logo when it is empty.
+     */
+    public const string ADMIN_LOGO_DARK = 'Admin.logoDark';
+
+    /**
+     * The form fields stored under `Admin`, with their setting keys.
+     *
+     * @var array<string, string>
+     */
+    private const array ADMIN_FIELDS = ['adminLogo' => self::ADMIN_LOGO, 'adminLogoDark' => self::ADMIN_LOGO_DARK];
 
     /**
      * Cache key of the shop name for pages that must not query the
@@ -76,8 +96,10 @@ final readonly class ShopSettings
             $values[$field] = is_scalar($value) ? (string) $value : '';
         }
 
-        $adminLogo           = $this->settings->get(self::ADMIN_LOGO);
-        $values['adminLogo'] = is_scalar($adminLogo) ? (string) $adminLogo : '';
+        foreach (self::ADMIN_FIELDS as $field => $key) {
+            $value          = $this->settings->get($key);
+            $values[$field] = is_scalar($value) ? (string) $value : '';
+        }
 
         return $values;
     }
@@ -92,6 +114,9 @@ final readonly class ShopSettings
 
         cache()->save(self::CACHE_KEY, $all['name'], 0);
         cache()->save(self::LOGO_CACHE_KEY, ltrim(trim($all['logo']), '/'), 0);
+
+        // The share image's size is remembered the same way
+        ShareImage::forget();
     }
 
     /**
@@ -100,12 +125,13 @@ final readonly class ShopSettings
     public function rules(): array
     {
         return [
-            'name'         => ['label' => lang('Shop.admin.fields.name'), 'rules' => self::RULES['name']],
-            'description'  => ['label' => lang('Shop.admin.fields.description'), 'rules' => self::RULES['description']],
-            'deliveryNote' => ['label' => lang('Shop.homeAdmin.fields.deliveryNote'), 'rules' => self::RULES['deliveryNote']],
-            'logo'         => ['label' => lang('Shop.admin.fields.logo'), 'rules' => self::RULES['logo'], 'errors' => ['regex_match' => lang('Shop.admin.invalidLogo')]],
-            'shareImage'   => ['label' => lang('Shop.admin.fields.shareImage'), 'rules' => self::RULES['shareImage'], 'errors' => ['regex_match' => lang('Shop.admin.invalidShareImage')]],
-            'adminLogo'    => ['label' => lang('Shop.admin.fields.adminLogo'), 'rules' => self::RULES['logo'], 'errors' => ['regex_match' => lang('Shop.admin.invalidLogo')]],
+            'name'          => ['label' => lang('Shop.admin.fields.name'), 'rules' => self::RULES['name']],
+            'description'   => ['label' => lang('Shop.admin.fields.description'), 'rules' => self::RULES['description']],
+            'deliveryNote'  => ['label' => lang('Shop.homeAdmin.fields.deliveryNote'), 'rules' => self::RULES['deliveryNote']],
+            'logo'          => ['label' => lang('Shop.admin.fields.logo'), 'rules' => self::RULES['logo'], 'errors' => ['regex_match' => lang('Shop.admin.invalidLogo')]],
+            'shareImage'    => ['label' => lang('Shop.admin.fields.shareImage'), 'rules' => self::RULES['shareImage'], 'errors' => ['regex_match' => lang('Shop.admin.invalidShareImage')]],
+            'adminLogo'     => ['label' => lang('Shop.admin.fields.adminLogo'), 'rules' => self::RULES['logo'], 'errors' => ['regex_match' => lang('Shop.admin.invalidLogo')]],
+            'adminLogoDark' => ['label' => lang('Shop.admin.fields.adminLogoDark'), 'rules' => self::RULES['logo'], 'errors' => ['regex_match' => lang('Shop.admin.invalidLogo')]],
         ];
     }
 
@@ -121,14 +147,14 @@ final readonly class ShopSettings
     {
         $values = [];
 
-        foreach ([...self::FIELDS, 'adminLogo'] as $field) {
+        foreach ([...self::FIELDS, ...array_keys(self::ADMIN_FIELDS)] as $field) {
             $value          = $input[$field] ?? '';
             $values[$field] = trim(is_scalar($value) ? (string) $value : '');
         }
 
-        $values['logo']       = ltrim($values['logo'], '/');
-        $values['shareImage'] = ltrim($values['shareImage'], '/');
-        $values['adminLogo']  = ltrim($values['adminLogo'], '/');
+        foreach (['logo', 'shareImage', ...array_keys(self::ADMIN_FIELDS)] as $field) {
+            $values[$field] = ltrim($values[$field], '/');
+        }
 
         $values['description']  = (string) preg_replace('/\s+/u', ' ', $values['description']);
         $values['deliveryNote'] = (string) preg_replace('/\s+/u', ' ', $values['deliveryNote']);
@@ -155,11 +181,15 @@ final readonly class ShopSettings
             }
         }
 
-        if (array_key_exists('adminLogo', $values)) {
-            if ($values['adminLogo'] === '') {
-                $this->settings->forget(self::ADMIN_LOGO);
+        foreach (self::ADMIN_FIELDS as $field => $key) {
+            if (! array_key_exists($field, $values)) {
+                continue;
+            }
+
+            if ($values[$field] === '') {
+                $this->settings->forget($key);
             } else {
-                $this->settings->set(self::ADMIN_LOGO, $values['adminLogo']);
+                $this->settings->set($key, $values[$field]);
             }
         }
 
@@ -167,9 +197,9 @@ final readonly class ShopSettings
 
         $this->cacheForErrorPages();
 
-        $adminBefore = ['logo' => $before['adminLogo']];
-        $adminAfter  = ['logo' => $after['adminLogo']];
-        unset($before['adminLogo'], $after['adminLogo']);
+        $adminBefore = ['logo' => $before['adminLogo'], 'logoDark' => $before['adminLogoDark']];
+        $adminAfter  = ['logo' => $after['adminLogo'], 'logoDark' => $after['adminLogoDark']];
+        unset($before['adminLogo'], $after['adminLogo'], $before['adminLogoDark'], $after['adminLogoDark']);
 
         Events::trigger('settings.saved', 'Shop', $before, $after);
 

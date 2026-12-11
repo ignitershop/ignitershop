@@ -49,6 +49,17 @@ final class AdminBrand
     }
 
     /**
+     * URL of the admin's logo for the dark theme (Admin.logoDark), or null:
+     * then the main logo serves both themes. Only with an own logo.
+     */
+    public function logoDarkUrl(): ?string
+    {
+        $logo = $this->first(['Admin.logoDark']);
+
+        return $logo === null || $this->logoUrl() === null ? null : base_url(ltrim($logo, '/'));
+    }
+
+    /**
      * Whether the sidebar shows the IgniterShop logo: the admin has neither
      * an own logo nor an own name.
      */

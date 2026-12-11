@@ -60,6 +60,7 @@ Paths shown as `WRITEPATH/…` and `FCPATH/…` are relative to CodeIgniter's `w
 |---|---|---|---|---|
 | `name` | `string` | `''` |  | Name in the sidebar and the browser title. |
 | `logo` | `string` | `''` | Settings | Logo in the sidebar instead of the name, a path relative to public/, e.g. 'assets/brand/logo.svg'. |
+| `logoDark` | `string` | `''` | Settings | Optional logo for the dark theme, a path relative to public/. The sidebar shows it instead of $logo in the dark theme; empty: $logo is shown in both themes. Has no effect without $logo. |
 | `primaryColor` | `string` | `"#066fd1"` |  | Primary colour (buttons, links, the active menu entry) as #rrggbb. |
 
 ### AdminMenu
@@ -796,7 +797,7 @@ CodeIgniter's own `Config\Email` (`.env`: `email.*`) is where the default `env` 
 | `name` | `string` | `"My Shop"` | Settings | Name of the shop: storefront header, page metadata (og:site_name), home page title, e-mails, error pages, the admin and the product brand in feeds. |
 | `description` | `string` | `''` | Settings | Meta description of the home page, set in Settings › Shop (default: `shop.description` in .env). |
 | `logo` | `string` | `''` | Settings | Logo in the storefront header: a path under public/, e.g. `assets/brand/logo.svg` (`shop.logo` in .env). |
-| `shareImage` | `string` | `''` | Settings | Default share picture: a path under public/ (PNG, WebP or JPEG, usually 1200 x 630), set in Settings › Shop. It is the og:image of every storefront page without a picture of its own (home page, about page, search, pages, categories without an image). Empty: those pages send none. |
+| `shareImage` | `string` | `''` | Settings | Default share picture: a path under public/ (JPEG or PNG, usually 1200 x 630; WebP works but some apps do not show it), set in Settings › Shop. It is the og:image of every storefront page without a picture of its own (home page, about page, search, pages, categories and products without an image). Empty: those pages send none. |
 | `deliveryNote` | `string` | `''` | Settings | Shipping and returns in a sentence or two, shown under every product (Settings › Shop), e.g. delivery times, prices and the return period. |
 | `logoWidth` | `int` | `160` |  | Intrinsic size of the logo in pixels, so the header does not jump while it loads. |
 | `logoHeight` | `int` | `40` |  | Intrinsic height of the logo in pixels. |

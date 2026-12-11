@@ -35,11 +35,11 @@ class Shop extends BaseConfig
     public string $logo = '';
 
     /**
-     * Default share picture: a path under public/ (PNG, WebP or JPEG,
-     * usually 1200 x 630), set in Settings › Shop. It is the og:image of
-     * every storefront page without a picture of its own (home page, about
-     * page, search, pages, categories without an image). Empty: those
-     * pages send none.
+     * Default share picture: a path under public/ (JPEG or PNG, usually
+     * 1200 x 630; WebP works but some apps do not show it), set in Settings ›
+     * Shop. It is the og:image of every storefront page without a picture of
+     * its own (home page, about page, search, pages, categories and products
+     * without an image). Empty: those pages send none.
      */
     public string $shareImage = '';
 
