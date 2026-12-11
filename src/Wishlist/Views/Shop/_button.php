@@ -51,7 +51,7 @@ $heart = '<svg class="size-5' . ($saved ? ' text-accent-ink' : '') . '" viewBox=
         <button type="submit" class="<?= esc($button, 'attr'); ?>" aria-pressed="<?= $saved ? 'true' : 'false'; ?>" aria-label="<?= esc($label, 'attr'); ?>" title="<?= esc($label, 'attr'); ?>">
             <?= $heart; ?>
             <?php if ($context === 'list'): ?>
-                <span><?= esc(lang('Wishlist.button.remove')); ?></span>
+                <span class="max-sm:sr-only"><?= esc(lang('Wishlist.button.remove')); ?></span>
             <?php elseif ($context !== 'card'): ?>
                 <span><?= esc($text); ?></span>
             <?php endif; ?>
