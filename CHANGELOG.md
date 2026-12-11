@@ -33,12 +33,9 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ### Fixed
 
-<<<<<<< HEAD
 - Accessibility (WCAG 2.5.3, 2.5.8): the accessible name of a product card's button starts with its visible text ("Choose: Product", "Add to cart: Product"), the wishlist link in the header is named by its hidden title and the visible count, so the name follows the count after a change, and the dots of the home slideshow are 24 px targets with the small dot inside. `Shop.card.addNamed`, `Shop.card.open` and `Wishlist.header.count` are no longer used ([#64](https://github.com/ignitershop/ignitershop/issues/64)).
 ||||||| 0d9effa
-=======
 - The day labels under the dashboard's revenue chart use the admin's language (`App.formats.dayMonth`: `19/11` in English, `19. 11.` in Slovak) instead of always the Slovak pattern ([#1](https://github.com/ignitershop/ignitershop/issues/1)).
->>>>>>> origin/develop
 - The details block under the sign-in e-mails (magic link, 2FA and activation codes, staff invite) takes its labels from the platform's `Users.emailDetails.*` keys instead of Shield's `Auth` file (Slovak: "Kto o e-mail požiadal", "IP adresa"), leaves out the username line when the account has none (customers have no username), and uses the mail theme's border, muted and text colours ([#51](https://github.com/ignitershop/ignitershop/issues/51)). The heading is neutral ("Request details"), the staff invite leaves the username out, and the link under the button follows the theme's muted colour. `Auth.emailInfo`, `Auth.emailIpAddress`, `Auth.emailDevice`, `Auth.emailDate` and `Auth.username` are no longer used in these e-mails; a shop that overrode them sets the new keys instead (they are written without the trailing colon, the view adds it).
 - The sign-in, registration, magic-link and e-mail 2FA forms and the staff validation message take the e-mail label from the platform's `Users.emailLabel` ("E-mailová adresa" in Slovak) instead of Shield's "Emailová adresa". A pack or shop can reword it like any platform text ([#41](https://github.com/ignitershop/ignitershop/issues/41)).
 - The browser checks the postal code at checkout again for countries without a pattern of their own: the fallback pattern had an unescaped `-` in a character class, which browsers reject under the `v` flag they compile `pattern` with, so they ignored it. A country pack's `Customers::$postalCodePatterns` must escape a literal `-` in a character class too ([#27](https://github.com/ignitershop/ignitershop/issues/27)).
