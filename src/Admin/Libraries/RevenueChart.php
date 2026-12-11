@@ -85,7 +85,7 @@ final readonly class RevenueChart
                 'hitWidth' => $this->round($slot),
                 'gross'    => $figures['gross'],
                 'orders'   => $figures['orders'],
-                'label'    => $labelled ? Time::parse((string) $day)->format('j. n.') : null,
+                'label'    => $labelled ? Time::parse((string) $day)->toLocalizedString(lang('App.formats.dayMonth')) : null,
             ];
             $index++;
         }
