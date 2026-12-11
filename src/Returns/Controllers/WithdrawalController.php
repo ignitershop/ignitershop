@@ -6,10 +6,13 @@ namespace IgniterShop\Returns\Controllers;
 
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
+use IgniterShop\Orders\Entities\OrderItem;
+use IgniterShop\Orders\Libraries\OrderItemImages;
 use IgniterShop\Returns\Config\Returns as ReturnsConfig;
 use IgniterShop\Returns\Entities\Withdrawal;
 use IgniterShop\Returns\Exceptions\ReturnsException;
 use IgniterShop\Returns\Libraries\IbanCipher;
+use IgniterShop\Returns\Libraries\OrderPageFrame;
 use IgniterShop\Returns\Libraries\WithdrawalWindow;
 use IgniterShop\Returns\Models\WithdrawalModel;
 use IgniterShop\Returns\Services\WithdrawalService;
@@ -32,11 +35,14 @@ class WithdrawalController extends ReturnsController
 
         $this->noIndex();
 
-        return view('IgniterShop\Returns\Views\Shop\withdrawal_form', [
+        $eligible = $window->eligibleItems($order);
+
+        return view('IgniterShop\Returns\Views\Shop\withdrawal_form', OrderPageFrame::for($order) + [
             'order'            => $order,
+            'itemImages'       => (new OrderItemImages())->forPage(array_map(static fn (array $line): OrderItem => $line['item'], $eligible), 64),
             'open'             => $window->isOpen($order),
             'deadline'         => $window->deadline($order),
-            'eligible'         => $window->eligibleItems($order),
+            'eligible'         => $eligible,
             'hasMadeToMeasure' => $window->hasMadeToMeasure($order),
             'asksIban'         => $service->asksIban($order),
             'needsIban'        => $service->needsIban($order),
@@ -85,7 +91,7 @@ class WithdrawalController extends ReturnsController
 
         $this->noIndex();
 
-        return view('IgniterShop\Returns\Views\Shop\withdrawal_sent', [
+        return view('IgniterShop\Returns\Views\Shop\withdrawal_sent', OrderPageFrame::for($order) + [
             'order'           => $order,
             'withdrawal'      => $withdrawal,
             'iban'            => $iban === null ? null : IbanCipher::mask($iban),

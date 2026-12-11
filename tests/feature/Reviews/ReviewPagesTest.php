@@ -51,6 +51,8 @@ final class ReviewPagesTest extends DatabaseTestCase
         auth()->logout();
         $this->restoreSigningKey();
         Time::setTestNow();
+        setting()->forget('Reviews.requestsEnabled');
+        setting()->forget('Reviews.requireMarketingConsent');
 
         parent::tearDown();
     }

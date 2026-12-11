@@ -8,6 +8,7 @@ use CodeIgniter\Config\Services;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
 use CodeIgniter\Test\FeatureTestTrait;
+use IgniterShop\Core\Libraries\CountryNames;
 use IgniterShop\Orders\Config\Orders;
 use IgniterShop\Orders\Entities\Order;
 use IgniterShop\Orders\Enums\Status;
@@ -152,6 +153,28 @@ final class OrderPageTest extends DatabaseTestCase
         $result->assertSee(lang('Orders.fields.vat_included'));
         $result->assertSee(lang('Orders.fields.vat_breakdown'));
         $result->assertDontSee(lang('Orders.notVatPayer'));
+    }
+
+    public function testTheAddressesShowTheCountryNameNotItsCode(): void
+    {
+        $order = $this->order();
+
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertOK();
+        $result->assertSee(CountryNames::name('SK', Locales::default()));
+        $this->assertStringNotContainsString('<br>SK', preg_replace('/\s+/', '', $result->getBody()) ?? '');
+    }
+
+    public function testTheVatBreakdownShowsTheRateWithoutTrailingZeros(): void
+    {
+        $this->sellerIsVatPayer();
+        $order = $this->order();
+
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertSee(format_percent('23.00', Locales::default()));
+        $result->assertDontSee('23.00');
     }
 
     public function testANonVatPayerOrderShowsTheNoteInsteadOfVat(): void

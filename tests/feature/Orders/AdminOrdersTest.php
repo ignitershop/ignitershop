@@ -212,12 +212,28 @@ final class AdminOrdersTest extends AdminFeatureTestCase
         $result->assertOK();
         $result->assertSee('Produkt A-');
         $result->assertSee('jana@example.com');
-        $result->assertSee('23.00 %');
+        $result->assertSee(format_percent('23.00'));
+        $result->assertDontSee('23.00');
         $result->assertSee(lang('Orders.payment.details.reference'));
         $result->assertSee(lang('Orders.admin.transitions.processing'));
         $result->assertSee(lang('Orders.fields.vat_included'));
         $result->assertSee('data-vat-breakdown');
         $result->assertDontSee('data-not-vat-payer');
+    }
+
+    public function testDetailShowsThePaymentFeeOnlyWhenThereIsOne(): void
+    {
+        $order = $this->order();
+
+        $free = $this->actingAs($this->admin())->get('admin/orders/' . $order->id);
+        $free->assertOK();
+        $free->assertDontSee(lang('Orders.fields.payment_fee'));
+
+        db_connect()->table('orders')->where('id', $order->id)->update(['payment_fee_gross' => 150]);
+
+        $paid = $this->actingAs($this->admin())->get('admin/orders/' . $order->id);
+        $paid->assertSee(lang('Orders.fields.payment_fee'));
+        $paid->assertSee(format_money(150));
     }
 
     public function testDetailOfANonVatPayerOrderShowsNoVat(): void
