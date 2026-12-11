@@ -113,6 +113,7 @@ return [
     ],
     'shop' => [
         'title'      => 'Objednávka {0}',
+        'allOrders'  => 'Všetky objednávky',
         'thanks'     => 'Ďakujeme za objednávku.',
         'progress'   => 'Priebeh objednávky',
         'stepDone'   => 'hotovo',
