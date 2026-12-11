@@ -119,7 +119,7 @@ Which domain may use which is written down in `deptrac.yaml` at the package root
 | Customers | AdminContracts, Users |
 | Cart | AdminContracts, ShopContracts, Catalog, Payments, Settings, Shipping, Tax |
 | Orders | AdminContracts, Audit, Cart, Catalog, Customers, Payments, Settings, Shipping |
-| Invoices | AdminContracts, Cart, Orders, Payments, Settings, Tax |
+| Invoices | AdminContracts, Cart, Mail, Orders, Payments, Settings, Tax |
 | Returns | AdminContracts, Catalog, Orders, Payments, Settings |
 | Discounts | AdminContracts, Audit, Cart, Catalog, Languages, Orders |
 | Checkout | Cart, Customers, Orders, Pages, Payments, Settings, Shipping |
