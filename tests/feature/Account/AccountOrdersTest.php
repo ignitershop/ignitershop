@@ -66,26 +66,31 @@ final class AccountOrdersTest extends DatabaseTestCase
         $link = '<a href="' . url_to('account-order', $order->public_id) . '"';
         $this->assertSame(
             1,
-            preg_match('#' . preg_quote($link, '#') . '[^>]*after:absolute[^>]*>' . $order->number . '</a>#', (string) $result->getBody()),
+            preg_match('#' . preg_quote($link, '#') . '[^>]*after:absolute[^>]*>.*?' . $order->number . '</a>#s', (string) $result->getBody()),
         );
     }
 
-    public function testThePagerShowsPageNumbers(): void
+    public function testThePagerShowsPageNumbersWithGaps(): void
     {
         $this->seedShop();
         $user                                       = $this->makeCustomerUser('jana@example.com');
         config(AccountConfig::class)->ordersPerPage = 1;
 
-        for ($i = 0; $i < 3; $i++) {
+        for ($i = 0; $i < 9; $i++) {
             $this->orderFor($user);
         }
 
-        $result = $this->actingAs($user)->get('account/orders?page=2');
+        $result = $this->actingAs($user)->get('account/orders?page=5');
 
         $result->assertOK();
-        $result->assertSee('aria-current="page"');
-        $result->assertSee(url_to('account-orders') . '?page=1');
-        $result->assertSee(url_to('account-orders') . '?page=3');
+        $body  = (string) $result->getBody();
+        $start = strpos($body, 'aria-label="' . lang('Account.orders.pageOf', [5, 9]) . '"');
+        $this->assertNotFalse($start, 'The pager is on the page');
+        $pager = substr($body, (int) $start, (int) strpos($body, '</nav>', (int) $start) - (int) $start);
+        $this->assertMatchesRegularExpression('#<span[^>]*aria-current="page"[^>]*>.*?5</span>#s', $pager);
+        $this->assertStringContainsString('&hellip;', $pager);
+        $this->assertStringContainsString('?page=1"', $pager);
+        $this->assertStringContainsString('?page=9"', $pager);
     }
 
     public function testTheDefaultPageSizeIsTen(): void

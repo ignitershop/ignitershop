@@ -12,7 +12,7 @@
         <?php $waiting = $order->awaitsPayment(); ?>
         <li class="panel relative flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4" data-order="<?= esc($order->number, 'attr'); ?>">
             <div class="min-w-0 flex-1">
-                <p class="font-bold"><span class="sr-only"><?= esc(lang('Account.orders.number')); ?> </span><a href="<?= esc(url_to('account-order', $order->public_id), 'attr'); ?>" class="underline-offset-4 hover:underline after:absolute after:inset-0"><?= esc($order->number); ?></a></p>
+                <p class="font-bold"><a href="<?= esc(url_to('account-order', $order->public_id), 'attr'); ?>" class="underline-offset-4 hover:underline after:absolute after:inset-0"><span class="sr-only"><?= esc(lang('Account.orders.number')); ?> </span><?= esc($order->number); ?></a></p>
                 <p class="text-sm text-ink-muted"><span class="sr-only"><?= esc(lang('Account.orders.placedAt')); ?> </span><?= esc($order->placed_at->toLocalizedString(lang('App.formats.date'))); ?></p>
             </div>
             <p class="flex flex-wrap gap-2 text-xs font-bold">

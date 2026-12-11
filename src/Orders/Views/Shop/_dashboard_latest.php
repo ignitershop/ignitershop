@@ -14,7 +14,7 @@
         <p class="text-sm text-ink-muted"><?= esc($order->placed_at->toLocalizedString(lang('App.formats.date'))); ?></p>
     </div>
     <p class="mt-2 flex flex-wrap items-baseline justify-between gap-x-6 text-lg font-bold">
-        <a href="<?= esc(url_to('account-order', $order->public_id), 'attr'); ?>" class="underline-offset-4 hover:underline after:absolute after:inset-0"><?= esc($order->number); ?></a>
+        <a href="<?= esc(url_to('account-order', $order->public_id), 'attr'); ?>" class="underline-offset-4 hover:underline after:absolute after:inset-0"><span class="sr-only"><?= esc(lang('Account.orders.number')); ?> </span><?= esc($order->number); ?></a>
         <span><?= esc(format_money($order->total_gross)); ?></span>
     </p>
     <?php if ($steps !== []) : ?>
