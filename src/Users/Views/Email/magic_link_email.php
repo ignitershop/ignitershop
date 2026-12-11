@@ -18,5 +18,5 @@ $link = url_to('verify-magic-link') . '?token=' . urlencode($token);
         </td>
     </tr>
 </table>
-<p style="margin: 24px 0 0; font-size: 13px; line-height: 20px; color: #78716c; word-break: break-all;"><?= esc($link); ?></p>
+<p style="margin: 24px 0 0; font-size: 13px; line-height: 20px; color: <?= $theme['muted']; ?>; word-break: break-all;"><?= esc($link); ?></p>
 <?= $this->endSection(); ?>

@@ -3,7 +3,14 @@
 declare(strict_types=1);
 
 return [
-    'emailIgnore'       => 'Ak ste o tento e-mail nežiadali, môžete ho ignorovať.',
+    'emailIgnore'  => 'Ak ste o tento e-mail nežiadali, môžete ho ignorovať.',
+    'emailDetails' => [
+        'who'      => 'Podrobnosti o požiadavke',
+        'username' => 'Používateľské meno',
+        'ip'       => 'IP adresa',
+        'device'   => 'Zariadenie',
+        'date'     => 'Dátum',
+    ],
     'magicLinkSent'     => 'Ak k tejto adrese existuje účet, práve sme naň poslali e-mail s odkazom na prihlásenie. Odkaz platí {0} minút.',
     'magicLinkMailBody' => 'Kliknutím na tlačidlo nižšie sa prihlásite. Odkaz platí {0} minút.',
     'devLogin'          => [

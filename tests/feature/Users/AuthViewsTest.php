@@ -8,6 +8,7 @@ use CodeIgniter\Config\Services;
 use CodeIgniter\Events\Events;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Test\FeatureTestTrait;
+use IgniterShop\Mail\Config\Mail;
 use IgniterShop\Testing\DatabaseTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -122,6 +123,57 @@ final class AuthViewsTest extends DatabaseTestCase
         foreach (['action_email_2fa', 'action_email_2fa_verify', 'action_email_activate_show', 'magic-link-message'] as $key) {
             $this->assertNoCdn($this->render($views[$key], ['user' => $user]));
         }
+    }
+
+    public function testTheDetailsUnderAnEmailUsePlatformTextsAndSkipAnEmptyUsername(): void
+    {
+        $views = config('Auth')->views;
+        $data  = ['token' => 'abc', 'ipAddress' => '127.0.0.1', 'userAgent' => 'Agent', 'date' => '2026-11-18 12:00:00'];
+
+        $customer = $this->render($views['magic-link-email'], $data + ['user' => new User(['email' => 'jana@example.com'])]);
+        $this->assertStringContainsString(lang('Users.emailDetails.who'), $customer);
+        $this->assertStringContainsString(lang('Users.emailDetails.ip') . ': 127.0.0.1', $customer);
+        $this->assertStringNotContainsString(lang('Users.emailDetails.username'), $customer);
+        $this->assertStringNotContainsString(lang('Auth.emailInfo'), $customer);
+
+        $staff = $this->render($views['magic-link-email'], $data + ['user' => new User(['username' => 'jana'])]);
+        $this->assertStringContainsString(lang('Users.emailDetails.username') . ': jana', $staff);
+    }
+
+    public function testTheStaffInviteLeavesTheUsernameOutOfTheDetails(): void
+    {
+        $data = ['link' => 'https://example.com/invite', 'days' => 3, 'ipAddress' => '127.0.0.1', 'userAgent' => 'Agent', 'date' => 'now', 'user' => new User(['username' => 'invitee'])];
+
+        $html = $this->render('IgniterShop\\Users\\Views\\Email\\staff_invite_email', $data);
+
+        $this->assertStringContainsString(lang('Users.emailDetails.ip') . ': 127.0.0.1', $html);
+        $this->assertStringNotContainsString(lang('Users.emailDetails.username'), $html);
+        $this->assertStringNotContainsString('invitee', $html);
+    }
+
+    public function testTheDetailsFollowTheMailTheme(): void
+    {
+        $views = config('Auth')->views;
+        $data  = ['token' => 'abc', 'ipAddress' => '127.0.0.1', 'userAgent' => 'Agent', 'date' => 'now', 'user' => new User(['email' => 'a@example.com'])];
+
+        $default = $this->render($views['magic-link-email'], $data);
+        $this->assertStringContainsString('border-top: 1px solid #e7e5e4;', $default);
+
+        $mail   = config(Mail::class);
+        $before = [$mail->emailBorderColor, $mail->emailMutedColor];
+
+        $mail->emailBorderColor = '#e8dccb';
+        $mail->emailMutedColor  = '#8a7a6e';
+
+        try {
+            $themed = $this->render($views['magic-link-email'], $data);
+        } finally {
+            [$mail->emailBorderColor, $mail->emailMutedColor] = $before;
+        }
+
+        $this->assertStringContainsString('border-top: 1px solid #e8dccb;', $themed);
+        $this->assertStringContainsString('color: #8a7a6e; word-break', $themed);
+        $this->assertStringContainsString('color: #8a7a6e;', $themed);
     }
 
     public function testEmailsAreInlineStyled(): void
