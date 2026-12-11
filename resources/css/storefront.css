@@ -585,15 +585,15 @@
         transform: scaleX(0);
         transform-origin: left;
 
-        [aria-current="true"] & {
+        [aria-current="true"] > .hero-dot-bar > & {
             transform: scaleX(1);
         }
 
-        [data-auto="true"] [aria-current="true"] & {
+        [data-auto="true"] [aria-current="true"] > .hero-dot-bar > & {
             animation: hero-fill var(--slide-ms, 5s) linear both;
         }
 
-        [data-auto="true"][data-paused="true"] [aria-current="true"] & {
+        [data-auto="true"][data-paused="true"] [aria-current="true"] > .hero-dot-bar > & {
             animation-play-state: paused;
         }
     }

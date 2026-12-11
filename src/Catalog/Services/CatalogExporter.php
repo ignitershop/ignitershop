@@ -144,7 +144,7 @@ final readonly class CatalogExporter
                 $text = $translations[$id] ?? [];
                 $key  = (string) ($text['slug'][$default] ?? ('category-' . $id));
 
-                $category = ['id' => $id, 'key' => $key];
+                $category = ['id' => $id, 'key' => $key, 'position' => (int) $row['position']];
 
                 if ($parentId !== null) {
                     $category['parent'] = $keys[$parentId];

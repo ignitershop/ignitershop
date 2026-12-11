@@ -43,6 +43,19 @@ final readonly class ShopSettings
     public const string ADMIN_LOGO = 'Admin.logo';
 
     /**
+     * The admin's logo for the dark theme (Admin::$logoDark), optional; the
+     * sidebar falls back to the main logo when it is empty.
+     */
+    public const string ADMIN_LOGO_DARK = 'Admin.logoDark';
+
+    /**
+     * The form fields stored under `Admin`, with their setting keys.
+     *
+     * @var array<string, string>
+     */
+    private const array ADMIN_FIELDS = ['adminLogo' => self::ADMIN_LOGO, 'adminLogoDark' => self::ADMIN_LOGO_DARK];
+
+    /**
      * Cache key of the shop name for pages that must not query the
      * database (the error pages).
      */
@@ -75,8 +88,10 @@ final readonly class ShopSettings
             $values[$field] = is_scalar($value) ? (string) $value : '';
         }
 
-        $adminLogo           = $this->settings->get(self::ADMIN_LOGO);
-        $values['adminLogo'] = is_scalar($adminLogo) ? (string) $adminLogo : '';
+        foreach (self::ADMIN_FIELDS as $field => $key) {
+            $value          = $this->settings->get($key);
+            $values[$field] = is_scalar($value) ? (string) $value : '';
+        }
 
         return $values;
     }
@@ -99,11 +114,12 @@ final readonly class ShopSettings
     public function rules(): array
     {
         return [
-            'name'         => ['label' => lang('Shop.admin.fields.name'), 'rules' => self::RULES['name']],
-            'description'  => ['label' => lang('Shop.admin.fields.description'), 'rules' => self::RULES['description']],
-            'deliveryNote' => ['label' => lang('Shop.homeAdmin.fields.deliveryNote'), 'rules' => self::RULES['deliveryNote']],
-            'logo'         => ['label' => lang('Shop.admin.fields.logo'), 'rules' => self::RULES['logo'], 'errors' => ['regex_match' => lang('Shop.admin.invalidLogo')]],
-            'adminLogo'    => ['label' => lang('Shop.admin.fields.adminLogo'), 'rules' => self::RULES['logo'], 'errors' => ['regex_match' => lang('Shop.admin.invalidLogo')]],
+            'name'          => ['label' => lang('Shop.admin.fields.name'), 'rules' => self::RULES['name']],
+            'description'   => ['label' => lang('Shop.admin.fields.description'), 'rules' => self::RULES['description']],
+            'deliveryNote'  => ['label' => lang('Shop.homeAdmin.fields.deliveryNote'), 'rules' => self::RULES['deliveryNote']],
+            'logo'          => ['label' => lang('Shop.admin.fields.logo'), 'rules' => self::RULES['logo'], 'errors' => ['regex_match' => lang('Shop.admin.invalidLogo')]],
+            'adminLogo'     => ['label' => lang('Shop.admin.fields.adminLogo'), 'rules' => self::RULES['logo'], 'errors' => ['regex_match' => lang('Shop.admin.invalidLogo')]],
+            'adminLogoDark' => ['label' => lang('Shop.admin.fields.adminLogoDark'), 'rules' => self::RULES['logo'], 'errors' => ['regex_match' => lang('Shop.admin.invalidLogo')]],
         ];
     }
 
@@ -119,13 +135,14 @@ final readonly class ShopSettings
     {
         $values = [];
 
-        foreach ([...self::FIELDS, 'adminLogo'] as $field) {
+        foreach ([...self::FIELDS, ...array_keys(self::ADMIN_FIELDS)] as $field) {
             $value          = $input[$field] ?? '';
             $values[$field] = trim(is_scalar($value) ? (string) $value : '');
         }
 
-        $values['logo']      = ltrim($values['logo'], '/');
-        $values['adminLogo'] = ltrim($values['adminLogo'], '/');
+        foreach (['logo', ...array_keys(self::ADMIN_FIELDS)] as $field) {
+            $values[$field] = ltrim($values[$field], '/');
+        }
 
         $values['description']  = (string) preg_replace('/\s+/u', ' ', $values['description']);
         $values['deliveryNote'] = (string) preg_replace('/\s+/u', ' ', $values['deliveryNote']);
@@ -152,11 +169,15 @@ final readonly class ShopSettings
             }
         }
 
-        if (array_key_exists('adminLogo', $values)) {
-            if ($values['adminLogo'] === '') {
-                $this->settings->forget(self::ADMIN_LOGO);
+        foreach (self::ADMIN_FIELDS as $field => $key) {
+            if (! array_key_exists($field, $values)) {
+                continue;
+            }
+
+            if ($values[$field] === '') {
+                $this->settings->forget($key);
             } else {
-                $this->settings->set(self::ADMIN_LOGO, $values['adminLogo']);
+                $this->settings->set($key, $values[$field]);
             }
         }
 
@@ -164,9 +185,9 @@ final readonly class ShopSettings
 
         $this->cacheForErrorPages();
 
-        $adminBefore = ['logo' => $before['adminLogo']];
-        $adminAfter  = ['logo' => $after['adminLogo']];
-        unset($before['adminLogo'], $after['adminLogo']);
+        $adminBefore = ['logo' => $before['adminLogo'], 'logoDark' => $before['adminLogoDark']];
+        $adminAfter  = ['logo' => $after['adminLogo'], 'logoDark' => $after['adminLogoDark']];
+        unset($before['adminLogo'], $after['adminLogo'], $before['adminLogoDark'], $after['adminLogoDark']);
 
         Events::trigger('settings.saved', 'Shop', $before, $after);
 
