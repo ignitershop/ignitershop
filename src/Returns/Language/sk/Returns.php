@@ -8,6 +8,8 @@ return [
     'lookupSubmit'    => 'Poslať odkaz',
     'linkSent'        => 'Ak objednávka s týmto číslom a e-mailom existuje, poslali sme na jej e-mailovú adresu odkaz na formulár.',
     'backToShop'      => 'Späť do obchodu',
+    'orderLink'       => 'Objednávka {0}',
+    'backToOrder'     => 'Späť na objednávku',
 
     'withdrawal' => [
         'title'                 => 'Odstúpenie od zmluvy',
@@ -20,7 +22,8 @@ return [
         'closed'                => 'Odstúpiť od zmluvy už nie je možné. Ak máte otázky, napíšte nám.',
         'nothingLeft'           => 'Pri tejto objednávke už nie je čo vrátiť.',
         'items'                 => 'Ktorý tovar vraciate',
-        'itemsHint'             => 'Pri položkách, ktoré si ponechávate, nastavte počet na 0.',
+        'itemsHint'             => 'Tovar, ktorý si ponechávate, nechajte nezaškrtnutý alebo pri ňom nastavte počet na 0.',
+        'returning'             => 'Vraciam',
         'reasonHint'            => 'Dôvod uvádzať nemusíte.',
         'ibanHint'              => 'Na tento účet vám vrátime platbu.',
         'ibanOptionalHint'      => 'Ak ste už platili, vyplňte účet, na ktorý vám platbu vrátime.',
@@ -39,6 +42,7 @@ return [
         'intro'           => 'Popíšte, prosím, čo sa s tovarom stalo. Reklamáciu vybavíme najneskôr do {0} dní od jej uplatnenia.',
         'descriptionHint' => 'Čo je chybné, kedy ste vadu zistili a ako sa prejavuje.',
         'photoHint'       => 'Nepovinné. JPEG, PNG alebo WebP, najviac 10 MB.',
+        'photoDrop'       => 'Vyberte fotku alebo ju sem presuňte.',
         'confirmationTo'  => 'Potvrdenie o prijatí reklamácie vám pošleme na {0}.',
         'submit'          => 'Odoslať reklamáciu',
         'button'          => 'Reklamovať tovar',
@@ -99,6 +103,13 @@ return [
         'in_progress' => 'V riešení',
         'resolved'    => 'Vybavená',
         'rejected'    => 'Zamietnutá',
+    ],
+
+    'desiredResolutionHint' => [
+        'repair'      => 'Odstránenie vady',
+        'replacement' => 'Výmena za nový kus',
+        'discount'    => 'Zľava z ceny, tovar si ponecháte',
+        'refund'      => 'Peniaze späť po vrátení tovaru',
     ],
 
     'desiredResolution' => [
