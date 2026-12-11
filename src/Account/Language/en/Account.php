@@ -81,6 +81,7 @@ return [
         'previous' => 'Previous',
         'next'     => 'Next',
         'pageOf'   => 'Page {0} of {1}',
+        'page'     => 'Page',
     ],
     'privacy' => [
         'title'        => 'Privacy',

@@ -81,6 +81,7 @@ return [
         'previous' => 'Predchádzajúca',
         'next'     => 'Ďalšia',
         'pageOf'   => 'Strana {0} z {1}',
+        'page'     => 'Strana',
     ],
     'privacy' => [
         'title'        => 'Ochrana osobných údajov',

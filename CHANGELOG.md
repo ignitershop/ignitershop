@@ -18,6 +18,7 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ### Changed
 
+- In the customer account the order number links to the order, on the order list and on the dashboard card, and the whole card is clickable (the returns and reviews links stay separate). The order list shows 10 orders per page, not 20 (`Account::$ordersPerPage`, set it back in `.env` if you prefer more), with a pager of buttons and page numbers (1 … 4 5 6 … 12). New language key `Account.orders.page` ([#55](https://github.com/ignitershop/ignitershop/issues/55)).
 - The default texts of the processing and cancelled e-mails (`Orders.mail.processing.body`, `Orders.mail.cancelled.body`, `Orders.mail.cancelled.bodyPaid`) no longer end with "If you have any questions, just reply to this e-mail.", so with `emailHelpLine` on the e-mail does not say it twice. A shop that wants the line turns on `emailHelpLine` ([#28](https://github.com/ignitershop/ignitershop/issues/28)).
 - The home page's main button leads to all products by default, not to whichever category happens to be first, and its URL from Settings › Home page is used without a label too ([#15](https://github.com/ignitershop/ignitershop/issues/15)).
 
