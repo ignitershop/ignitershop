@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace IgniterShop\Account\Config;
 
 use IgniterShop\Account\Cells\AdminCustomerActions;
+use IgniterShop\Account\Cells\DashboardAddresses;
 use IgniterShop\Account\Filters\AccountThrottle;
 
 /**
@@ -29,7 +30,8 @@ final class Registrar
     }
 
     /**
-     * The GDPR export and erasure buttons on the admin customer detail, see
+     * The GDPR export and erasure buttons on the admin customer detail and
+     * the default addresses on the account dashboard, see
      * IgniterShop\Core\Config\Slots.
      *
      * @return array{cells: list<array{slot: string, cell: string, order: int}>}
@@ -39,6 +41,7 @@ final class Registrar
         return [
             'cells' => [
                 ['slot' => 'customers.admin.actions', 'cell' => AdminCustomerActions::class . '::admin', 'order' => 10],
+                ['slot' => 'account.dashboard', 'cell' => DashboardAddresses::class . '::dashboard', 'order' => 15],
             ],
         ];
     }

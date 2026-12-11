@@ -7,6 +7,10 @@ namespace Tests\Feature\Account;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
 use CodeIgniter\Test\FeatureTestTrait;
+use IgniterShop\Account\Cells\DashboardAddresses;
+use IgniterShop\Account\Services\AccountService;
+use IgniterShop\Core\Config\Slots;
+use IgniterShop\Mail\Config\Mail;
 use IgniterShop\Orders\Entities\Order;
 use IgniterShop\Testing\Cart\CartFixtures;
 use IgniterShop\Testing\DatabaseTestCase;
@@ -160,6 +164,74 @@ final class AccountDashboardTest extends DatabaseTestCase
 
         $result->assertOK();
         $result->assertDontSee('data-dashboard-wishlist');
+    }
+
+    public function testTheDefaultAddressesAreShownWithALinkToTheAddressesPage(): void
+    {
+        $user     = $this->makeCustomerUser();
+        $customer = (new AccountService())->customerFor($user);
+        $this->addressFor((int) $customer->id, 'shipping', 'Ship Name', true);
+        $this->addressFor((int) $customer->id, 'billing', 'Bill Name', false);
+
+        $result = $this->actingAs($user)->get('account');
+
+        $result->assertOK();
+        $result->assertSee('data-dashboard-addresses');
+        $result->assertSee('Ship Name');
+        $result->assertDontSee('Bill Name');
+        $result->assertSee(url_to('account-addresses'));
+    }
+
+    public function testWithoutAnAddressThereIsNoAddressBlock(): void
+    {
+        $result = $this->actingAs($this->makeCustomerUser())->get('account');
+
+        $result->assertOK();
+        $result->assertDontSee('data-dashboard-addresses');
+    }
+
+    public function testTheHelpLineFollowsTheMailSwitch(): void
+    {
+        $config = config(Mail::class);
+        $kept   = $config->emailHelpLine;
+        $user   = $this->makeCustomerUser();
+
+        try {
+            $config->emailHelpLine = false;
+            $this->actingAs($user)->get('account')->assertDontSee('data-dashboard-help');
+
+            $config->emailHelpLine = true;
+            $result                = $this->actingAs($user)->get('account');
+            $result->assertSee('data-dashboard-help');
+            $result->assertSee(lang('Mail.account.helpLine'));
+        } finally {
+            $config->emailHelpLine = $kept;
+        }
+    }
+
+    public function testADisabledCellLeavesTheDashboard(): void
+    {
+        $user     = $this->makeCustomerUser();
+        $customer = (new AccountService())->customerFor($user);
+        $this->addressFor((int) $customer->id, 'shipping', 'Ship Name', true);
+        $config = config(Slots::class);
+        $kept   = $config->disabled;
+
+        try {
+            $config->disabled = [DashboardAddresses::class . '::dashboard'];
+            $this->actingAs($user)->get('account')->assertDontSee('data-dashboard-addresses');
+        } finally {
+            $config->disabled = $kept;
+        }
+    }
+
+    private function addressFor(int $customerId, string $type, string $name, bool $default): void
+    {
+        db_connect()->table('customer_addresses')->insert([
+            'customer_id' => $customerId, 'type' => $type, 'name' => $name, 'street' => 'Main 1', 'city' => 'Town',
+            'zip'         => '81101', 'country_code' => 'SK', 'is_default' => $default ? 1 : 0,
+            'created_at'  => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s'),
+        ]);
     }
 
     /**

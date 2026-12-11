@@ -325,6 +325,7 @@ Paths shown as `WRITEPATH/…` and `FCPATH/…` are relative to CodeIgniter's `w
 | Property | Type | Default | Kind | Meaning |
 |---|---|---|---|---|
 | `cells` | `array` | `[]` | registry | View cells rendered in named page slots, by `order`. |
+| `disabled` | `array` | `[]` | registry | Cells (`Class::method`) the installation's Registrar leaves out, see [Switching a cell off](slots.md#switching-a-cell-off). |
 
 ### Texts
 
@@ -468,7 +469,7 @@ Paths shown as `WRITEPATH/…` and `FCPATH/…` are relative to CodeIgniter's `w
 | `fromEmail` | `string` | `''` | Settings | Sender. |
 | `fromName` | `string` | `''` | Settings | Sender name. |
 | `replyTo` | `string` | `''` | Settings | Where customers' replies go. |
-| `emailHelpLine` | `bool` | `false` |  | Whether customer e-mails (not the staff's) have the help line under the card, "Questions? Just reply to this e-mail." |
+| `emailHelpLine` | `bool` | `false` |  | Whether customer e-mails (not the staff's) have the help line under the card, "Questions? Just reply to this e-mail.", and the account dashboard has a line inviting the customer to reply to any e-mail. |
 | `emailSocialUrl` | `string` | `''` |  | Address of the social link under the card of customer e-mails (an http(s) URL), shown with the label `Mail.email.social.label`. |
 | `emailSignatureFont` | `string` | `"'Brush Script MT', 'Segoe Script', cursive"` |  | Font stack of the signature: web-safe script fonts, names with spaces in single quotes, at most 200 characters. |
 | `emailFooterLinks` | `bool` | `false` |  | Links to the terms, the returns and the contact pages in the footer of customer e-mails, when those pages are published. |
