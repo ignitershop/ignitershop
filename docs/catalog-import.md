@@ -129,7 +129,7 @@ public static function Catalog(): array
 }
 ```
 
-The platform lists `Shop.name`, `description`, `logo`, `deliveryNote` and `menu`, every field of `Home` and `About`, every field of `Seller`, `Admin.logo` and `Admin.primaryColor`, and `Languages.enabled`.
+The platform lists `Shop.name`, `description`, `logo`, `deliveryNote` and `menu`, every field of `Home` and `About`, every field of `Seller`, `Admin.logo`, `Admin.logoDark` and `Admin.primaryColor`, and `Languages.enabled`.
 
 ### `pages`
 

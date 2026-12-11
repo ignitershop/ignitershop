@@ -60,6 +60,7 @@ Paths shown as `WRITEPATH/…` and `FCPATH/…` are relative to CodeIgniter's `w
 |---|---|---|---|---|
 | `name` | `string` | `''` |  | Name in the sidebar and the browser title. |
 | `logo` | `string` | `''` | Settings | Logo in the sidebar instead of the name, a path relative to public/, e.g. 'assets/brand/logo.svg'. |
+| `logoDark` | `string` | `''` | Settings | Optional logo for the dark theme, a path relative to public/. The sidebar shows it instead of $logo in the dark theme; empty: $logo is shown in both themes. Has no effect without $logo. |
 | `primaryColor` | `string` | `"#066fd1"` |  | Primary colour (buttons, links, the active menu entry) as #rrggbb. |
 
 ### AdminMenu
