@@ -130,9 +130,9 @@ final class CatalogImporterTest extends DatabaseTestCase
         $catalog = [
             'categories' => [['key' => 'pens', 'name' => [Locales::default() => 'Perá'], 'colour' => 'red']],
             'products'   => [[
-                'sku'        => 'PEN', 'name' => [Locales::default() => 'Pero'], 'price' => '1',
+                'sku'       => 'PEN', 'name' => [Locales::default() => 'Pero'], 'price' => '1',
                 'wrappable' => true, // the shape of an older export; belongs under "extensions"
-                'variants'   => [['sku' => 'PEN-1', 'colur' => 'green']],
+                'variants'  => [['sku' => 'PEN-1', 'colur' => 'green']],
             ]],
         ];
 
