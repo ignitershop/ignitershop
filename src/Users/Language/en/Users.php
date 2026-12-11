@@ -3,7 +3,14 @@
 declare(strict_types=1);
 
 return [
-    'emailIgnore'       => 'If you did not request this e-mail, you can safely ignore it.',
+    'emailIgnore'  => 'If you did not request this e-mail, you can safely ignore it.',
+    'emailDetails' => [
+        'who'      => 'Who asked for this e-mail',
+        'username' => 'Username',
+        'ip'       => 'IP address',
+        'device'   => 'Device',
+        'date'     => 'Date',
+    ],
     'magicLinkSent'     => 'If an account exists for this address, we have just sent it an e-mail with a login link. The link is valid for {0} minutes.',
     'magicLinkMailBody' => 'Click the button below to log in. The link is valid for {0} minutes.',
     'devLogin'          => [
