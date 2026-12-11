@@ -904,28 +904,87 @@
         }
     }
 
-    /* A large selectable card for a radio choice */
+    /*
+     * A large selectable card for a radio choice. The real input stays in the
+     * card as a visible circle (a tick for a checkbox), so the choice is shown
+     * by a shape and not only by a shade, and the keyboard and screen-reader
+     * behaviour stay the browser's own.
+     */
     .choice-card {
+        position: relative;
         display: block;
         border: 2px solid var(--color-line);
         border-radius: var(--radius-card);
         background-color: var(--color-surface);
-        padding: 0.875rem 1rem;
+        padding: 0.875rem 1rem 0.875rem 3.25rem;
         cursor: pointer;
-        transition: border-color 150ms, box-shadow 150ms;
+        transition: border-color 150ms, box-shadow 150ms, background-color 150ms;
 
+        /* Hover only changes the border: it never looks like the chosen card */
         &:hover {
             border-color: var(--color-control);
         }
 
         &:has(:checked) {
             border-color: var(--color-accent);
+            background-color: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface));
             box-shadow: 4px 4px 0 var(--color-offset);
         }
 
         &:has(:focus-visible) {
             outline: 2px solid var(--color-ink);
             outline-offset: 2px;
+        }
+
+        > input[type="radio"],
+        > input[type="checkbox"] {
+            appearance: none;
+            position: absolute;
+            top: 0.875rem;
+            left: 1rem;
+            display: grid;
+            place-content: center;
+            width: 1.25rem;
+            height: 1.25rem;
+            margin: 0;
+            border: 2px solid var(--color-control);
+            border-radius: 9999px;
+            background-color: var(--color-surface);
+            cursor: pointer;
+
+            &::before {
+                content: "";
+                width: 0.625rem;
+                height: 0.625rem;
+                border-radius: 9999px;
+                background-color: var(--color-accent);
+                transform: scale(0);
+                transition: transform 120ms;
+            }
+
+            &:checked {
+                border-color: var(--color-accent);
+
+                &::before {
+                    transform: scale(1);
+                }
+            }
+
+            /* The card draws the focus ring */
+            &:focus-visible {
+                outline: none;
+            }
+        }
+
+        > input[type="checkbox"] {
+            border-radius: 0.25rem;
+
+            &::before {
+                width: 0.75rem;
+                height: 0.75rem;
+                border-radius: 0;
+                clip-path: polygon(14% 44%, 0 59%, 40% 100%, 100% 20%, 86% 6%, 40% 70%);
+            }
         }
     }
 

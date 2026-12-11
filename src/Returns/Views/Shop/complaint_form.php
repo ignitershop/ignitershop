@@ -32,7 +32,7 @@ $oldResolution = (string) old('desired_resolution');
             <div class="mt-3 space-y-2">
                 <?php foreach ($items as $index => $item) : ?>
                     <label class="choice-card flex items-center gap-3">
-                        <input type="radio" name="order_item_id" value="<?= esc((string) $item->id, 'attr'); ?>" class="sr-only" required<?= $oldItem === (string) $item->id || ($oldItem === '' && $index === 0) ? ' checked' : ''; ?>>
+                        <input type="radio" name="order_item_id" value="<?= esc((string) $item->id, 'attr'); ?>" required<?= $oldItem === (string) $item->id || ($oldItem === '' && $index === 0) ? ' checked' : ''; ?>>
                         <?php if (isset($itemImages[$item->id])) : ?>
                             <img src="<?= esc($itemImages[$item->id], 'attr'); ?>" alt="" width="64" height="64" loading="lazy" class="size-16 shrink-0 rounded-control object-cover" data-item-image>
                         <?php endif; ?>
@@ -57,7 +57,7 @@ $oldResolution = (string) old('desired_resolution');
             <div class="mt-3 grid gap-3 sm:grid-cols-2">
                 <?php foreach ($resolutions as $index => $resolution) : ?>
                     <label class="choice-card">
-                        <input type="radio" name="desired_resolution" value="<?= esc($resolution->value, 'attr'); ?>" class="sr-only" required<?= $oldResolution === $resolution->value || ($oldResolution === '' && $index === 0) ? ' checked' : ''; ?>>
+                        <input type="radio" name="desired_resolution" value="<?= esc($resolution->value, 'attr'); ?>" required<?= $oldResolution === $resolution->value || ($oldResolution === '' && $index === 0) ? ' checked' : ''; ?>>
                         <span class="block font-bold"><?= esc($resolution->label()); ?></span>
                         <span class="block text-sm text-ink-muted"><?= esc(lang('Returns.desiredResolutionHint.' . $resolution->value)); ?></span>
                     </label>

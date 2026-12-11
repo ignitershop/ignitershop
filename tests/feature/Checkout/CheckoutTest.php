@@ -298,7 +298,7 @@ final class CheckoutTest extends DatabaseTestCase
             ->post('checkout/methods', $this->csrf(['shipping_method_code' => 'courier', 'payment_method_code' => 'cash_on_delivery']));
 
         $result->assertOK();
-        $result->assertSee('value="cash_on_delivery" class="sr-only" checked');
+        $result->assertSee('value="cash_on_delivery" checked');
         $result->assertSee(format_money(2640)); // 20.00 + 4.90 + 1.50
         $this->seeInDatabase('carts', ['id' => $cart->id, 'shipping_method_code' => 'courier', 'payment_method_code' => 'cash_on_delivery']);
 
