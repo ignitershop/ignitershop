@@ -69,6 +69,7 @@ final class AccountDashboardTest extends DatabaseTestCase
         $body = (string) $this->actingAs($this->makeCustomerUser())->get('account')->getBody();
 
         $this->assertSame(1, preg_match('#<nav[^>]*data-account-menu.*?</nav>#s', $body, $menu));
+
         foreach (['account-profile', 'account-addresses', 'account-orders', 'account-privacy'] as $route) {
             $this->assertStringContainsString('href="' . url_to($route) . '"', $menu[0]);
         }
