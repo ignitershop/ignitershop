@@ -125,6 +125,28 @@ final class CatalogImporterTest extends DatabaseTestCase
         $this->assertSame(2, $this->db->table('product_variants')->where('deleted_at')->countAllResults());
     }
 
+    public function testKeysTheImporterDoesNotReadAreLogged(): void
+    {
+        $catalog = [
+            'categories' => [['key' => 'pens', 'name' => [Locales::default() => 'Perá'], 'colour' => 'red']],
+            'products'   => [[
+                'sku'        => 'PEN', 'name' => [Locales::default() => 'Pero'], 'price' => '1',
+                'engravable' => true, // the shape of an older export; belongs under "extensions"
+                'variants'   => [['sku' => 'PEN-1', 'colur' => 'green']],
+            ]],
+        ];
+
+        $importer = new CatalogImporter();
+        $stats    = $importer->import($catalog, withSections: false);
+
+        $this->assertSame(0, $stats['failed']);
+        $this->assertSame([
+            'category pens: unknown key "colour", skipped',
+            'PEN: unknown key "engravable", skipped',
+            'variant PEN-1: unknown key "colur", skipped',
+        ], $importer->log);
+    }
+
     public function testAProductImportedWithoutVariantsTakesItsFirstVariant(): void
     {
         $old     = $this->fixtures->jpeg(600, 600, 'old.jpg');

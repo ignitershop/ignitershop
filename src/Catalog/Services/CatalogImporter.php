@@ -119,6 +119,31 @@ final class CatalogImporter
     public const array KEYS = ['categories', 'options', 'products'];
 
     /**
+     * The keys of a category the importer reads; any other is logged.
+     *
+     * @var list<string>
+     */
+    private const array CATEGORY_KEYS = ['key', 'parent', 'name', 'slug', 'description', 'meta_title', 'meta_description', 'business', 'active', 'image'];
+
+    /**
+     * The keys of a product the importer reads; any other is logged.
+     *
+     * @var list<string>
+     */
+    private const array PRODUCT_KEYS = [
+        'sku', 'status', 'tax_class', 'name', 'badge', 'slug', 'short_description', 'description', 'specs', 'care_instructions',
+        'safety_info', 'meta_title', 'meta_description', 'categories', 'images', 'documents', 'made_to_measure', 'extensions',
+        'variants', 'price', 'price_net', 'stock', 'weight_g', 'gtin', 'availability', 'lead_time_days',
+    ];
+
+    /**
+     * The keys of a variant the importer reads; any other is logged.
+     *
+     * @var list<string>
+     */
+    private const array VARIANT_KEYS = ['sku', 'gtin', 'price', 'price_net', 'stock', 'weight_g', 'availability', 'lead_time_days', 'options', 'tiers', 'images'];
+
+    /**
      * @var list<string> what happened, line by line
      */
     public array $log = [];
@@ -241,6 +266,8 @@ final class CatalogImporter
      */
     private function category(array $category, ?int $parentId, string $directory = ''): int
     {
+        $this->reportUnknownKeys($category, self::CATEGORY_KEYS, 'category ' . ($category['key'] ?? '?'));
+
         $translations = $this->translations($category, ['name', 'slug', 'description', 'meta_title', 'meta_description']);
         $default      = config('App')->defaultLocale;
         $name         = (string) ($translations[$default]['name'] ?? '');
@@ -355,6 +382,8 @@ final class CatalogImporter
         if ($sku === '') {
             throw new InvalidArgumentException('A product needs a SKU.');
         }
+
+        $this->reportUnknownKeys($product, self::PRODUCT_KEYS, $sku);
 
         $taxClassId   = (int) $this->tax->inForce((string) ($product['tax_class'] ?? 'standard'))->id;
         $translations = $this->translations($product, ['name', 'badge', 'slug', 'short_description', 'description', 'specs', 'care_instructions', 'safety_info', 'meta_title', 'meta_description']);
@@ -497,6 +526,8 @@ final class CatalogImporter
      */
     private function variant(array $variant, array $product, int $taxClassId): array
     {
+        $this->reportUnknownKeys($variant, self::VARIANT_KEYS, 'variant ' . $variant['sku']);
+
         $availability = (string) ($variant['availability'] ?? $product['availability'] ?? Availability::InStock->value);
         $leadTime     = array_key_exists('lead_time_days', $variant) ? $variant['lead_time_days'] : ($product['lead_time_days'] ?? null);
 
@@ -743,6 +774,27 @@ final class CatalogImporter
         }
 
         throw new InvalidArgumentException('A product needs "price" or "price_net".');
+    }
+
+    /**
+     * Logs each key of a category, product or variant the importer does not
+     * read, so a file in an older or foreign shape does not import
+     * "successfully" with parts missing.
+     *
+     * @param array<array-key, mixed> $item
+     * @param list<string>            $known
+     */
+    private function reportUnknownKeys(array $item, array $known, string $where): void
+    {
+        foreach (array_keys($item) as $key) {
+            $key = (string) $key;
+
+            if (in_array($key, $known, true)) {
+                continue;
+            }
+
+            $this->log[] = sprintf('%s: unknown key "%s", skipped', $where, $key);
+        }
     }
 
     /**
