@@ -19,7 +19,7 @@
 $footerLink = 'text-on-band-muted underline-offset-4 transition-colors hover:text-on-band hover:underline';
 $heading    = 'font-sans text-xs font-bold tracking-[0.14em] text-on-band uppercase';
 ?>
-<footer class="band mt-20 border-t-2 border-line text-sm">
+<footer class="band mt-20 border-t-2 border-line pb-24 text-sm lg:pb-0">
     <div class="container-shop grid grid-cols-2 gap-x-6 gap-y-10 py-12 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:py-16">
         <section aria-labelledby="footer-seller" class="col-span-2 space-y-4 lg:col-span-1">
             <h2 id="footer-seller" class="sr-only"><?= esc(lang('Pages.footer.seller')); ?></h2>
