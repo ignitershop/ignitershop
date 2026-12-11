@@ -48,6 +48,6 @@ if (! function_exists('format_percent')) {
             $number = rtrim(rtrim($number, '0'), '.');
         }
 
-        return str_replace('.', $decimal !== '' ? $decimal : '.', $number) . "\u{00A0}%";
+        return str_replace('.', $decimal ?: '.', $number) . "\u{00A0}%";
     }
 }
