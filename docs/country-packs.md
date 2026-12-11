@@ -90,7 +90,7 @@ What the package needs:
     ```
 
 - The test shop's default language is English, with Slovak as the second one. A package whose tests need another default (a country pack) sets it in `phpunit.xml.dist`: `<php><const name="IGNITERSHOP_TEST_LOCALE" value="sk"/></php>`.
-- A MariaDB or MySQL test database in a `.env` in the package root (`database.tests.*`). While the package is developed inside an installation (`packages/<name>`) without a `.env` of its own, the installation's is used.
+- A MariaDB or MySQL test database in a `.env` in the package root (`database.tests.*`, or the `database_tests_*` environment variables). While the package is developed inside an installation (`packages/<name>`) without a `.env` of its own, the installation's is used.
 
 Then `composer install` and `composer test` in the package. While the package is developed next to IgniterShop, a `path` repository (`../ignitershop`) installs IgniterShop from the neighbouring folder; the package's CI workflow drops it and installs the released IgniterShop. The Slovak pack's `composer.json`, `phpunit.xml.dist`, `tests/bootstrap.php` and `.github/workflows/tests.yml` are a working example.
 
