@@ -7,6 +7,7 @@ namespace Tests\Unit\App;
 use Closure;
 use CodeIgniter\Events\Events;
 use CodeIgniter\Test\CIUnitTestCase;
+use IgniterShop\Core\Config\ErrorPages;
 
 /**
  * The branded error views, rendered the way the exception handler does:
@@ -77,6 +78,77 @@ final class ErrorPagesTest extends CIUnitTestCase
     public function testProductionPageFallsBackTo500(): void
     {
         $this->assertStringContainsString('>500<', self::render('production', ['code' => 0]));
+    }
+
+    public function testInvalidThemeValuesFallBackToTheDefaults(): void
+    {
+        $config                  = new ErrorPages();
+        $config->backgroundColor = 'red; } body { display: none';
+        $config->accentColor     = '#b45309';
+        $config->font            = 'Georgia, "x"; }';
+
+        $theme = $config->theme();
+
+        $this->assertSame(ErrorPages::DEFAULTS['background'], $theme['background']);
+        $this->assertSame('#b45309', $theme['accent']);
+        $this->assertSame(ErrorPages::DEFAULTS['font'], $theme['font']);
+
+        $config->font = "Georgia, 'Times New Roman', serif";
+        $this->assertSame("Georgia, 'Times New Roman', serif", $config->theme()['font']);
+    }
+
+    public function testThePageUsesTheConfiguredColoursAndNeverAnInvalidOne(): void
+    {
+        $config = config(ErrorPages::class);
+        $before = [$config->backgroundColor, $config->accentColor];
+
+        $config->backgroundColor = '#faf5ee';
+        $config->accentColor     = 'url(javascript:x)';
+
+        try {
+            $html = self::render('error_404', ['message' => 'x', 'code' => 404]);
+        } finally {
+            [$config->backgroundColor, $config->accentColor] = $before;
+        }
+
+        $this->assertStringContainsString('background: #faf5ee;', $html);
+        $this->assertStringNotContainsString('javascript', $html);
+        $this->assertStringContainsString('background: ' . ErrorPages::DEFAULTS['accent'] . ';', $html);
+    }
+
+    public function testOnlyAPictureUnderPublicIsAccepted(): void
+    {
+        foreach (['javascript:alert(1)', 'data:image/svg+xml,x', '//evil.example/a.png', 'https://evil.example/a.png', '../secret.png', 'a/../b.png', 'a".png', "a'.png", 'logo.php', 'logo', ''] as $bad) {
+            $this->assertSame('', ErrorPages::logoPath($bad), $bad);
+        }
+
+        $this->assertSame('assets/brand/logo.svg', ErrorPages::logoPath('/assets/brand/logo.svg'));
+        $this->assertSame('logo.PNG', ErrorPages::logoPath('logo.PNG'));
+    }
+
+    public function testDoubleQuotedFontNamesAreAllowedButNothingThatBreaksOut(): void
+    {
+        $config       = new ErrorPages();
+        $config->font = '"Segoe UI", Roboto, sans-serif';
+        $this->assertSame('"Segoe UI", Roboto, sans-serif', $config->theme()['font']);
+
+        foreach (['a; color: red', 'a } b', 'url(x)', 'a: b', 'a\\b', '<b>', '"a<b"'] as $bad) {
+            $config->font = $bad;
+            $this->assertSame(ErrorPages::DEFAULTS['font'], $config->theme()['font'], $bad);
+        }
+    }
+
+    public function testThePageShowsTheCachedLogoOfSettings(): void
+    {
+        cache()->save('shop_logo', 'assets/brand/shop.svg', 60);
+
+        try {
+            $html = self::render('error_404', ['message' => 'x', 'code' => 404]);
+        } finally {
+            cache()->delete('shop_logo');
+        }
+
+        $this->assertStringContainsString('<img class="logo" src="' . esc(base_url('assets/brand/shop.svg'), 'attr') . '"', $html);
     }
 
     /**
