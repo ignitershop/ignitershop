@@ -7,8 +7,8 @@ namespace IgniterShop\Account\Controllers;
 use IgniterShop\Account\Config\Account as AccountConfig;
 
 /**
- * GET account: a greeting by first name (none without one) and the recent
- * orders.
+ * GET account: a greeting by first name (none without one), the cells other
+ * domains add (slot `account.dashboard`) and the recent orders.
  */
 class DashboardController extends AccountBaseController
 {
@@ -20,6 +20,8 @@ class DashboardController extends AccountBaseController
 
         return view('IgniterShop\Account\Views\Shop\dashboard', [
             'active'      => 'dashboard',
+            'customerId'  => (int) $customer->id,
+            'userId'      => (int) $user->id,
             'greetName'   => trim((string) ($customer->first_name ?? '')),
             'orders'      => $recent['orders'],
             'ordersTotal' => $recent['total'],

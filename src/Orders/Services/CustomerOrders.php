@@ -44,6 +44,29 @@ final class CustomerOrders
     }
 
     /**
+     * The newest order, or null when there is none.
+     *
+     * @param int|null $userId the linked account, null for none
+     */
+    public function latest(int $customerId, ?int $userId): ?Order
+    {
+        $orders = model(OrderModel::class, false);
+
+        if ($userId === null) {
+            $orders->where('customer_id', $customerId);
+        } else {
+            $orders->groupStart()
+                ->where('user_id', $userId)
+                ->orWhere('customer_id', $customerId)
+                ->groupEnd();
+        }
+
+        $row = $orders->orderBy('placed_at', 'DESC')->orderBy('id', 'DESC')->first();
+
+        return $row instanceof Order ? $row : null;
+    }
+
+    /**
      * Ids and numbers of the customer's orders, newest first.
      *
      * @return array<int, string> order id => number
