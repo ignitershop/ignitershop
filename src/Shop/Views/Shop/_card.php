@@ -48,10 +48,10 @@ $action = 'inline-flex shrink-0 items-center whitespace-nowrap rounded-[4px] bor
                     <?= csrf_field(); ?>
                     <input type="hidden" name="variant_id" value="<?= $card->quickVariantId; ?>">
                     <input type="hidden" name="quantity" value="1">
-                    <button type="submit" class="<?= $action; ?>" aria-label="<?= esc(lang('Shop.card.addNamed', [$card->name]), 'attr'); ?>"><?= esc(lang('Shop.card.add')); ?></button>
+                    <button type="submit" class="<?= $action; ?>" aria-label="<?= esc(lang('Shop.card.add') . ': ' . $card->name, 'attr'); ?>"><?= esc(lang('Shop.card.add')); ?></button>
                 </form>
             <?php else: ?>
-                <a href="<?= esc($url); ?>" class="<?= $action; ?>" aria-label="<?= esc(lang('Shop.card.open', [$card->name]), 'attr'); ?>"><?= esc(lang('Shop.card.choose')); ?></a>
+                <a href="<?= esc($url); ?>" class="<?= $action; ?>" aria-label="<?= esc(lang('Shop.card.choose') . ': ' . $card->name, 'attr'); ?>"><?= esc(lang('Shop.card.choose')); ?></a>
             <?php endif; ?>
         </div>
         <div id="<?= esc($result, 'attr'); ?>" class="text-sm" aria-live="polite"></div>

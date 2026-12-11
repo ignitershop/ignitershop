@@ -52,10 +52,8 @@ return [
     'card' => [
         'new'         => 'Novinka',
         'add'         => 'Do košíka',
-        'addNamed'    => 'Pridať {0} do košíka',
         'choose'      => 'Vybrať',
         'madeToOrder' => 'Na objednávku',
-        'open'        => 'Otvoriť {0}',
     ],
     'category' => [
         'all'           => 'Všetky',
