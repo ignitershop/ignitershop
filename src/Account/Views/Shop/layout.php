@@ -1,29 +1,28 @@
 <?php
 /**
+ * The account layout: the navigation as a sidebar from `md` up. On phones
+ * the dashboard lists the sections (_menu), and every section page shows a
+ * way back to it. A page deeper than a section (an order, a form) has its
+ * own link to its parent instead.
+ *
  * @var string $active key of the current page in the account navigation
  */
-$navItems = [
-    'dashboard' => ['route' => 'account', 'label' => 'Account.nav.dashboard'],
-    'profile'   => ['route' => 'account-profile', 'label' => 'Account.nav.profile'],
-    'addresses' => ['route' => 'account-addresses', 'label' => 'Account.nav.addresses'],
-    'orders'    => ['route' => 'account-orders', 'label' => 'Account.nav.orders'],
-];
+$navItems = (new IgniterShop\Account\Libraries\Navigation())->items();
+$here     = rtrim(current_url(true)->getPath(), '/');
+$isTop    = false;
 
-// Entries of other domains (Account::$navigation), before privacy
-foreach (config('Account')->navigation as $extra) {
-    if (route_to($extra['route']) !== false) {
-        $navItems[$extra['key']] = ['route' => $extra['route'], 'label' => $extra['label']];
+foreach ($navItems as $key => $item) {
+    if ($key !== 'dashboard' && rtrim((string) parse_url(url_to($item['route']), PHP_URL_PATH), '/') === $here) {
+        $isTop = true;
     }
 }
-
-$navItems['privacy'] = ['route' => 'account-privacy', 'label' => 'Account.nav.privacy'];
 ?>
 <?= $this->extend(config('Layouts')->shop); ?>
 
 <?= $this->section('main'); ?>
 <main class="mx-auto grid max-w-5xl gap-8 px-4 py-10 md:grid-cols-[13rem_1fr] md:gap-12">
-    <nav aria-label="<?= esc(lang('Account.nav.label'), 'attr'); ?>">
-        <ul class="flex flex-wrap gap-2 md:flex-col md:gap-0.5 md:rounded-card md:border-2 md:border-line md:bg-surface md:p-2">
+    <nav class="hidden md:block" aria-label="<?= esc(lang('Account.nav.label'), 'attr'); ?>">
+        <ul class="flex flex-col gap-0.5 rounded-card border-2 border-line bg-surface p-2">
             <?php foreach ($navItems as $key => $item) : ?>
                 <li>
                     <a href="<?= esc(url_to($item['route']), 'attr'); ?>"
@@ -35,6 +34,9 @@ $navItems['privacy'] = ['route' => 'account-privacy', 'label' => 'Account.nav.pr
         </ul>
     </nav>
     <div class="min-w-0">
+        <?php if ($isTop) : ?>
+            <p class="mb-4 text-sm md:hidden"><a href="<?= esc(url_to('account'), 'attr'); ?>" class="underline underline-offset-4" data-back-to-account><span aria-hidden="true">←</span> <?= esc(lang('Account.title')); ?></a></p>
+        <?php endif; ?>
         <?= $this->renderSection('content'); ?>
     </div>
 </main>

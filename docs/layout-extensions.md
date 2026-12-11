@@ -60,6 +60,8 @@ A script provider returns paths under `public/assets` (`js/chat.js`). A path tha
 
 The account layout is the Account domain's (`IgniterShop\Account\Views\Shop\layout`, named in `Config\Layouts::$account`). A view of another domain extends `config('Layouts')->account`, fills the `content` section and passes `active`, the key of its entry in `Account::$navigation`, so the domain does not import Account. The Account views extend it the same way.
 
+The navigation is a sidebar from the `md` breakpoint up. On a phone the dashboard shows the same entries (including the ones from `Account::$navigation`) as a list of rows with a sign-out button, and every page whose URL is one of the entries gets a "back to My account" link above its content. A page below an entry (an order, a form) shows no such link: give it a link to its parent at the top of its `content`, as the order page does. The phone menu is `Account/Views/Shop/_menu.php`, included from `dashboard.php`: a shop that overrides `dashboard.php` adds `<?= $this->include('IgniterShop\Account\Views\Shop\_menu'); ?>` where the menu should appear. An `Account::$navigation` entry can carry an `icon` (a Tabler icon name, default `point`).
+
 ## The admin layout
 
 The admin layout is the Admin domain's: `IgniterShop\Admin\Views\Layouts\admin`, with its sidebar, top bar, toasts and confirmation dialog next to it. An installation points `Config\Layouts::$admin` at it. The sidebar entries come from `AdminMenu()` in each domain's Registrar, see [Admin UI](admin-ui.md). The htmx feedback partial that other domains return (`IgniterShop\Core\Views\Layouts\Admin\_htmx_feedback`) stays in Core, so they need not depend on Admin.
