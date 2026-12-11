@@ -52,10 +52,8 @@ return [
     'card' => [
         'new'         => 'New',
         'add'         => 'Add to cart',
-        'addNamed'    => 'Add {0} to the cart',
         'choose'      => 'Choose',
         'madeToOrder' => 'Made to order',
-        'open'        => 'Open {0}',
     ],
     'category' => [
         'all'           => 'All',
