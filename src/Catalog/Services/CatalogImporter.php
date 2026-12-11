@@ -35,7 +35,7 @@ use InvalidArgumentException;
  *
  *     {
  *       "categories": [
- *         {"key": "business", "name": {"sk": "Pre firmy"}, "business": true},
+ *         {"key": "business", "name": {"sk": "Pre firmy"}, "business": true, "position": 1},
  *         {"key": "pens", "parent": "business", "name": {"sk": "Perá"}, "description": {"sk": "…"}}
  *       ],
  *       "options": [
@@ -184,9 +184,11 @@ final class CatalogImporter
                 continue;
             }
 
-            $key        = (string) ($category['key'] ?? '');
-            $parent     = isset($category['parent']) ? ($keys[(string) $category['parent']] ?? null) : null;
-            $keys[$key] = $this->category($category, $parent, $imageDirectory);
+            $key    = (string) ($category['key'] ?? '');
+            $parent = isset($category['parent']) ? ($keys[(string) $category['parent']] ?? null) : null;
+            // Only an explicit "position" is applied to a category that exists; a new one without it goes to the end of its level
+            $position   = isset($category['position']) && is_numeric($category['position']) ? (int) $category['position'] : null;
+            $keys[$key] = $this->category($category, $parent, $imageDirectory, $position);
             $stats['categories']++;
         }
 
@@ -264,7 +266,7 @@ final class CatalogImporter
     /**
      * @param array<string, mixed> $category
      */
-    private function category(array $category, ?int $parentId, string $directory = ''): int
+    private function category(array $category, ?int $parentId, string $directory = '', ?int $position = null): int
     {
         $this->reportUnknownKeys($category, self::CATEGORY_KEYS, 'category ' . ($category['key'] ?? '?'));
 
@@ -289,9 +291,14 @@ final class CatalogImporter
             ? (int) $existing['id']
             : $this->categories->create([
                 'parent_id'   => $parentId,
+                'position'    => $position,
                 'is_business' => ($category['business'] ?? false) === true ? 1 : 0,
                 'is_active'   => ($category['active'] ?? true) === false ? 0 : 1,
             ], $translations);
+
+        if ($existing !== null && $position !== null) {
+            $this->categories->move($categoryId, $parentId, $position);
+        }
 
         $this->categoryImage($categoryId, $category['image'] ?? null, $directory);
 

@@ -75,6 +75,8 @@ final class CatalogExporterTest extends DatabaseTestCase
                 ['key' => 'home', 'name' => [Locales::default() => 'Do domácnosti', Locales::second() => 'Home'], 'slug' => [Locales::default() => 'domov', Locales::second() => 'home'], 'meta_title' => [Locales::default() => 'Doplnky do domácnosti']],
                 ['key' => 'kitchen', 'parent' => 'home', 'name' => [Locales::default() => 'Kuchyňa']],
                 ['key' => 'business', 'name' => [Locales::default() => 'Pre firmy'], 'business' => true],
+                ['key' => 'pots', 'parent' => 'kitchen', 'name' => [Locales::default() => 'Hrnce'], 'position' => 4],
+                ['key' => 'pans', 'parent' => 'kitchen', 'name' => [Locales::default() => 'Panvice'], 'position' => 1],
             ],
             'options' => [
                 ['code' => 'finish', 'name' => [Locales::default() => 'Prevedenie', Locales::second() => 'Finish'], 'values' => [
@@ -129,7 +131,8 @@ final class CatalogExporterTest extends DatabaseTestCase
         $this->assertSame('personalized', $coaster['variants'][1]['availability']);
         $this->assertCount(1, $coaster['variants'][1]['images']);
         // Parents before their children
-        $this->assertSame(['domov', 'pre-firmy', 'kuchyna'], array_column($first['catalog']['categories'], 'key'));
+        $this->assertSame(['domov', 'pre-firmy', 'kuchyna', 'panvice', 'hrnce'], array_column($first['catalog']['categories'], 'key'));
+        $this->assertSame([0, 1, 0, 1, 4], array_column($first['catalog']['categories'], 'position'));
         $this->assertTrue($first['catalog']['categories'][1]['business']);
         $this->assertCount(3, $first['files']);
 

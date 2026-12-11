@@ -82,6 +82,41 @@ final class CatalogImporterTest extends DatabaseTestCase
         $this->assertSame(1, $this->db->table('product_images')->where('product_id', $pen)->countAllResults());
     }
 
+    public function testNewCategoriesAreAppendedInFileOrderAndAnExplicitPositionMovesOne(): void
+    {
+        $name     = static fn (string $text): array => [Locales::default() => $text];
+        $position = fn (string $label): int => (int) $this->db->table('categories c')
+            ->join('category_translations t', 't.category_id = c.id')->where('t.name', $label)->get()->getRow('position');
+        $import = fn (array $categories) => (new CatalogImporter(images: new ProductImageService($this->config)))->import(['categories' => $categories]);
+
+        // The shop's menu already has two top categories, arranged by hand
+        $import([['key' => 'a', 'name' => $name('Aa')], ['key' => 'b', 'name' => $name('Bb')]]);
+
+        foreach (['Aa' => 5, 'Bb' => 2] as $label => $place) {
+            $id = (int) $this->grabFromDatabase('category_translations', 'category_id', ['name' => $label]);
+            $this->db->table('categories')->where('id', $id)->update(['position' => $place]);
+        }
+
+        // New ones go after the existing ones, in the order of the file; the existing ones keep their places
+        $import([
+            ['key' => 'y', 'name' => $name('Yy')],
+            ['key' => 'a', 'name' => $name('Aa')],
+            ['key' => 'x', 'name' => $name('Xx')],
+            ['key' => 'b', 'name' => $name('Bb')],
+        ]);
+
+        $this->assertSame(2, $position('Bb'));
+        $this->assertSame(5, $position('Aa'));
+        $this->assertGreaterThan(5, $position('Yy'));
+        $this->assertGreaterThan($position('Yy'), $position('Xx'));
+
+        // An explicit position moves an existing category
+        $import([['key' => 'b', 'name' => $name('Bb'), 'position' => 9]]);
+
+        $this->assertSame(9, $position('Bb'));
+        $this->assertSame(5, $position('Aa'));
+    }
+
     public function testVariantsWithOptionsGtinAndSpecs(): void
     {
         $green   = $this->fixtures->jpeg(600, 600, 'pen-green.jpg');
