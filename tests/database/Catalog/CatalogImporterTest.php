@@ -131,7 +131,7 @@ final class CatalogImporterTest extends DatabaseTestCase
             'categories' => [['key' => 'pens', 'name' => [Locales::default() => 'Perá'], 'colour' => 'red']],
             'products'   => [[
                 'sku'        => 'PEN', 'name' => [Locales::default() => 'Pero'], 'price' => '1',
-                'engravable' => true, // the shape of an older export; belongs under "extensions"
+                'wrappable' => true, // the shape of an older export; belongs under "extensions"
                 'variants'   => [['sku' => 'PEN-1', 'colur' => 'green']],
             ]],
         ];
@@ -142,7 +142,7 @@ final class CatalogImporterTest extends DatabaseTestCase
         $this->assertSame(0, $stats['failed']);
         $this->assertSame([
             'category pens: unknown key "colour", skipped',
-            'PEN: unknown key "engravable", skipped',
+            'PEN: unknown key "wrappable", skipped',
             'variant PEN-1: unknown key "colur", skipped',
         ], $importer->log);
     }

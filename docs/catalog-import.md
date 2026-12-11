@@ -84,7 +84,7 @@ A product imported earlier without variants keeps its single variant when it lat
 
 On an update, a changed price is recorded in the price history (EU Omnibus), as when it is changed in the admin.
 
-A key the importer does not read, on a category, a product or a variant, is not silently dropped: the command prints a line such as `PEN: unknown key "engravable", skipped`. Check these lines when you import a file from an older or another shop's export; data of a product extension belongs under `extensions.<key>`, not at the top level of the product. A misspelled key and a valid one in the wrong place (`tiers` on a product instead of a variant) show up the same way.
+A key the importer does not read, on a category, a product or a variant, is not silently dropped: the command prints a line such as `PEN: unknown key "wrappable", skipped`. Check these lines when you import a file from an older or another shop's export; data of a product extension belongs under `extensions.<key>`, not at the top level of the product. A misspelled key and a valid one in the wrong place (`tiers` on a product instead of a variant) show up the same way.
 
 The command prints what failed, with the product's position and SKU. It ends with a non-zero exit code when anything failed.
 
