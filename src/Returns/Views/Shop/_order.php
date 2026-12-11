@@ -14,7 +14,7 @@
  * @var int                                          $withdrawalDays
  */
 ?>
-<section class="mt-8 rounded-md border border-stone-200 p-4 text-sm" data-order-returns>
+<section class="mt-8 panel px-5 py-4 text-sm" data-order-returns>
     <h2 class="font-semibold"><?= esc(lang('Returns.order.title')); ?></h2>
 
     <?php if ($canWithdraw) : ?>

@@ -10,6 +10,7 @@ use CodeIgniter\HTTP\ResponseInterface;
 use IgniterShop\Core\Controllers\BaseController;
 use IgniterShop\Orders\Entities\Order;
 use IgniterShop\Orders\Libraries\ExpiredLinkPage;
+use IgniterShop\Orders\Libraries\OrderItemImages;
 use IgniterShop\Orders\Libraries\OrderLinks;
 use IgniterShop\Orders\Libraries\OrderProgress;
 use IgniterShop\Orders\Libraries\PaymentInstructions;
@@ -58,9 +59,14 @@ class OrderController extends BaseController
         $result = session()->getFlashdata('paymentResult');
         $canPay = (new OnlinePayments())->canPay($order);
 
+        $items = model(OrderItemModel::class, false)->forOrder($order->id);
+
         return view('IgniterShop\Orders\Views\Shop\show', [
+            'active'       => 'orders',
+            'owner'        => $order->belongsToUser($userId !== null ? (int) $userId : null),
             'order'        => $order,
-            'items'        => model(OrderItemModel::class, false)->forOrder($order->id),
+            'items'        => $items,
+            'itemImages'   => (new OrderItemImages())->forPage($items, 64),
             'instructions' => $order->awaitsPayment()
                 ? PaymentInstructions::present(model(PaymentModel::class, false)->firstPayment($order->id), $locale, $order->currency)
                 : null,

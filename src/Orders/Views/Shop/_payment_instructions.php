@@ -4,10 +4,11 @@
  * How to pay an order that awaits payment, with the payment QR code of a
  * bank transfer. The QR is an inline SVG without style attributes (CSP).
  *
+ * @var bool $owner the signed-in owner, on the account layout
  * @var array{message: string, rows: list<array{label: string, value: string}>, qr: \IgniterShop\Payments\Data\PaymentQr|null} $instructions
  */
 ?>
-<section class="mt-8 rounded-md border border-stone-200 p-4" data-payment-instructions>
+<section class="mt-8 <?= $owner ? 'panel px-5 py-4' : 'rounded-md border border-stone-200 p-4'; ?>" data-payment-instructions>
     <h2 class="font-semibold"><?= esc(lang('Orders.payment.title')); ?></h2>
     <p class="mt-2 text-sm"><?= esc($instructions['message']); ?></p>
     <div class="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
