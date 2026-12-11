@@ -30,7 +30,8 @@ The admin wears the IgniterShop theme from the [design manual](brand.md): Tabler
 
 | Setting | `.env` | Effect |
 |---|---|---|
-| `Admin.logo` | `admin.logo` | a picture under `public/` in the sidebar instead of the IgniterShop logo (Settings › Shop › Admin logo). It must read on the light and the dark sidebar. |
+| `Admin.logo` | `admin.logo` | a picture under `public/` in the sidebar instead of the IgniterShop logo (Settings › Shop › Admin logo). It must read on the light and the dark sidebar, or be paired with `Admin.logoDark`. |
+| `Admin.logoDark` | `admin.logoDark` | optional second logo for the dark theme (Settings › Shop › Admin logo, dark mode). The sidebar swaps the two with Tabler's `hide-theme-dark` / `hide-theme-light` classes; empty: `Admin.logo` is shown in both themes. It has no effect without `Admin.logo`. |
 | `Admin.name` | `admin.name` | the name as text in the sidebar, when there is no logo |
 | `Admin.primaryColor` | `admin.primaryColor` | another primary colour (`#rrggbb`). The text colour on it is picked for contrast, and the dark theme's links are a lightened version of it. |
 
