@@ -29,7 +29,7 @@ class OrderController extends BaseController
     /**
      * @var list<string>
      */
-    protected $helpers = ['money'];
+    protected $helpers = ['money', 'format'];
 
     /**
      * GET orders/{public id}. A genuine expired link gets the expired-link

@@ -62,4 +62,15 @@ final class FormatHelperTest extends CIUnitTestCase
         $this->assertSame('', format_date(''));
         $this->assertSame('', format_date('not a date'));
     }
+
+    public function testARateLosesItsTrailingZerosAndUsesTheLocalesSeparator(): void
+    {
+        $this->assertSame("23\u{00A0}%", format_percent('23.00', 'sk'));
+        $this->assertSame("23\u{00A0}%", format_percent('23', 'en'));
+        $this->assertSame("5\u{00A0}%", format_percent('5.0', 'sk'));
+        $this->assertSame("23,5\u{00A0}%", format_percent('23.50', 'sk'));
+        $this->assertSame("23.5\u{00A0}%", format_percent('23.50', 'en'));
+        $this->assertSame("0\u{00A0}%", format_percent('0.00', 'sk'));
+        $this->assertSame("10\u{00A0}%", format_percent('10', 'sk'));
+    }
 }

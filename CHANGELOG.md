@@ -42,6 +42,7 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 - On phones the wishlist list shows the remove button as a heart without its label (kept as the accessible name), so it no longer overlaps the product name, and the account navigation wraps onto more lines instead of scrolling sideways, so the active page is always visible ([#45](https://github.com/ignitershop/ignitershop/issues/45)).
 - On phones the items of the order page show the quantity and unit price ("1 × 29,00 €") under the product name and the line total in its own column, so the quantity no longer runs into the amount ([#46](https://github.com/ignitershop/ignitershop/issues/46)).
 - On phones the storefront footer keeps room below it for the round menu button, so the button no longer covers the seller details and the last lines of the page ([#49](https://github.com/ignitershop/ignitershop/issues/49)).
+- The customer's order page prints the country of the addresses and the pickup point by name ("Slovensko") instead of its code, as the admin does, and the admin order page and the VAT table of the customer's order page show the VAT rate as "23 %" ("23,5 %" with decimals) instead of "23.00 %". The admin order summary leaves out the payment fee row when the fee is zero, as the customer views do. A new helper, `format_percent()`, formats a rate for the locale ([#13](https://github.com/ignitershop/ignitershop/issues/13)).
 
 ## [0.1.0] - 2026-12-09
 

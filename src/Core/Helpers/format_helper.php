@@ -28,3 +28,26 @@ if (! function_exists('format_date')) {
         return Time::createFromInstance($date)->toLocalizedString(lang('App.formats.date'));
     }
 }
+
+if (! function_exists('format_percent')) {
+    /**
+     * A percentage rate for display in the locale's way, without the
+     * trailing zeros of the stored decimal: "23.00" => "23 %", "23.50" =>
+     * "23,5 %" in Slovak and "23.5 %" in English. The rate is handled as a
+     * string, never as a float.
+     *
+     * @param string|null $locale defaults to the current request locale
+     */
+    function format_percent(float|int|string $rate, ?string $locale = null): string
+    {
+        $locale ??= service('request')->getLocale();
+        $decimal = (new NumberFormatter($locale, NumberFormatter::DECIMAL))->getSymbol(NumberFormatter::DECIMAL_SEPARATOR_SYMBOL);
+        $number  = (string) $rate;
+
+        if (str_contains($number, '.')) {
+            $number = rtrim(rtrim($number, '0'), '.');
+        }
+
+        return str_replace('.', $decimal !== '' ? $decimal : '.', $number) . "\u{00A0}%";
+    }
+}

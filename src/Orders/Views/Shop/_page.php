@@ -1,5 +1,7 @@
 <?php
 
+use IgniterShop\Core\Libraries\CountryNames;
+
 /**
  * The content of the order page, the same on the shop layout (guests) and in
  * the customer account (the owner, `$owner`), where the blocks are cards.
@@ -85,7 +87,7 @@ $card        = $owner ? 'panel px-5 py-4' : '';
                     <?php if (($address[$field] ?? '') !== '') : ?><?= esc($address[$field]); ?><br><?php endif; ?>
                 <?php endforeach; ?>
                 <?= esc(($address['zip'] ?? '') . ' ' . ($address['city'] ?? '')); ?><br>
-                <?= esc($address['country_code'] ?? ''); ?>
+                <?= esc(CountryNames::name((string) ($address['country_code'] ?? ''), service('request')->getLocale())); ?>
             </address>
         </div>
     <?php endforeach; ?>
@@ -96,7 +98,7 @@ $card        = $owner ? 'panel px-5 py-4' : '';
                 <?= esc($pickupPoint->name); ?><br>
                 <?php if ($pickupPoint->street !== '') : ?><?= esc($pickupPoint->street); ?><br><?php endif; ?>
                 <?= esc($pickupPoint->zip . ' ' . $pickupPoint->city); ?><br>
-                <?= esc($pickupPoint->countryCode); ?>
+                <?= esc(CountryNames::name($pickupPoint->countryCode, service('request')->getLocale())); ?>
             </address>
         </div>
     <?php endif; ?>
