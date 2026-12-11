@@ -21,9 +21,6 @@ return [
         'saved'       => 'V obľúbených',
         'signIn'      => 'Prihláste sa a ukladajte si obľúbené produkty',
     ],
-    'header' => [
-        'count' => '{0, plural, =0{žiadny produkt} one{# produkt} few{# produkty} other{# produktov}}',
-    ],
     // Karta na prehľade účtu
     'account' => [
         'saved' => '{0, plural, one{# uložený produkt} few{# uložené produkty} other{# uložených produktov}}',
