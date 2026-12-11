@@ -161,7 +161,8 @@ class Mail extends BaseConfig
     /**
      * Colours of the e-mail frame (Views/Email/frame), hex colours: the page
      * behind the card, the card and its border, the text, and the muted text
-     * of the footer.
+     * of the footer. The border and the muted colour also draw the details
+     * block under the sign-in e-mails.
      */
     public string $emailBackgroundColor = '#f5f5f4';
 

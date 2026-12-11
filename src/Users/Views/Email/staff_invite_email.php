@@ -9,6 +9,8 @@
 
 <?= $this->section('title'); ?><?= lang('Users.staff.invite.subject'); ?><?= $this->endSection(); ?>
 
+<?= $this->section('hideUsername'); ?>1<?= $this->endSection(); ?>
+
 <?= $this->section('content'); ?>
 <p style="margin: 0 0 16px;"><?= esc(lang('Users.staff.invite.body', [(string) setting('Shop.name')])); ?></p>
 <p style="margin: 0 0 24px;"><?= esc(lang('Users.staff.invite.validity', [$days])); ?></p>
@@ -20,5 +22,5 @@
         </td>
     </tr>
 </table>
-<p style="margin: 24px 0 0; font-size: 13px; line-height: 20px; color: #78716c; word-break: break-all;"><?= esc($link); ?></p>
+<p style="margin: 24px 0 0; font-size: 13px; line-height: 20px; color: <?= $theme['muted']; ?>; word-break: break-all;"><?= esc($link); ?></p>
 <?= $this->endSection(); ?>
