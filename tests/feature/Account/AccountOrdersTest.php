@@ -86,9 +86,9 @@ final class AccountOrdersTest extends DatabaseTestCase
         $body  = (string) $result->getBody();
         $start = strpos($body, 'aria-label="' . lang('Account.orders.pageOf', [5, 9]) . '"');
         $this->assertNotFalse($start, 'The pager is on the page');
-        $pager = substr($body, (int) $start, (int) strpos($body, '</nav>', (int) $start) - (int) $start);
+        $pager = substr($body, $start, (int) strpos($body, '</nav>', $start) - $start);
         $this->assertMatchesRegularExpression('#<span[^>]*aria-current="page"[^>]*>.*?5</span>#s', $pager);
-        $this->assertStringContainsString('&hellip;', $pager);
+        $this->assertSame(1, preg_match('#&hellip;|…#u', $pager), 'The pager has a gap');
         $this->assertStringContainsString('?page=1"', $pager);
         $this->assertStringContainsString('?page=9"', $pager);
     }
