@@ -8,6 +8,7 @@ use CodeIgniter\Config\Services;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
 use CodeIgniter\Test\FeatureTestTrait;
+use IgniterShop\Core\Libraries\CountryNames;
 use IgniterShop\Orders\Config\Orders;
 use IgniterShop\Orders\Entities\Order;
 use IgniterShop\Orders\Enums\Status;
@@ -152,6 +153,28 @@ final class OrderPageTest extends DatabaseTestCase
         $result->assertSee(lang('Orders.fields.vat_included'));
         $result->assertSee(lang('Orders.fields.vat_breakdown'));
         $result->assertDontSee(lang('Orders.notVatPayer'));
+    }
+
+    public function testTheAddressesShowTheCountryNameNotItsCode(): void
+    {
+        $order = $this->order();
+
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertOK();
+        $result->assertSee(CountryNames::name('SK', Locales::default()));
+        $this->assertStringNotContainsString('<br>SK', preg_replace('/\s+/', '', $result->getBody()) ?? '');
+    }
+
+    public function testTheVatBreakdownShowsTheRateWithoutTrailingZeros(): void
+    {
+        $this->sellerIsVatPayer();
+        $order = $this->order();
+
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertSee(format_percent('23.00', Locales::default()));
+        $result->assertDontSee('23.00');
     }
 
     public function testANonVatPayerOrderShowsTheNoteInsteadOfVat(): void
@@ -306,6 +329,49 @@ final class OrderPageTest extends DatabaseTestCase
         $this->assertMatchesRegularExpression('#<a href="[^"]*account/orders"[^>]*aria-current="page"#', $result->getBody());
         $this->assertMatchesRegularExpression('#class="[^"]*\bpanel\b#', $result->getBody());
         $result->assertSee(lang('Orders.shop.title', [$order->number]));
+    }
+
+    public function testTheOwnerGetsAWayBackToTheOrderList(): void
+    {
+        $user  = $this->makeUser();
+        $order = $this->order('jana@example.com', (int) $user->id);
+
+        $owner = $this->actingAs($user)->get('orders/' . $order->public_id);
+        $this->assertMatchesRegularExpression('#<a href="[^"]*account/orders"[^>]*data-back-to-orders#', $owner->getBody());
+        $owner->assertSee(lang('Orders.shop.allOrders'));
+    }
+
+    public function testAGuestGetsNoWayBackToTheOrderList(): void
+    {
+        $order = $this->order();
+
+        $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->assertDontSee('data-back-to-orders');
+    }
+
+    public function testTheStatusIsInTheFactsOnlyWithoutProgressSteps(): void
+    {
+        $order = (new OrderStatus())->change($this->order(), Status::Processing);
+        $url   = $this->relativeUrl((new OrderLinks())->signedUrl($order));
+
+        $result = $this->get($url);
+        $result->assertSee('data-order-facts');
+        $result->assertDontSee('data-order-status');
+
+        $order = (new OrderStatus())->change($order, Status::Cancelled);
+
+        $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->assertSee('data-order-status');
+    }
+
+    public function testACompletedOrderStillShowsItsStatus(): void
+    {
+        $order = (new OrderStatus())->change((new OrderStatus())->change($this->order(), Status::Processing), Status::Shipped);
+        $url   = $this->relativeUrl((new OrderLinks())->signedUrl($order));
+
+        $this->get($url)->assertDontSee('data-order-status');
+
+        $order = (new OrderStatus())->change($order, Status::Completed);
+
+        $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->assertSee('data-order-status');
     }
 
     public function testAGuestWithASignedLinkKeepsTheShopLayout(): void

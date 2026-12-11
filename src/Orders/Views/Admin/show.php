@@ -76,7 +76,7 @@ $pickupPoint = $order->pickupPoint();
                                     <td class="text-end"><?= esc(format_money($item->unit_price_gross)); ?></td>
                                     <td class="text-end"><?= esc((string) $item->quantity); ?></td>
                                     <?php if ($order->sellerIsVatPayer()): ?>
-                                        <td class="text-end"><?= esc((string) $item->vat_rate); ?> %</td>
+                                        <td class="text-end"><?= esc(format_percent((string) $item->vat_rate, $locale)); ?></td>
                                     <?php endif; ?>
                                     <td class="text-end"><?= esc(format_money($item->line_total_gross)); ?></td>
                                 </tr>
@@ -100,7 +100,7 @@ $pickupPoint = $order->pickupPoint();
                                         <tbody>
                                         <?php foreach ($order->vat_breakdown as $row): ?>
                                             <tr>
-                                                <td><?= esc((string) $row['rate']); ?> %</td>
+                                                <td><?= esc(format_percent((string) $row['rate'], $locale)); ?></td>
                                                 <td class="text-end"><?= esc(format_money((int) $row['net'])); ?></td>
                                                 <td class="text-end"><?= esc(format_money((int) $row['vat'])); ?></td>
                                                 <td class="text-end"><?= esc(format_money((int) $row['gross'])); ?></td>
@@ -116,7 +116,9 @@ $pickupPoint = $order->pickupPoint();
                                 <dl class="row mb-0">
                                     <dt class="col-7"><?= lang('Orders.fields.subtotal'); ?></dt><dd class="col-5 text-end"><?= esc(format_money($order->subtotal_gross)); ?></dd>
                                     <dt class="col-7"><?= lang('Orders.fields.shipping'); ?> (<?= esc($order->shipping_method_name); ?>)</dt><dd class="col-5 text-end"><?= esc(format_money($order->shipping_gross)); ?></dd>
-                                    <dt class="col-7"><?= lang('Orders.fields.payment_fee'); ?> (<?= esc($order->payment_method_name); ?>)</dt><dd class="col-5 text-end"><?= esc(format_money($order->payment_fee_gross)); ?></dd>
+                                    <?php if ($order->payment_fee_gross > 0): ?>
+                                        <dt class="col-7"><?= lang('Orders.fields.payment_fee'); ?> (<?= esc($order->payment_method_name); ?>)</dt><dd class="col-5 text-end"><?= esc(format_money($order->payment_fee_gross)); ?></dd>
+                                    <?php endif; ?>
                                     <?php if ($order->discount_gross > 0): ?>
                                         <dt class="col-7"><?= lang('Orders.fields.discount'); ?><?php if ($order->coupon_code !== null): ?> (<?= esc($order->coupon_code); ?>)<?php endif; ?></dt><dd class="col-5 text-end">−<?= esc(format_money($order->discount_gross)); ?></dd>
                                     <?php endif; ?>

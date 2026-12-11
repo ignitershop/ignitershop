@@ -1,5 +1,7 @@
 <?php
 
+use IgniterShop\Core\Libraries\CountryNames;
+
 /**
  * The content of the order page, the same on the shop layout (guests) and in
  * the customer account (the owner, `$owner`), where the blocks are cards.
@@ -34,15 +36,27 @@ $card        = $owner ? 'panel px-5 py-4' : '';
     </div>
 <?php endif; ?>
 
-<h1 class="text-4xl sm:text-5xl"><?= esc(lang('Orders.shop.title', [$order->number])); ?></h1>
+<?php if ($owner) : ?>
+    <p class="mb-4 text-sm"><a href="<?= esc(url_to('account-orders'), 'attr'); ?>" class="underline underline-offset-4" data-back-to-orders><span aria-hidden="true">←</span> <?= esc(lang('Orders.shop.allOrders')); ?></a></p>
+<?php endif; ?>
+
+<div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+    <h1 class="text-3xl sm:text-4xl"><?= esc(lang('Orders.shop.title', [$order->number])); ?></h1>
+    <p class="text-ink-muted" data-order-headline>
+        <?= esc($order->placed_at->toLocalizedString(lang('App.formats.date'))); ?> ·
+        <span class="font-bold text-ink"><?= esc(format_money($order->total_gross)); ?></span>
+    </p>
+</div>
 
 <?php if ($steps !== []) : ?>
     <?= $this->include('IgniterShop\Orders\Views\Shop\_progress'); ?>
 <?php endif; ?>
 
-<dl class="mt-6 grid gap-2 text-sm sm:grid-cols-2">
+<dl class="mt-6 grid gap-2 text-sm sm:grid-cols-2 <?= $card; ?>" data-order-facts>
     <div><dt class="text-stone-600"><?= esc(lang('Orders.fields.placed_at')); ?></dt><dd><?= esc($order->placed_at->toLocalizedString(lang('App.formats.dateTime'))); ?></dd></div>
-    <div><dt class="text-stone-600"><?= esc(lang('Orders.fields.status')); ?></dt><dd data-order-status><?= esc($order->status()->label()); ?></dd></div>
+    <?php if ($steps === [] || $order->status() === \IgniterShop\Orders\Enums\Status::Completed) : ?>
+        <div><dt class="text-stone-600"><?= esc(lang('Orders.fields.status')); ?></dt><dd data-order-status><?= esc($order->status()->label()); ?></dd></div>
+    <?php endif; ?>
     <div><dt class="text-stone-600"><?= esc(lang('Orders.fields.payment_method')); ?></dt><dd><?= esc($order->payment_method_name); ?></dd></div>
     <div><dt class="text-stone-600"><?= esc(lang('Orders.fields.payment_status')); ?></dt><dd><?= esc($order->paymentStatus()->label()); ?></dd></div>
     <?php if ($order->tracking_number !== null) : ?>
@@ -85,7 +99,7 @@ $card        = $owner ? 'panel px-5 py-4' : '';
                     <?php if (($address[$field] ?? '') !== '') : ?><?= esc($address[$field]); ?><br><?php endif; ?>
                 <?php endforeach; ?>
                 <?= esc(($address['zip'] ?? '') . ' ' . ($address['city'] ?? '')); ?><br>
-                <?= esc($address['country_code'] ?? ''); ?>
+                <?= esc(CountryNames::name((string) ($address['country_code'] ?? ''), service('request')->getLocale())); ?>
             </address>
         </div>
     <?php endforeach; ?>
@@ -96,7 +110,7 @@ $card        = $owner ? 'panel px-5 py-4' : '';
                 <?= esc($pickupPoint->name); ?><br>
                 <?php if ($pickupPoint->street !== '') : ?><?= esc($pickupPoint->street); ?><br><?php endif; ?>
                 <?= esc($pickupPoint->zip . ' ' . $pickupPoint->city); ?><br>
-                <?= esc($pickupPoint->countryCode); ?>
+                <?= esc(CountryNames::name($pickupPoint->countryCode, service('request')->getLocale())); ?>
             </address>
         </div>
     <?php endif; ?>

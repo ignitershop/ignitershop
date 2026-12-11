@@ -21,19 +21,19 @@
     </thead>
     <tbody>
         <?php foreach ($items as $item) : ?>
-            <tr class="border-b border-stone-100 align-top">
+            <tr class="border-b border-stone-100 align-middle">
                 <td class="py-3">
-                    <div class="flex gap-3">
+                    <div class="flex items-center gap-3">
                         <?php if (isset($itemImages[$item->id])) : ?>
                             <img src="<?= esc($itemImages[$item->id], 'attr'); ?>" alt="" width="64" height="64" loading="lazy" class="size-16 shrink-0 rounded-control object-cover" data-item-image>
                         <?php endif; ?>
                         <div class="min-w-0">
                             <span class="font-medium"><?= esc($item->name); ?></span>
                             <?php if ($item->variant_label !== null) : ?>
-                                <span class="block text-stone-600"><?= esc($item->variant_label); ?></span>
+                                <span class="block text-xs text-ink-muted" data-variant><?= esc($item->variant_label); ?></span>
                             <?php endif; ?>
                             <?php if ($item->personalization !== null) : ?>
-                                <span class="mt-1 block text-sm" data-personalization><span class="text-ink-muted"><?= esc(lang('Orders.fields.personalization')); ?>:</span><br><?= nl2br(esc($item->personalization)); ?></span>
+                                <span class="block text-xs text-ink-muted" data-personalization><?= esc(lang('Orders.fields.personalization')); ?>: <?= nl2br(esc($item->personalization)); ?></span>
                             <?php endif; ?>
                             <?php // On phones the price and quantity move under the name; the columns return from sm up ?>
                             <span class="mt-1 block text-stone-600 sm:hidden" data-item-quantity-price><?= esc((string) $item->quantity); ?> × <?= esc(format_money($item->unit_price_gross)); ?></span>
@@ -84,8 +84,8 @@
 <?php if (! $order->sellerIsVatPayer()) : ?>
     <p class="mt-2 ml-auto max-w-sm text-sm text-stone-600" data-not-vat-payer><?= esc(lang('Orders.notVatPayer')); ?></p>
 <?php else : ?>
-    <table class="mt-6 ml-auto w-full max-w-sm text-right text-xs text-stone-600" data-vat-breakdown>
-        <caption class="text-left font-medium"><?= esc(lang('Orders.fields.vat_breakdown')); ?></caption>
+    <table class="mt-6 ml-auto w-full max-w-sm text-right text-sm text-ink-muted" data-vat-breakdown>
+        <caption class="pb-1 text-left font-medium"><?= esc(lang('Orders.fields.vat_breakdown')); ?></caption>
         <thead>
             <tr>
                 <th scope="col" class="text-left"><?= esc(lang('Orders.fields.vat_rate')); ?></th>
@@ -97,7 +97,7 @@
         <tbody>
             <?php foreach ($order->vat_breakdown as $row) : ?>
                 <tr>
-                    <th scope="row" class="text-left font-normal"><?= esc((string) $row['rate']); ?> %</th>
+                    <th scope="row" class="py-0.5 text-left font-normal"><?= esc(format_percent((string) $row['rate'])); ?></th>
                     <td><?= esc(format_money((int) $row['net'])); ?></td>
                     <td><?= esc(format_money((int) $row['vat'])); ?></td>
                     <td><?= esc(format_money((int) $row['gross'])); ?></td>
