@@ -25,7 +25,18 @@ public static function Slots(): array
 
 The cell is a plain class with a public method. `view_cell()` passes the slot's parameters to it by name, so the method takes exactly those parameters (`admin(Order $order)`), or one array. A cell returns `''` when it has nothing to show, and checks permissions itself where the host page does not already guard them.
 
-An installation or another package adds its own cells the same way, from its own Registrar; it may also replace the whole list in its `app/Config/Registrar.php` to remove one.
+An installation or another package adds its own cells the same way, from its own Registrar.
+
+### Switching a cell off
+
+The registered lists are appended, so a cell cannot be removed by overriding `cells`. List it in `Slots::$disabled` instead, as `Class::method` exactly as it is registered (a leading backslash does not matter). In `.env`:
+
+```ini
+slots.disabled.0 = "IgniterShop\\Wishlist\\Cells\\AccountWishlist::dashboard"
+slots.disabled.1 = "IgniterShop\\Mail\\Cells\\AccountHelpLine::dashboard"
+```
+
+or in `app/Config/Slots.php`, `public array $disabled = [AccountWishlist::class . '::dashboard'];`. The cell is then neither rendered nor looked up.
 
 ## Slots of the platform
 
@@ -38,7 +49,7 @@ An installation or another package adds its own cells the same way, from its own
 | `shop.product.details` | storefront product page, above the buy box (after the short description and the made-to-measure notice) | `product` (`ProductPageContext`) | none (a package's call to action, e.g. a link to its request form) |
 | `shop.product.buy` | storefront product page, in the buy box in place of the cart button while a variant that needs personalisation is chosen; rendered only for a product with such a variant | `product` (`ProductPageContext`) | none (an add-on's way to order a personalised variant, e.g. a link to its request form) |
 | `shop.product.facts` | storefront product page, under the row of parameters, care and delivery | `product` (`ProductPageContext`) | none |
-| `account.dashboard` | the customer account dashboard, in a two-column grid above the recent orders | `customerId` (`int`), `userId` (`int`: the signed-in account) | Orders: latest order with its progress and a "Pay" link (10, full width, `sm:col-span-2`); Wishlist: saved products (20) |
+| `account.dashboard` | the customer account dashboard, in a two-column grid above the recent orders | `customerId` (`int`), `userId` (`int`: the signed-in account) | Orders: latest order with its progress and a "Pay" link (10, full width, `sm:col-span-2`); Account: default shipping and billing address, full width (15); Wishlist: saved products (20); Mail: help line, when `Mail::$emailHelpLine` is on (90) |
 | `customers.admin.actions` | admin customer detail, header buttons (not for an anonymised customer) | `customerId` (`int`), `userId` (`int` or null: the linked account) | Account: GDPR export and erasure (10) |
 | `customers.admin.consents` | admin customer detail, inside the consents card | `customerId`, `userId` | Orders: terms accepted with each order (10) |
 | `customers.admin.show` | admin customer detail, main column after the addresses | `customerId`, `userId` | Orders: orders and revenue (10); Invoices: invoices and credit notes (20); Returns: withdrawals and complaints (30) |

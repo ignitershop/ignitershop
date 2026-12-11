@@ -100,7 +100,7 @@ public static function Mail(): array
 For e-mails to customers only (not the staff's), all optional and off until set:
 
 - **Signature** at the end of the card: a short line, the signature itself in a script font (`emailSignatureFont`, a web-safe stack; quote names with spaces in single quotes, never double quotes, and keep it under 200 characters) and a line under it. The three texts are language keys, `Mail.email.signature.line`, `.name` and `.tagline`, empty by default; a shop sets them in its own `app/Language/<locale>/Mail.php` (`['email' => ['signature' => ['name' => 'Jane and Joe']]]`), so each language has its own. All three empty: no signature.
-- **Help line** under the card, "Questions? Just reply to this e-mail." (`Mail.email.helpLine`), when `emailHelpLine` is on.
+- **Help line** under the card, "Questions? Just reply to this e-mail." (`Mail.email.helpLine`), when `emailHelpLine` is on. The same switch adds a line to the customer's account dashboard (`Mail.account.helpLine`), through the `account.dashboard` slot.
 - **Social link** under the card: `emailSocialUrl` (an `http(s)` address) with the label `Mail.email.social.label`; both must be set.
 - **Footer links** to the terms, returns (withdrawal) and contact pages when `emailFooterLinks` is on and the pages are published. The links come from providers listed in `linkProviders` (`Contracts\EmailLinkProviderInterface`), Pages registers its own; another domain adds more the same way. The seller's legal details stay as they were.
 

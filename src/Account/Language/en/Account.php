@@ -17,11 +17,12 @@ return [
         'noCustomer' => 'Your account cannot be shown. Please contact us.',
     ],
     'dashboard' => [
-        'greeting'     => 'Hello, {0}',
-        'recentOrders' => 'Recent orders',
-        'noOrders'     => 'You have no orders yet.',
-        'allOrders'    => 'All orders ({0})',
-        'shop'         => 'Go to the shop',
+        'greeting'        => 'Hello, {0}',
+        'recentOrders'    => 'Recent orders',
+        'noOrders'        => 'You have no orders yet.',
+        'allOrders'       => 'All orders ({0})',
+        'manageAddresses' => 'Manage addresses',
+        'shop'            => 'Go to the shop',
     ],
     'profile' => [
         'title'     => 'Personal details',

@@ -82,6 +82,9 @@ return [
         'host'  => 'Zadajte názov servera alebo IP adresu, napr. smtp.example.com.',
         'noKey' => 'Heslo sa nedá uložiť, server nemá nastavený šifrovací kľúč (encryption.key).',
     ],
+    'account' => [
+        'helpLine' => 'Máte otázky k objednávke? Stačí odpovedať na ktorýkoľvek náš e-mail.',
+    ],
     'email' => [
         'signature' => [
             'line'    => '',
