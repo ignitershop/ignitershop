@@ -14,9 +14,9 @@
     <thead class="border-b border-stone-200 text-stone-600">
         <tr>
             <th scope="col" class="py-2"><?= esc(lang('Orders.fields.product')); ?></th>
-            <th scope="col" class="py-2 text-right"><?= esc(lang('Orders.fields.unit_price')); ?></th>
-            <th scope="col" class="py-2 text-right"><?= esc(lang('Orders.fields.quantity')); ?></th>
-            <th scope="col" class="py-2 text-right"><?= esc(lang('Orders.fields.line_total')); ?></th>
+            <th scope="col" class="py-2 text-right max-sm:hidden"><?= esc(lang('Orders.fields.unit_price')); ?></th>
+            <th scope="col" class="py-2 text-right max-sm:hidden"><?= esc(lang('Orders.fields.quantity')); ?></th>
+            <th scope="col" class="py-2 pl-3 text-right"><?= esc(lang('Orders.fields.line_total')); ?></th>
         </tr>
     </thead>
     <tbody>
@@ -35,12 +35,14 @@
                             <?php if ($item->personalization !== null) : ?>
                                 <span class="mt-1 block text-sm" data-personalization><span class="text-ink-muted"><?= esc(lang('Orders.fields.personalization')); ?>:</span><br><?= nl2br(esc($item->personalization)); ?></span>
                             <?php endif; ?>
+                            <?php // On phones the price and quantity move under the name; the columns return from sm up ?>
+                            <span class="mt-1 block text-stone-600 sm:hidden" data-item-quantity-price><?= esc((string) $item->quantity); ?> × <?= esc(format_money($item->unit_price_gross)); ?></span>
                         </div>
                     </div>
                 </td>
-                <td class="py-3 text-right"><?= esc(format_money($item->unit_price_gross)); ?></td>
-                <td class="py-3 text-right"><?= esc((string) $item->quantity); ?></td>
-                <td class="py-3 text-right"><?= esc(format_money($item->line_total_gross)); ?></td>
+                <td class="py-3 text-right max-sm:hidden"><?= esc(format_money($item->unit_price_gross)); ?></td>
+                <td class="py-3 text-right max-sm:hidden"><?= esc((string) $item->quantity); ?></td>
+                <td class="py-3 pl-3 text-right whitespace-nowrap"><?= esc(format_money($item->line_total_gross)); ?></td>
             </tr>
         <?php endforeach; ?>
     </tbody>
