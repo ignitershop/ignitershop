@@ -38,6 +38,7 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 - The search page without a query lists all the shop's own products, with filters, sorting and pages as a category, so the "all products" links (the home page's "Všetky produkty →" and main button) no longer lead to an empty page asking for two characters. Products only in sections for businesses stay out, as on the home page ([#17](https://github.com/ignitershop/ignitershop/issues/17)).
 
 - The product gallery's photo fills its square frame on wide screens. The link around it was a flex box, so the picture kept the width the image asks for in `sizes` (560px) and a portrait photo left a band on both sides once the frame was wider, for example on a 2K screen ([#7](https://github.com/ignitershop/ignitershop/issues/7)).
+- On phones the wishlist list shows the remove button as a heart without its label (kept as the accessible name), so it no longer overlaps the product name, and the account navigation wraps onto more lines instead of scrolling sideways, so the active page is always visible ([#45](https://github.com/ignitershop/ignitershop/issues/45)).
 - On phones the items of the order page show the quantity and unit price ("1 × 29,00 €") under the product name and the line total in its own column, so the quantity no longer runs into the amount ([#46](https://github.com/ignitershop/ignitershop/issues/46)).
 
 ## [0.1.0] - 2026-12-09
