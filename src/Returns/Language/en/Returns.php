@@ -8,6 +8,8 @@ return [
     'lookupSubmit'    => 'Send the link',
     'linkSent'        => 'If an order with this number and e-mail exists, we have sent a link to the form to its e-mail address.',
     'backToShop'      => 'Back to the shop',
+    'backToOrder'     => 'Order {0}',
+    'toOrder'         => 'Back to the order',
 
     'withdrawal' => [
         'title'                 => 'Withdrawal from the contract',
@@ -21,6 +23,7 @@ return [
         'nothingLeft'           => 'There is nothing left to return from this order.',
         'items'                 => 'Which goods you are returning',
         'itemsHint'             => 'Set the quantity to 0 for the items you are keeping.',
+        'returning'             => 'Returning',
         'reasonHint'            => 'You do not have to give a reason.',
         'ibanHint'              => 'We will refund your payment to this account.',
         'ibanOptionalHint'      => 'If you have already paid, enter the account we should refund to.',
@@ -99,6 +102,13 @@ return [
         'in_progress' => 'In progress',
         'resolved'    => 'Resolved',
         'rejected'    => 'Rejected',
+    ],
+
+    'desiredResolutionHint' => [
+        'repair'      => 'We fix the fault.',
+        'replacement' => 'We send you a new piece.',
+        'discount'    => 'You keep the goods and we lower the price.',
+        'refund'      => 'You return the goods and we refund the price.',
     ],
 
     'desiredResolution' => [

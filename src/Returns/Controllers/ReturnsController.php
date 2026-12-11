@@ -131,6 +131,25 @@ abstract class ReturnsController extends BaseController
         return $order;
     }
 
+    /**
+     * What the pages of an order need to sit in the right layout: the
+     * signed-in owner gets the account (navigation item "orders"), anyone
+     * else the shop layout; `orderUrl` is the way back to the order page.
+     *
+     * @return array{active: string, owner: bool, orderUrl: string}
+     */
+    protected function frame(Order $order): array
+    {
+        $userId = auth()->id();
+        $owner  = $order->belongsToUser($userId !== null ? (int) $userId : null);
+
+        return [
+            'active'   => 'orders',
+            'owner'    => $owner,
+            'orderUrl' => $owner ? url_to('account-order', $order->public_id) : (new OrderLinks())->signedUrl($order),
+        ];
+    }
+
     protected function noIndex(): void
     {
         $this->response->setHeader('X-Robots-Tag', 'noindex, nofollow');

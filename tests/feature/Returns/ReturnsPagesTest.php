@@ -203,6 +203,88 @@ final class ReturnsPagesTest extends DatabaseTestCase
         $this->actingAs($user)->get('withdrawal/' . $order->public_id)->assertOK();
     }
 
+    public function testTheOwnerGetsTheFormsInTheAccountWithAWayBackToTheOrder(): void
+    {
+        $user  = $this->makeUser();
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1, $this->makeVariant('B-1', 1000) => 2], ['userId' => (int) $user->id]);
+        $this->actingAs($user);
+
+        foreach (['withdrawal', 'complaint'] as $kind) {
+            $result = $this->get($kind . '/' . $order->public_id);
+            $result->assertOK();
+            $body = (string) $result->getBody();
+
+            $this->assertMatchesRegularExpression('#<a href="[^"]*account/orders"[^>]*aria-current="page"#', $body, $kind);
+            $this->assertStringContainsString('href="' . url_to('account-order', $order->public_id) . '" class="underline underline-offset-4" data-back-to-order', $body, $kind);
+        }
+    }
+
+    public function testAGuestKeepsTheShopLayoutAndGetsTheSignedOrderLinkBack(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $this->grantAccess($order);
+
+        foreach (['withdrawal', 'complaint'] as $kind) {
+            $result = $this->get($kind . '/' . $order->public_id);
+            $result->assertOK();
+            $body = html_entity_decode((string) $result->getBody());
+
+            $this->assertStringNotContainsString('<nav aria-label="' . lang('Account.nav.label') . '"', $body, $kind);
+            $this->assertStringContainsString('orders/' . $order->public_id . '?expires=', $body, $kind);
+            $this->assertStringContainsString('data-back-to-order', $body, $kind);
+        }
+    }
+
+    public function testTheWithdrawalFormTicksASinglePieceAndCountsSeveral(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1, $this->makeVariant('B-1', 1000) => 2]);
+        $this->grantAccess($order);
+
+        $body    = (string) $this->get('withdrawal/' . $order->public_id)->getBody();
+        $single  = (int) $this->grabFromDatabase('order_items', 'id', ['order_id' => $order->id, 'sku' => 'A-1']);
+        $several = (int) $this->grabFromDatabase('order_items', 'id', ['order_id' => $order->id, 'sku' => 'B-1']);
+
+        $this->assertMatchesRegularExpression('#<input type="checkbox"[^>]*name="quantities\[' . $single . '\]"[^>]*checked#', $body);
+        $this->assertMatchesRegularExpression('#<input type="number"[^>]*name="quantities\[' . $several . '\]"[^>]*max="2"#', $body);
+    }
+
+    public function testTheComplaintFormOffersTheItemsAndResolutionsAsRadioCards(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1, $this->makeVariant('B-1', 1000) => 1]);
+        $this->grantAccess($order);
+
+        $body = (string) $this->get('complaint/' . $order->public_id)->getBody();
+
+        $this->assertSame(2, preg_match_all('#<input type="radio" name="order_item_id"#', $body));
+        $this->assertStringNotContainsString('<select', $body);
+        $this->assertSame(4, preg_match_all('#<input type="radio" name="desired_resolution"#', $body));
+        $this->assertStringContainsString(lang('Returns.desiredResolutionHint.refund'), $body);
+    }
+
+    public function testTheSentPagesLinkBackToTheOrder(): void
+    {
+        $user  = $this->makeUser();
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1], ['userId' => (int) $user->id]);
+        $this->actingAs($user);
+        $itemId = (int) $this->grabFromDatabase('order_items', 'id', ['order_id' => $order->id]);
+
+        $this->postForm('withdrawal/' . $order->public_id, ['quantities' => [(string) $itemId => '1'], 'confirm' => '1']);
+        $this->postForm('complaint/' . $order->public_id, ['order_item_id' => (string) $itemId, 'description' => 'Noha je prasknutá.', 'desired_resolution' => 'repair']);
+        $withdrawal = model(WithdrawalModel::class, false)->where('order_id', $order->id)->first();
+        $complaint  = model(ComplaintModel::class, false)->where('order_id', $order->id)->first();
+        $this->assertInstanceOf(Withdrawal::class, $withdrawal);
+        $this->assertInstanceOf(Complaint::class, $complaint);
+
+        foreach (['withdrawal/sent/' . $withdrawal->public_id, 'complaint/sent/' . $complaint->public_id] as $uri) {
+            $result = $this->get($uri);
+            $result->assertOK();
+            $body = (string) $result->getBody();
+
+            $this->assertStringContainsString('href="' . url_to('account-order', $order->public_id) . '" class="btn btn-primary" data-back-to-order', $body, $uri);
+            $this->assertMatchesRegularExpression('#<a href="[^"]*account/orders"[^>]*aria-current="page"#', $body, $uri);
+        }
+    }
+
     public function testTheAccountOrderListHasTheWithdrawalButton(): void
     {
         $user   = $this->makeCustomerUser('jana@example.com');

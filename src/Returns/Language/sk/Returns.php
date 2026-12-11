@@ -8,6 +8,8 @@ return [
     'lookupSubmit'    => 'Poslať odkaz',
     'linkSent'        => 'Ak objednávka s týmto číslom a e-mailom existuje, poslali sme na jej e-mailovú adresu odkaz na formulár.',
     'backToShop'      => 'Späť do obchodu',
+    'backToOrder'     => 'Objednávka {0}',
+    'toOrder'         => 'Späť na objednávku',
 
     'withdrawal' => [
         'title'                 => 'Odstúpenie od zmluvy',
@@ -21,6 +23,7 @@ return [
         'nothingLeft'           => 'Pri tejto objednávke už nie je čo vrátiť.',
         'items'                 => 'Ktorý tovar vraciate',
         'itemsHint'             => 'Pri položkách, ktoré si ponechávate, nastavte počet na 0.',
+        'returning'             => 'Vraciam',
         'reasonHint'            => 'Dôvod uvádzať nemusíte.',
         'ibanHint'              => 'Na tento účet vám vrátime platbu.',
         'ibanOptionalHint'      => 'Ak ste už platili, vyplňte účet, na ktorý vám platbu vrátime.',
@@ -99,6 +102,13 @@ return [
         'in_progress' => 'V riešení',
         'resolved'    => 'Vybavená',
         'rejected'    => 'Zamietnutá',
+    ],
+
+    'desiredResolutionHint' => [
+        'repair'      => 'Chybu opravíme.',
+        'replacement' => 'Pošleme vám nový kus.',
+        'discount'    => 'Tovar si ponecháte a my vám znížime cenu.',
+        'refund'      => 'Tovar vrátite a my vám vrátime peniaze.',
     ],
 
     'desiredResolution' => [

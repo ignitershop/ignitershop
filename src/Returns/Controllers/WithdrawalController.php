@@ -6,6 +6,8 @@ namespace IgniterShop\Returns\Controllers;
 
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
+use IgniterShop\Orders\Entities\OrderItem;
+use IgniterShop\Orders\Libraries\OrderItemImages;
 use IgniterShop\Returns\Config\Returns as ReturnsConfig;
 use IgniterShop\Returns\Entities\Withdrawal;
 use IgniterShop\Returns\Exceptions\ReturnsException;
@@ -32,11 +34,14 @@ class WithdrawalController extends ReturnsController
 
         $this->noIndex();
 
-        return view('IgniterShop\Returns\Views\Shop\withdrawal_form', [
+        $eligible = $window->eligibleItems($order);
+
+        return view('IgniterShop\Returns\Views\Shop\withdrawal_form', $this->frame($order) + [
             'order'            => $order,
+            'itemImages'       => (new OrderItemImages())->forPage(array_map(static fn (array $line): OrderItem => $line['item'], $eligible), 64),
             'open'             => $window->isOpen($order),
             'deadline'         => $window->deadline($order),
-            'eligible'         => $window->eligibleItems($order),
+            'eligible'         => $eligible,
             'hasMadeToMeasure' => $window->hasMadeToMeasure($order),
             'asksIban'         => $service->asksIban($order),
             'needsIban'        => $service->needsIban($order),
@@ -85,7 +90,7 @@ class WithdrawalController extends ReturnsController
 
         $this->noIndex();
 
-        return view('IgniterShop\Returns\Views\Shop\withdrawal_sent', [
+        return view('IgniterShop\Returns\Views\Shop\withdrawal_sent', $this->frame($order) + [
             'order'           => $order,
             'withdrawal'      => $withdrawal,
             'iban'            => $iban === null ? null : IbanCipher::mask($iban),

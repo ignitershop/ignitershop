@@ -7,6 +7,7 @@ namespace IgniterShop\Returns\Controllers;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\Files\UploadedFile;
 use CodeIgniter\HTTP\RedirectResponse;
+use IgniterShop\Orders\Libraries\OrderItemImages;
 use IgniterShop\Orders\Models\OrderItemModel;
 use IgniterShop\Returns\Config\Returns as ReturnsConfig;
 use IgniterShop\Returns\Entities\Complaint;
@@ -30,9 +31,12 @@ class ComplaintController extends ReturnsController
 
         $this->noIndex();
 
-        return view('IgniterShop\Returns\Views\Shop\complaint_form', [
+        $items = model(OrderItemModel::class, false)->forOrder($order->id);
+
+        return view('IgniterShop\Returns\Views\Shop\complaint_form', $this->frame($order) + [
             'order'         => $order,
-            'items'         => model(OrderItemModel::class, false)->forOrder($order->id),
+            'items'         => $items,
+            'itemImages'    => (new OrderItemImages())->forPage($items, 64),
             'resolutions'   => DesiredResolution::cases(),
             'complaintDays' => config(ReturnsConfig::class)->complaintDays,
         ]);
@@ -89,7 +93,7 @@ class ComplaintController extends ReturnsController
 
         $this->noIndex();
 
-        return view('IgniterShop\Returns\Views\Shop\complaint_sent', [
+        return view('IgniterShop\Returns\Views\Shop\complaint_sent', $this->frame($order) + [
             'order'     => $order,
             'complaint' => $complaint,
         ]);
