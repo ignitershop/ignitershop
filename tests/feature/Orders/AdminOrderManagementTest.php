@@ -7,6 +7,7 @@ namespace Tests\Feature\Orders;
 use CodeIgniter\Config\Services;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Test\TestResponse;
+use IgniterShop\Core\Libraries\CountryNames;
 use IgniterShop\Orders\Entities\Order;
 use IgniterShop\Orders\Enums\PaymentStatus;
 use IgniterShop\Orders\Enums\Status;
@@ -143,6 +144,7 @@ final class AdminOrderManagementTest extends AdminFeatureTestCase
         $result->assertSee('data-packing-slip="' . $second->number . '"');
         $result->assertSee('Demo Shop Ltd');
         $result->assertSee('Main Street 1');
+        $result->assertSee(CountryNames::name('SK', service('request')->getLocale()));
         $result->assertSee('print.css');
         $result->assertDontSee('admin-toasts');
     }
