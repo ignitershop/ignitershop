@@ -12,6 +12,7 @@ return [
         'addresses' => 'Addresses',
         'orders'    => 'Orders',
         'privacy'   => 'Privacy',
+        'logout'    => 'Sign out',
     ],
     'errors' => [
         'noCustomer' => 'Your account cannot be shown. Please contact us.',

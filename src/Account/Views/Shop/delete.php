@@ -8,6 +8,7 @@
 <?= $this->section('title'); ?><?= esc(lang('Account.delete.title')); ?><?= $this->endSection(); ?>
 
 <?= $this->section('content'); ?>
+<p class="mb-4 text-sm"><a href="<?= esc(url_to('account-privacy'), 'attr'); ?>" class="underline underline-offset-4" data-back-to-privacy><span aria-hidden="true">←</span> <?= esc(lang('Account.nav.privacy')); ?></a></p>
 <h1 class="text-4xl sm:text-5xl"><?= esc(lang('Account.delete.title')); ?></h1>
 
 <div class="mt-6 max-w-prose space-y-2 rounded-card border-2 border-danger bg-danger-soft px-5 py-4 text-sm text-danger">

@@ -64,6 +64,39 @@ final class AccountDashboardTest extends DatabaseTestCase
         $result->assertDontSee('data-dashboard-cells');
     }
 
+    public function testTheDashboardListsTheSectionsAsThePhoneMenu(): void
+    {
+        $body = (string) $this->actingAs($this->makeCustomerUser())->get('account')->getBody();
+
+        $this->assertSame(1, preg_match('#<nav[^>]*data-account-menu.*?</nav>#s', $body, $menu));
+        foreach (['account-profile', 'account-addresses', 'account-orders', 'account-privacy'] as $route) {
+            $this->assertStringContainsString('href="' . url_to($route) . '"', $menu[0]);
+        }
+        $this->assertStringContainsString(lang('Account.nav.logout'), $menu[0]);
+        $this->assertStringNotContainsString('href="' . url_to('account') . '"', $menu[0]);
+        $this->assertStringNotContainsString('data-back-to-account', $body);
+    }
+
+    public function testASectionPageHasABackLinkToTheDashboard(): void
+    {
+        $user = $this->makeCustomerUser();
+
+        foreach (['account/profile', 'account/addresses', 'account/orders', 'account/privacy'] as $path) {
+            $body = (string) $this->actingAs($user)->get($path)->getBody();
+
+            $this->assertStringContainsString('data-back-to-account', $body, $path);
+            $this->assertStringNotContainsString('data-account-menu', $body, $path);
+        }
+    }
+
+    public function testAPageBelowASectionKeepsItsOwnBackLinkOnly(): void
+    {
+        $body = (string) $this->actingAs($this->makeCustomerUser())->get('account/addresses/new')->getBody();
+
+        $this->assertStringContainsString('data-back-to-addresses', $body);
+        $this->assertStringNotContainsString('data-back-to-account', $body);
+    }
+
     public function testTheLatestOrderNumberIsTheStretchedLinkOfTheCard(): void
     {
         $this->seedShop();
