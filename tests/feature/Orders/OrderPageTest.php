@@ -339,6 +339,18 @@ final class OrderPageTest extends DatabaseTestCase
         $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->assertSee('data-order-status');
     }
 
+    public function testACompletedOrderStillShowsItsStatus(): void
+    {
+        $order = (new OrderStatus())->change((new OrderStatus())->change($this->order(), Status::Processing), Status::Shipped);
+        $url   = $this->relativeUrl((new OrderLinks())->signedUrl($order));
+
+        $this->get($url)->assertDontSee('data-order-status');
+
+        $order = (new OrderStatus())->change($order, Status::Completed);
+
+        $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->assertSee('data-order-status');
+    }
+
     public function testAGuestWithASignedLinkKeepsTheShopLayout(): void
     {
         $order = $this->order();

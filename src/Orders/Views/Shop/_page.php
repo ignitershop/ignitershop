@@ -52,7 +52,7 @@ $card        = $owner ? 'panel px-5 py-4' : '';
 
 <dl class="mt-6 grid gap-2 text-sm sm:grid-cols-2 <?= $card; ?>" data-order-facts>
     <div><dt class="text-stone-600"><?= esc(lang('Orders.fields.placed_at')); ?></dt><dd><?= esc($order->placed_at->toLocalizedString(lang('App.formats.dateTime'))); ?></dd></div>
-    <?php if ($steps === []) : ?>
+    <?php if ($steps === [] || $order->status() === \IgniterShop\Orders\Enums\Status::Completed) : ?>
         <div><dt class="text-stone-600"><?= esc(lang('Orders.fields.status')); ?></dt><dd data-order-status><?= esc($order->status()->label()); ?></dd></div>
     <?php endif; ?>
     <div><dt class="text-stone-600"><?= esc(lang('Orders.fields.payment_method')); ?></dt><dd><?= esc($order->payment_method_name); ?></dd></div>
