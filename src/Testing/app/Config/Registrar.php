@@ -29,6 +29,19 @@ class Registrar
     }
 
     /**
+     * Switches a cell off the way an installation does (tests of
+     * Slots::$disabled); no test registers this one.
+     *
+     * @return array{disabled: list<string>}
+     */
+    public static function Slots(): array
+    {
+        return [
+            'disabled' => ['Tests\\Support\\Core\\FakeSlotCells::registrarDisabled'],
+        ];
+    }
+
+    /**
      * The demo shop sells from Slovakia, so the fixtures (addresses,
      * shipping methods seeded for the seller's country) have a home
      * country. The platform itself has none: tests of that pin it.

@@ -36,10 +36,12 @@ class Slots extends BaseConfig
     public array $cells = [];
 
     /**
-     * Cells to leave out, as `Class::method` exactly as registered. The
-     * registered lists are appended, so this is how an installation
-     * switches a platform cell off, e.g. in `.env`:
-     * `slots.disabled.0 = "IgniterShop\\Wishlist\\Cells\\AccountWishlist::dashboard"`.
+     * Cells to leave out, as `Class::method` (the class name is matched
+     * without regard to case or a leading backslash). The registered lists
+     * are appended, so this is how an installation switches a platform
+     * cell off: its `app/Config/Registrar.php` returns the list from
+     * `Slots()`, `['disabled' => [AccountWishlist::class . '::dashboard']]`.
+     * `.env` cannot add list entries.
      *
      * @var list<string>
      */

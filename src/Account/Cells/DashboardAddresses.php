@@ -25,7 +25,7 @@ final class DashboardAddresses
         $model      = model(CustomerAddressModel::class, false);
         $addresses  = [];
 
-        foreach (CustomerAddress::TYPES as $type) {
+        foreach ([CustomerAddress::TYPE_SHIPPING, CustomerAddress::TYPE_BILLING] as $type) {
             $address = $model->findDefault($customerId, $type);
 
             if ($address !== null) {

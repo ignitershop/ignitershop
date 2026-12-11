@@ -29,15 +29,20 @@ final readonly class SlotRenderer
      */
     public function cells(string $slot): array
     {
-        $disabled = array_map(static fn (string $cell): string => ltrim($cell, '\\'), $this->config->disabled);
+        $disabled = array_map(self::key(...), $this->config->disabled);
 
         return OrderedList::names(
             array_filter(
                 $this->config->cells,
-                static fn (array $entry): bool => $entry['slot'] === $slot && ! in_array(ltrim($entry['cell'], '\\'), $disabled, true),
+                static fn (array $entry): bool => $entry['slot'] === $slot && ! in_array(self::key($entry['cell']), $disabled, true),
             ),
             'cell',
         );
+    }
+
+    private static function key(string $cell): string
+    {
+        return strtolower(ltrim($cell, '\\'));
     }
 
     /**

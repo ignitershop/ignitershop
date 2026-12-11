@@ -29,14 +29,19 @@ An installation or another package adds its own cells the same way, from its own
 
 ### Switching a cell off
 
-The registered lists are appended, so a cell cannot be removed by overriding `cells`. List it in `Slots::$disabled` instead, as `Class::method` exactly as it is registered (a leading backslash does not matter). In `.env`:
+The registered lists are appended, so a cell cannot be removed by overriding `cells`. List it in `Slots::$disabled` instead, as `Class::method` as it is registered (the class name is matched without regard to case or a leading backslash). The installation's `app/Config/Registrar.php` returns the list, which is appended to the others:
 
-```ini
-slots.disabled.0 = "IgniterShop\\Wishlist\\Cells\\AccountWishlist::dashboard"
-slots.disabled.1 = "IgniterShop\\Mail\\Cells\\AccountHelpLine::dashboard"
+```php
+public static function Slots(): array
+{
+    return ['disabled' => [
+        \IgniterShop\Wishlist\Cells\AccountWishlist::class . '::dashboard',
+        \IgniterShop\Mail\Cells\AccountHelpLine::class . '::dashboard',
+    ]];
+}
 ```
 
-or in `app/Config/Slots.php`, `public array $disabled = [AccountWishlist::class . '::dashboard'];`. The cell is then neither rendered nor looked up.
+`.env` cannot add list entries, so it does not work for this. A disabled cell is neither rendered nor looked up.
 
 ## Slots of the platform
 
