@@ -21,9 +21,6 @@ return [
         'saved'       => 'Saved',
         'signIn'      => 'Sign in to save products to your wishlist',
     ],
-    'header' => [
-        'count' => '{0, plural, =0{no products} one{# product} other{# products}}',
-    ],
     // The card on the account dashboard
     'account' => [
         'saved' => '{0, plural, one{# saved product} other{# saved products}}',

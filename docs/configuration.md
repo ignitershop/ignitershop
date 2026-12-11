@@ -47,7 +47,7 @@ Paths shown as `WRITEPATH/…` and `FCPATH/…` are relative to CodeIgniter's `w
 | `sensitiveAttemptsPerMinute` | `int` | `5` |  | Password changes and deletion requests (the routes behind the `account-throttle` filter) one user may make per minute from one IP. |
 | `recentOrders` | `int` | `5` |  | Orders on the dashboard. |
 | `ordersPerPage` | `int` | `10` |  | Orders per page in the order history. |
-| `navigation` | `array` | `[]` | registry | Entries other domains add to the account navigation from their Registrar (`Account()` returning `['navigation' => [...]]`; the list is appended). |
+| `navigation` | `array` | `[]` | registry | Entries other domains add to the account navigation from their Registrar (`Account()` returning `['navigation' => [...]]`; the list is appended). Each has a `key`, a `route`, a `label` and an optional `icon` (Tabler icon name for the phone menu, default `point`). |
 
 
 ## Admin
@@ -60,6 +60,7 @@ Paths shown as `WRITEPATH/…` and `FCPATH/…` are relative to CodeIgniter's `w
 |---|---|---|---|---|
 | `name` | `string` | `''` |  | Name in the sidebar and the browser title. |
 | `logo` | `string` | `''` | Settings | Logo in the sidebar instead of the name, a path relative to public/, e.g. 'assets/brand/logo.svg'. |
+| `logoDark` | `string` | `''` | Settings | Optional logo for the dark theme, a path relative to public/. The sidebar shows it instead of $logo in the dark theme; empty: $logo is shown in both themes. Has no effect without $logo. |
 | `primaryColor` | `string` | `"#066fd1"` |  | Primary colour (buttons, links, the active menu entry) as #rrggbb. |
 
 ### AdminMenu

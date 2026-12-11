@@ -52,10 +52,8 @@ return [
     'card' => [
         'new'         => 'New',
         'add'         => 'Add to cart',
-        'addNamed'    => 'Add {0} to the cart',
         'choose'      => 'Choose',
         'madeToOrder' => 'Made to order',
-        'open'        => 'Open {0}',
     ],
     'category' => [
         'all'           => 'All',
@@ -197,11 +195,12 @@ return [
         'logos'            => 'Logos',
         'logosHint'        => 'Upload a picture or choose one uploaded before. JPEG, PNG or WebP; SVG can only be set by its path under Advanced.',
         'fields'           => [
-            'name'         => 'Shop name',
-            'description'  => 'Shop description',
-            'logo'         => 'Shop logo',
-            'adminLogo'    => 'Admin logo',
-            'deliveryNote' => 'Shipping and returns',
+            'name'          => 'Shop name',
+            'description'   => 'Shop description',
+            'logo'          => 'Shop logo',
+            'adminLogo'     => 'Admin logo',
+            'adminLogoDark' => 'Admin logo, dark mode',
+            'deliveryNote'  => 'Shipping and returns',
         ],
         'placeholders' => [
             'deliveryNote' => 'Parcel lockers 2.90 {currency}, free from 60 {currency}. Return within 14 days.',
@@ -210,11 +209,12 @@ return [
             'logo'         => 'assets/brand/logo.png',
         ],
         'hints' => [
-            'deliveryNote' => 'A short text under every product. Empty: not shown. Made-to-measure products add that they cannot be returned, and products with personalised pieces that those pieces cannot.',
-            'name'         => 'Shown in the site header, the home page title, e-mails, the admin and as the product brand in feeds.',
-            'description'  => 'A short description for search engines (the home page meta description), ideally under 160 characters. Empty: "The <name> online shop."',
-            'logo'         => 'In the site header, on the dark band. Without a logo the header shows the shop name.',
-            'adminLogo'    => 'In the admin sidebar, which is light in the light mode and dark in the dark mode. Without one the admin shows the IgniterShop logo.',
+            'deliveryNote'  => 'A short text under every product. Empty: not shown. Made-to-measure products add that they cannot be returned, and products with personalised pieces that those pieces cannot.',
+            'name'          => 'Shown in the site header, the home page title, e-mails, the admin and as the product brand in feeds.',
+            'description'   => 'A short description for search engines (the home page meta description), ideally under 160 characters. Empty: "The <name> online shop."',
+            'logo'          => 'In the site header, on the dark band. Without a logo the header shows the shop name.',
+            'adminLogo'     => 'In the admin sidebar, which is light in the light mode and dark in the dark mode. Without one the admin shows the IgniterShop logo.',
+            'adminLogoDark' => 'In the admin sidebar in the dark mode, when the logo above reads poorly on a dark ground. Empty: the admin logo is used in both modes.',
         ],
     ],
     'homeAdmin' => [

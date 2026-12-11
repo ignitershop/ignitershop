@@ -10,6 +10,7 @@
  * @var \CodeIgniter\Shield\Entities\User|null                                                                       $adminUser
  */
 $logo     = $adminBrand->logoUrl();
+$logoDark = $adminBrand->logoDarkUrl();
 $email    = (string) ($adminUser?->email ?? '');
 $userName = (string) ($adminUser?->username ?? '');
 $userName = $userName !== '' ? $userName : $email;
@@ -32,7 +33,11 @@ $initials = mb_strtoupper(mb_substr($userName, 0, 1));
             <?php else: ?>
                 <a href="<?= url_to('admin-dashboard'); ?>" class="admin-brand" aria-label="<?= esc($adminBrand->name(), 'attr'); ?>">
                     <span class="avatar avatar-sm bg-primary text-primary-fg admin-brand-mark" aria-hidden="true"><?= esc($adminBrand->initial()); ?></span>
-                    <?php if ($logo !== null): ?>
+                    <?php if ($logo !== null && $logoDark !== null): ?>
+                        <?php // A logo for each colour mode, swapped by Tabler's hide-theme classes ?>
+                        <img src="<?= esc($logo, 'attr'); ?>" alt="<?= esc($adminBrand->name(), 'attr'); ?>" class="admin-brand-logo hide-theme-dark">
+                        <img src="<?= esc($logoDark, 'attr'); ?>" alt="<?= esc($adminBrand->name(), 'attr'); ?>" class="admin-brand-logo hide-theme-light">
+                    <?php elseif ($logo !== null): ?>
                         <img src="<?= esc($logo, 'attr'); ?>" alt="<?= esc($adminBrand->name(), 'attr'); ?>" class="admin-brand-logo">
                     <?php else: ?>
                         <span class="admin-brand-name"><?= esc($adminBrand->name()); ?></span>
