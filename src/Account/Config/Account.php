@@ -22,7 +22,7 @@ class Account extends BaseConfig
     /**
      * Orders per page in the order history.
      */
-    public int $ordersPerPage = 20;
+    public int $ordersPerPage = 10;
 
     /**
      * Entries other domains add to the account navigation from their
