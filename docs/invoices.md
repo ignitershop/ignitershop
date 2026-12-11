@@ -34,6 +34,10 @@ public static function Invoices(): array
 
 The PDF is still generated and downloadable in the admin and in the customer's account.
 
+### The look of the PDF
+
+The PDF takes its colours from the e-mail theme (`Config\Mail::emailTheme()`: the accent, text, muted, border and background colours), so a shop that styled its e-mails gets matching invoices. The logo is the one in Settings › Shop (a file under `public/`, PNG, JPEG, WebP or SVG), embedded in the file at the width of `Mail::$emailLogoWidth`; without one the supplier's name stands in its place. The font stays DejaVu Sans, which covers Slovak diacritics. To change the markup, override `Invoices\Views\Pdf\document` (see [themes](themes.md)).
+
 ### Cards on the admin invoice detail: `detailCards`
 
 `Invoices::$detailCards` lists classes that implement `IgniterShop\Invoices\Contracts\InvoiceDetailCardInterface`. Each renders one card in the side column of the invoice detail, below the platform's own:

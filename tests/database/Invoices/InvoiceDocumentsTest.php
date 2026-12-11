@@ -8,6 +8,7 @@ use CodeIgniter\I18n\Time;
 use DOMDocument;
 use DOMNode;
 use DOMXPath;
+use IgniterShop\Core\Libraries\CountryNames;
 use IgniterShop\Invoices\Config\Invoices as InvoicesConfig;
 use IgniterShop\Invoices\Entities\Invoice;
 use IgniterShop\Invoices\Exceptions\InvoiceException;
@@ -75,7 +76,7 @@ final class InvoiceDocumentsTest extends DatabaseTestCase
             'Buyer Ltd', $label('company_id', '87654321'), $label('vat_id', 'SK2021111111'),
             lang('Invoices.pdf.issueDate'), lang('Invoices.pdf.taxPointDate'), lang('Invoices.pdf.dueDate'),
             lang('Invoices.pdf.paymentReference'), (string) setting('Seller.iban'),
-            'Produkt A-1', lang('Invoices.pdf.unitPriceNet'), '23 %', lang('Invoices.pdf.totalNet'), lang('Payments.seed.bankTransfer.name'),
+            'Produkt A-1', lang('Invoices.pdf.unitPriceNet'), "23\u{00A0}%", lang('Invoices.pdf.totalNet'), lang('Payments.seed.bankTransfer.name'),
             'Registered in the Demo Trade Register', 'Trade licence No. 123-45678',
         ] as $expected) {
             $this->assertStringContainsString(esc($expected), $html, $expected);
@@ -83,6 +84,39 @@ final class InvoiceDocumentsTest extends DatabaseTestCase
 
         $this->assertStringContainsString('data-vat-breakdown', $html);
         $this->assertStringNotContainsString('data-not-vat-payer', $html);
+    }
+
+    public function testTheHtmlShowsCountryNamesAndPlainVatRates(): void
+    {
+        $this->vatPayerSeller();
+        $invoice = $this->invoice();
+
+        $html = (new InvoicePdf())->html($invoice);
+
+        $this->assertStringContainsString(CountryNames::name((string) $invoice->data['buyer']['country_code'], $invoice->locale()), $html);
+        $this->assertStringNotContainsString('>SK<', preg_replace('/\s+/', '', $html) ?? '');
+        $this->assertStringNotContainsString('23.00', $html);
+    }
+
+    public function testTheShopLogoIsEmbeddedAsADataUri(): void
+    {
+        $file = FCPATH . 'invoice-pdf-test-logo.svg';
+        file_put_contents($file, '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>');
+
+        try {
+            setting('Shop.logo', 'invoice-pdf-test-logo.svg');
+            $invoice = $this->invoice();
+            $html    = (new InvoicePdf())->html($invoice);
+
+            $this->assertStringContainsString('data-logo', $html);
+            $this->assertStringContainsString('data:image/svg+xml;base64,', $html);
+
+            setting('Shop.logo', 'missing-logo.png');
+            $this->assertStringNotContainsString('data-logo', (new InvoicePdf())->html($invoice));
+        } finally {
+            @unlink($file);
+            setting()->forget('Shop.logo');
+        }
     }
 
     public function testTheHtmlOfANonVatPayerShowsNoVat(): void

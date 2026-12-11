@@ -9,6 +9,7 @@ use Dompdf\Options;
 use IgniterShop\Core\Libraries\ShopCurrency;
 use IgniterShop\Invoices\Config\Invoices as InvoicesConfig;
 use IgniterShop\Invoices\Entities\Invoice;
+use IgniterShop\Mail\Config\Mail;
 use IgniterShop\Payments\Data\PaymentQr;
 use IgniterShop\Payments\Data\PaymentQrRequest;
 use IgniterShop\Payments\Libraries\PaymentQrCodes;
@@ -31,7 +32,7 @@ final class InvoicePdf
      */
     public function html(Invoice $invoice): string
     {
-        helper('money');
+        helper(['money', 'format']);
 
         $locale   = $invoice->locale();
         $language = service('language');
@@ -46,6 +47,8 @@ final class InvoicePdf
                 'invoice'  => $invoice,
                 'data'     => $invoice->data,
                 'locale'   => $locale,
+                'theme'    => config(Mail::class)->emailTheme(),
+                'logo'     => $this->logo(),
                 'vatPayer' => $invoice->sellerIsVatPayer(),
                 'qr'       => $qr,
                 'qrImage'  => $qr instanceof PaymentQr ? $this->qrImage($qr) : null,
@@ -53,6 +56,25 @@ final class InvoicePdf
         } finally {
             $language->setLocale($previous);
         }
+    }
+
+    /**
+     * The shop's logo (Settings › Shop, a file under public/) as a data URI,
+     * since dompdf runs without remote access. Null without a readable
+     * logo: the invoice then shows the supplier's name instead.
+     */
+    public function logo(): ?string
+    {
+        $logo = ltrim(trim((string) setting('Shop.logo')), '/');
+        $type = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp', 'svg' => 'image/svg+xml'][strtolower(pathinfo($logo, PATHINFO_EXTENSION))] ?? null;
+
+        if ($logo === '' || $type === null || str_contains($logo, '..') || ! is_file(FCPATH . $logo)) {
+            return null;
+        }
+
+        $bytes = file_get_contents(FCPATH . $logo);
+
+        return $bytes === false ? null : 'data:' . $type . ';base64,' . base64_encode($bytes);
     }
 
     /**
