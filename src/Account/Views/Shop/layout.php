@@ -8,11 +8,11 @@
  * @var string $active key of the current page in the account navigation
  */
 $navItems = (new IgniterShop\Account\Libraries\Navigation())->items();
-$here     = rtrim(current_url(), '/');
+$here     = rtrim(current_url(true)->getPath(), '/');
 $isTop    = false;
 
 foreach ($navItems as $key => $item) {
-    if ($key !== 'dashboard' && rtrim(url_to($item['route']), '/') === $here) {
+    if ($key !== 'dashboard' && rtrim((string) parse_url(url_to($item['route']), PHP_URL_PATH), '/') === $here) {
         $isTop = true;
     }
 }
@@ -35,7 +35,7 @@ foreach ($navItems as $key => $item) {
     </nav>
     <div class="min-w-0">
         <?php if ($isTop) : ?>
-            <p class="mb-4 text-sm md:hidden"><a href="<?= esc(url_to('account'), 'attr'); ?>" class="underline underline-offset-4" data-back-to-account><span aria-hidden="true">←</span> <?= esc(lang('Account.nav.label')); ?></a></p>
+            <p class="mb-4 text-sm md:hidden"><a href="<?= esc(url_to('account'), 'attr'); ?>" class="underline underline-offset-4" data-back-to-account><span aria-hidden="true">←</span> <?= esc(lang('Account.title')); ?></a></p>
         <?php endif; ?>
         <?= $this->renderSection('content'); ?>
     </div>

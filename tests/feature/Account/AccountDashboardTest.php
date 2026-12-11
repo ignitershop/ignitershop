@@ -70,7 +70,7 @@ final class AccountDashboardTest extends DatabaseTestCase
 
         $this->assertSame(1, preg_match('#<nav[^>]*data-account-menu.*?</nav>#s', $body, $menu));
 
-        foreach (['account-profile', 'account-addresses', 'account-orders', 'account-privacy'] as $route) {
+        foreach (['account-profile', 'account-addresses', 'account-orders', 'account-wishlist', 'account-privacy'] as $route) {
             $this->assertStringContainsString('href="' . url_to($route) . '"', $menu[0]);
         }
         $this->assertStringContainsString(lang('Account.nav.logout'), $menu[0]);
@@ -82,7 +82,7 @@ final class AccountDashboardTest extends DatabaseTestCase
     {
         $user = $this->makeCustomerUser();
 
-        foreach (['account/profile', 'account/addresses', 'account/orders', 'account/privacy'] as $path) {
+        foreach (['account/profile', 'account/addresses', 'account/orders', 'account/wishlist', 'account/privacy'] as $path) {
             $body = (string) $this->actingAs($user)->get($path)->getBody();
 
             $this->assertStringContainsString('data-back-to-account', $body, $path);

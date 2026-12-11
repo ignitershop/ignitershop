@@ -22,7 +22,6 @@ final class Navigation
         'profile'   => 'user',
         'addresses' => 'address-book',
         'orders'    => 'package',
-        'wishlist'  => 'heart',
         'privacy'   => 'lock',
     ];
 
@@ -40,7 +39,7 @@ final class Navigation
 
         foreach (config(Account::class)->navigation as $extra) {
             if (route_to($extra['route']) !== false) {
-                $items[$extra['key']] = ['route' => $extra['route'], 'label' => $extra['label']];
+                $items[$extra['key']] = ['route' => $extra['route'], 'label' => $extra['label'], 'icon' => $extra['icon'] ?? 'point'];
             }
         }
 

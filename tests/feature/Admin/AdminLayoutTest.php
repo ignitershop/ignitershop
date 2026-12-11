@@ -260,6 +260,35 @@ final class AdminLayoutTest extends AdminFeatureTestCase
         $this->assertStringContainsString('src="' . esc(base_url('assets/images/logo.svg'), 'attr') . '"', (string) $result->response()->getBody());
     }
 
+    public function testALogoForTheDarkThemeIsSwappedWithTheMainOne(): void
+    {
+        setting('Admin.logo', 'assets/images/logo.svg');
+        setting('Admin.logoDark', 'assets/images/logo-dark.svg');
+
+        $body = (string) $this->actingAs($this->admin())->get('admin')->response()->getBody();
+
+        $this->assertStringContainsString('class="admin-brand-logo hide-theme-dark"', $body);
+        $this->assertStringContainsString('class="admin-brand-logo hide-theme-light"', $body);
+        $this->assertMatchesRegularExpression('/logo\.svg"[^>]*hide-theme-dark/', $body);
+        $this->assertMatchesRegularExpression('/logo-dark\.svg"[^>]*hide-theme-light/', $body);
+    }
+
+    public function testTheDarkLogoNeedsAMainLogoAndKeepsTodaysMarkupWithout(): void
+    {
+        setting('Admin.name', 'Dielna');
+        setting('Admin.logoDark', 'assets/images/logo-dark.svg');
+
+        $body = (string) $this->actingAs($this->admin())->get('admin')->response()->getBody();
+        $this->assertStringNotContainsString('logo-dark.svg', $body);
+
+        setting('Admin.logo', 'assets/images/logo.svg');
+        setting('Admin.logoDark', '');
+
+        $body = (string) $this->actingAs($this->admin())->get('admin')->response()->getBody();
+        $this->assertStringContainsString('alt="Dielna" class="admin-brand-logo"', $body);
+        $this->assertStringNotContainsString('hide-theme', substr($body, (int) strpos($body, 'admin-brand-logo'), 120));
+    }
+
     public function testThePrimaryColourIsAStylesheetFromTheSettings(): void
     {
         $result = $this->actingAs($this->admin())->get('admin/theme.css');

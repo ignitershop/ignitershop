@@ -59,6 +59,7 @@ The example assumes a shop whose default locale is `en` and which also runs in `
 | Field | Meaning |
 |---|---|
 | `key`, `parent` | link categories to each other and to products within the file |
+| `position` | on a category: its place among the categories of the same parent (0 first). A new category without it goes to the end of its level, in the order of the file; a category that already exists is moved only when the file gives a `position`, so the order set in the admin stays. The export writes it |
 | `business` | `true` makes a category a section for businesses: the storefront shows prices without VAT in it and below it |
 | `name`, `description`, `short_description`, `care_instructions`, `safety_info` | per locale; only supported locales are taken |
 | `specs` | product parameters per locale: a list of `[name, value]` pairs or `Name: value` lines. The product page shows them as a table and they go into the schema.org data |
@@ -83,6 +84,8 @@ The example assumes a shop whose default locale is `en` and which also runs in `
 A product imported earlier without variants keeps its single variant when it later comes with variants: that variant takes the SKU of the first one, so its price history and order lines stay. Variants not in the file are left alone.
 
 On an update, a changed price is recorded in the price history (EU Omnibus), as when it is changed in the admin.
+
+A key the importer does not read, on a category, a product or a variant, is not silently dropped: the command prints a line such as `PEN: unknown key "wrappable", skipped`. Check these lines when you import a file from an older or another shop's export; data of a product extension belongs under `extensions.<key>`, not at the top level of the product. A misspelled key and a valid one in the wrong place (`tiers` on a product instead of a variant) show up the same way.
 
 The command prints what failed, with the product's position and SKU. It ends with a non-zero exit code when anything failed.
 
@@ -126,7 +129,7 @@ public static function Catalog(): array
 }
 ```
 
-The platform lists `Shop.name`, `description`, `logo`, `deliveryNote` and `menu`, every field of `Home` and `About`, every field of `Seller`, `Admin.logo` and `Admin.primaryColor`, and `Languages.enabled`.
+The platform lists `Shop.name`, `description`, `logo`, `deliveryNote` and `menu`, every field of `Home` and `About`, every field of `Seller`, `Admin.logo`, `Admin.logoDark` and `Admin.primaryColor`, and `Languages.enabled`.
 
 ### `pages`
 

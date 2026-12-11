@@ -9,6 +9,7 @@
  * @var list<IgniterShop\Reviews\Entities\Review> $reviews
  * @var int                                   $perPage
  * @var int                                   $productId
+ * @var bool                                  $emailed whether buyers are e-mailed a review link
  * @var array<int, list<array{thumb: string, thumbWidth: int, thumbHeight: int, full: string}>> $photos review id => photos
  */
 $locale = service('request')->getLocale();
@@ -47,10 +48,10 @@ $locale = service('request')->getLocale();
                 <div class="rounded-card border-2 border-dashed border-line px-6 py-10 text-center sm:px-10">
                     <span class="inline-flex text-control [&_svg]:size-7" aria-hidden="true"><?= str_repeat(icon('star'), 5); ?></span>
                     <p class="mt-4 font-display text-3xl leading-tight"><?= esc(lang('Reviews.section.empty')); ?></p>
-                    <p class="mx-auto mt-3 max-w-md text-ink-muted"><?= esc(lang('Reviews.section.emptyHint')); ?></p>
+                    <p class="mx-auto mt-3 max-w-md text-ink-muted"><?= esc(lang($emailed ? 'Reviews.section.emptyHint' : 'Reviews.section.emptyHintNoEmail')); ?></p>
                 </div>
             <?php endif; ?>
-            <p class="mt-6 max-w-prose text-sm text-ink-muted" data-reviews-verified><?= esc(lang('Reviews.section.howVerified')); ?></p>
+            <p class="mt-6 max-w-prose text-sm text-ink-muted" data-reviews-verified><?= esc(lang($emailed ? 'Reviews.section.howVerified' : 'Reviews.section.howVerifiedNoEmail')); ?></p>
         </div>
     </div>
 </section>
