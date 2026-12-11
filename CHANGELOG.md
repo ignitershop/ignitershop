@@ -20,6 +20,8 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ### Changed
 
+- In the customer account the order number links to the order, on the order list and on the dashboard card, and the whole card is clickable (the returns and reviews links stay separate). The order list shows 10 orders per page, not 20 (`Account::$ordersPerPage`, set it back in `.env` if you prefer more), with a pager of buttons and page numbers (1 … 4 5 6 … 12). New language key `Account.orders.page` ([#55](https://github.com/ignitershop/ignitershop/issues/55)).
+- The order page in the customer account is tidier: an "All orders" link back to the list, the number as a smaller title with the date and total next to it, the order facts as one card (the status only for an order without progress steps, e.g. a cancelled one, or a completed one), item rows centred with the variant and personalisation as a small muted line, a larger VAT breakdown, and the withdrawal and complaint actions as a primary and a secondary button side by side ([#54](https://github.com/ignitershop/ignitershop/issues/54)).
 - The default texts of the processing and cancelled e-mails (`Orders.mail.processing.body`, `Orders.mail.cancelled.body`, `Orders.mail.cancelled.bodyPaid`) no longer end with "If you have any questions, just reply to this e-mail.", so with `emailHelpLine` on the e-mail does not say it twice. A shop that wants the line turns on `emailHelpLine` ([#28](https://github.com/ignitershop/ignitershop/issues/28)).
 - The home page's main button leads to all products by default, not to whichever category happens to be first, and its URL from Settings › Home page is used without a label too ([#15](https://github.com/ignitershop/ignitershop/issues/15)).
 
@@ -44,6 +46,7 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 - On phones the wishlist list shows the remove button as a heart without its label (kept as the accessible name), so it no longer overlaps the product name, and the account navigation wraps onto more lines instead of scrolling sideways, so the active page is always visible ([#45](https://github.com/ignitershop/ignitershop/issues/45)).
 - On phones the items of the order page show the quantity and unit price ("1 × 29,00 €") under the product name and the line total in its own column, so the quantity no longer runs into the amount ([#46](https://github.com/ignitershop/ignitershop/issues/46)).
 - On phones the storefront footer keeps room below it for the round menu button, so the button no longer covers the seller details and the last lines of the page ([#49](https://github.com/ignitershop/ignitershop/issues/49)).
+- The customer's order page prints the country of the addresses and the pickup point by name ("Slovensko") instead of its code, as the admin does, and the admin order page and the VAT table of the customer's order page show the VAT rate as "23 %" ("23,5 %" with decimals) instead of "23.00 %". The admin order summary leaves out the payment fee row when the fee is zero, as the customer views do. A new helper, `format_percent()`, formats a rate for the locale ([#13](https://github.com/ignitershop/ignitershop/issues/13)).
 
 ## [0.1.0] - 2026-12-09
 
