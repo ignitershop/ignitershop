@@ -32,7 +32,7 @@ Marketing › Reviews (`admin/reviews`, permission `reviews.manage`, granted to 
 The Shop domain asks for ratings through `IgniterShop\Shop\Contracts\ProductRatingProviderInterface`; this domain registers `Libraries\RatingProvider` in `Shop::$ratingProviders`, so the Shop never depends on it.
 
 - Product cards and the product page show the stars, the average and the count.
-- The product page has a reviews section (`Cells\ProductReviews`): the average with the share of each star, published reviews with "Verified purchase", the variant and the seller's reply, a "show more" button (htmx, `reviews/product/{id}?page=`) and the sentence on how reviews are verified.
+- The product page has a reviews section (`Cells\ProductReviews`): the average with the share of each star, published reviews with "Verified purchase", the variant and the seller's reply, a "show more" button (htmx, `reviews/product/{id}?page=`) and the sentence on how reviews are verified. The hint and that sentence mention an e-mail with a review link only when requests are on and need no marketing consent; otherwise they point to the order page and the account.
 - The product's JSON-LD gets `aggregateRating` and up to `Shop::$jsonLdReviews` reviews, only when there are published reviews.
 
 ## Review requests
