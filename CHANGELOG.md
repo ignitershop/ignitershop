@@ -28,6 +28,7 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ### Fixed
 
+- The day labels under the dashboard's revenue chart use the admin's language (`App.formats.dayMonth`: `19/11` in English, `19. 11.` in Slovak) instead of always the Slovak pattern ([#1](https://github.com/ignitershop/ignitershop/issues/1)).
 - The sign-in, registration, magic-link and e-mail 2FA forms and the staff validation message take the e-mail label from the platform's `Users.emailLabel` ("E-mailová adresa" in Slovak) instead of Shield's "Emailová adresa". A pack or shop can reword it like any platform text ([#41](https://github.com/ignitershop/ignitershop/issues/41)).
 - The browser checks the postal code at checkout again for countries without a pattern of their own: the fallback pattern had an unescaped `-` in a character class, which browsers reject under the `v` flag they compile `pattern` with, so they ignored it. A country pack's `Customers::$postalCodePatterns` must escape a literal `-` in a character class too ([#27](https://github.com/ignitershop/ignitershop/issues/27)).
 - The dashboard's revenue chart no longer labels every tick of its axis €0 when there were no sales in the last 30 days: it shows "No sales in the last 30 days.", as the top products card does ([#2](https://github.com/ignitershop/ignitershop/issues/2)).
