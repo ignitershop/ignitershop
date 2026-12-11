@@ -20,7 +20,7 @@ final readonly class ShopSettings
     /**
      * @var list<string>
      */
-    public const array FIELDS = ['name', 'description', 'logo', 'deliveryNote'];
+    public const array FIELDS = ['name', 'description', 'logo', 'shareImage', 'deliveryNote'];
 
     /**
      * Validation rules of each field, without labels (also what
@@ -33,6 +33,7 @@ final readonly class ShopSettings
         'name'         => 'required|max_length[100]',
         'description'  => 'permit_empty|max_length[300]',
         'deliveryNote' => 'permit_empty|max_length[300]',
+        'shareImage'   => 'permit_empty|max_length[255]|regex_match[/\A(?!.*\.\.)[a-z0-9][a-z0-9\/_.-]*\.(png|webp|jpe?g)\z/i]',
         'logo'         => 'permit_empty|max_length[255]|regex_match[/\A(?!.*\.\.)[a-z0-9][a-z0-9\/_.-]*\.(png|svg|webp|jpe?g)\z/i]',
     ];
 
@@ -103,6 +104,7 @@ final readonly class ShopSettings
             'description'  => ['label' => lang('Shop.admin.fields.description'), 'rules' => self::RULES['description']],
             'deliveryNote' => ['label' => lang('Shop.homeAdmin.fields.deliveryNote'), 'rules' => self::RULES['deliveryNote']],
             'logo'         => ['label' => lang('Shop.admin.fields.logo'), 'rules' => self::RULES['logo'], 'errors' => ['regex_match' => lang('Shop.admin.invalidLogo')]],
+            'shareImage'   => ['label' => lang('Shop.admin.fields.shareImage'), 'rules' => self::RULES['shareImage'], 'errors' => ['regex_match' => lang('Shop.admin.invalidShareImage')]],
             'adminLogo'    => ['label' => lang('Shop.admin.fields.adminLogo'), 'rules' => self::RULES['logo'], 'errors' => ['regex_match' => lang('Shop.admin.invalidLogo')]],
         ];
     }
@@ -124,8 +126,9 @@ final readonly class ShopSettings
             $values[$field] = trim(is_scalar($value) ? (string) $value : '');
         }
 
-        $values['logo']      = ltrim($values['logo'], '/');
-        $values['adminLogo'] = ltrim($values['adminLogo'], '/');
+        $values['logo']       = ltrim($values['logo'], '/');
+        $values['shareImage'] = ltrim($values['shareImage'], '/');
+        $values['adminLogo']  = ltrim($values['adminLogo'], '/');
 
         $values['description']  = (string) preg_replace('/\s+/u', ' ', $values['description']);
         $values['deliveryNote'] = (string) preg_replace('/\s+/u', ' ', $values['deliveryNote']);

@@ -3,7 +3,11 @@
  * @var IgniterShop\Pages\ViewModels\PageView $page
  * @var string                            $canonical
  */
+
+use IgniterShop\Shop\Libraries\ShareImage;
+
 $description = $page->description();
+$share       = ShareImage::default();
 ?>
 <?= $this->extend(config('Layouts')->shop); ?>
 
@@ -14,6 +18,9 @@ $description = $page->description();
     <meta name="description" content="<?= esc($description); ?>">
 <?php endif; ?>
     <link rel="canonical" href="<?= esc($canonical); ?>">
+<?php if ($share !== null): ?>
+<?= $this->setVar('share', $share)->include('IgniterShop\Shop\Views\Shop\_share_image'); ?>
+<?php endif; ?>
 <?= $this->endSection(); ?>
 
 <?= $this->section('main'); ?>

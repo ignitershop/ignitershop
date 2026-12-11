@@ -796,6 +796,7 @@ CodeIgniter's own `Config\Email` (`.env`: `email.*`) is where the default `env` 
 | `name` | `string` | `"My Shop"` | Settings | Name of the shop: storefront header, page metadata (og:site_name), home page title, e-mails, error pages, the admin and the product brand in feeds. |
 | `description` | `string` | `''` | Settings | Meta description of the home page, set in Settings › Shop (default: `shop.description` in .env). |
 | `logo` | `string` | `''` | Settings | Logo in the storefront header: a path under public/, e.g. `assets/brand/logo.svg` (`shop.logo` in .env). |
+| `shareImage` | `string` | `''` | Settings | Default share picture: a path under public/ (PNG, WebP or JPEG, usually 1200 x 630), set in Settings › Shop. It is the og:image of every storefront page without a picture of its own (home page, about page, search, pages, categories without an image). Empty: those pages send none. |
 | `deliveryNote` | `string` | `''` | Settings | Shipping and returns in a sentence or two, shown under every product (Settings › Shop), e.g. delivery times, prices and the return period. |
 | `logoWidth` | `int` | `160` |  | Intrinsic size of the logo in pixels, so the header does not jump while it loads. |
 | `logoHeight` | `int` | `40` |  | Intrinsic height of the logo in pixels. |
