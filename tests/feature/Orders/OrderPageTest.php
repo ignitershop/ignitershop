@@ -331,6 +331,49 @@ final class OrderPageTest extends DatabaseTestCase
         $result->assertSee(lang('Orders.shop.title', [$order->number]));
     }
 
+    public function testTheOwnerGetsAWayBackToTheOrderList(): void
+    {
+        $user  = $this->makeUser();
+        $order = $this->order('jana@example.com', (int) $user->id);
+
+        $owner = $this->actingAs($user)->get('orders/' . $order->public_id);
+        $this->assertMatchesRegularExpression('#<a href="[^"]*account/orders"[^>]*data-back-to-orders#', $owner->getBody());
+        $owner->assertSee(lang('Orders.shop.allOrders'));
+    }
+
+    public function testAGuestGetsNoWayBackToTheOrderList(): void
+    {
+        $order = $this->order();
+
+        $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->assertDontSee('data-back-to-orders');
+    }
+
+    public function testTheStatusIsInTheFactsOnlyWithoutProgressSteps(): void
+    {
+        $order = (new OrderStatus())->change($this->order(), Status::Processing);
+        $url   = $this->relativeUrl((new OrderLinks())->signedUrl($order));
+
+        $result = $this->get($url);
+        $result->assertSee('data-order-facts');
+        $result->assertDontSee('data-order-status');
+
+        $order = (new OrderStatus())->change($order, Status::Cancelled);
+
+        $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->assertSee('data-order-status');
+    }
+
+    public function testACompletedOrderStillShowsItsStatus(): void
+    {
+        $order = (new OrderStatus())->change((new OrderStatus())->change($this->order(), Status::Processing), Status::Shipped);
+        $url   = $this->relativeUrl((new OrderLinks())->signedUrl($order));
+
+        $this->get($url)->assertDontSee('data-order-status');
+
+        $order = (new OrderStatus())->change($order, Status::Completed);
+
+        $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->assertSee('data-order-status');
+    }
+
     public function testAGuestWithASignedLinkKeepsTheShopLayout(): void
     {
         $order = $this->order();

@@ -64,6 +64,21 @@ final class AccountDashboardTest extends DatabaseTestCase
         $result->assertDontSee('data-dashboard-cells');
     }
 
+    public function testTheLatestOrderNumberIsTheStretchedLinkOfTheCard(): void
+    {
+        $this->seedShop();
+        $user   = $this->makeCustomerUser('jana@example.com');
+        $latest = $this->orderFor($user);
+
+        $card = $this->card($this->actingAs($user)->get('account')->getBody());
+
+        $link = '<a href="' . url_to('account-order', $latest->public_id) . '"';
+        $this->assertSame(
+            1,
+            preg_match('#' . preg_quote($link, '#') . '[^>]*after:absolute[^>]*>.*?' . $latest->number . '</a>#s', $card),
+        );
+    }
+
     public function testTheLatestOrderShowsItsProgressAndPayLink(): void
     {
         $this->seedShop();

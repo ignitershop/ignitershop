@@ -46,7 +46,7 @@ Paths shown as `WRITEPATH/…` and `FCPATH/…` are relative to CodeIgniter's `w
 |---|---|---|---|---|
 | `sensitiveAttemptsPerMinute` | `int` | `5` |  | Password changes and deletion requests (the routes behind the `account-throttle` filter) one user may make per minute from one IP. |
 | `recentOrders` | `int` | `5` |  | Orders on the dashboard. |
-| `ordersPerPage` | `int` | `20` |  | Orders per page in the order history. |
+| `ordersPerPage` | `int` | `10` |  | Orders per page in the order history. |
 | `navigation` | `array` | `[]` | registry | Entries other domains add to the account navigation from their Registrar (`Account()` returning `['navigation' => [...]]`; the list is appended). |
 
 
@@ -480,9 +480,9 @@ Paths shown as `WRITEPATH/…` and `FCPATH/…` are relative to CodeIgniter's `w
 | `emailLogoWidth` | `int` | `160` |  | Width of `emailLogo` in pixels (24 to 600). |
 | `emailBackgroundColor` | `string` | `"#f5f5f4"` |  | Colour of the page behind the card in e-mails, a hex colour. |
 | `emailCardColor` | `string` | `"#ffffff"` |  | Colour of the card, a hex colour. |
-| `emailBorderColor` | `string` | `"#e7e5e4"` |  | Colour of the card's border, a hex colour. |
+| `emailBorderColor` | `string` | `"#e7e5e4"` |  | Colour of the card's border (and of the line above the sign-in e-mails' details block), a hex colour. |
 | `emailTextColor` | `string` | `"#1c1917"` |  | Text colour, a hex colour. |
-| `emailMutedColor` | `string` | `"#78716c"` |  | Colour of the muted text in the footer, a hex colour. |
+| `emailMutedColor` | `string` | `"#78716c"` |  | Colour of the muted text in the footer and in the sign-in e-mails' details block, a hex colour. |
 | `emailBarColor` | `string` | `''` |  | A bar across the top of the card, a hex colour. Empty: no bar. |
 | `emailButtonTextColor` | `string` | `"#ffffff"` |  | Text colour of the main button (`emailAccentColor` is its background). |
 | `emailFont` | `string` | `"Helvetica, Arial, sans-serif"` |  | Font stack of the e-mails (web-safe fonts only). |
