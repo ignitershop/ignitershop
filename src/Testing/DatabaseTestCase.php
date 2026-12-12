@@ -9,6 +9,7 @@ use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use Config\Database;
 use Config\Migrations;
+use IgniterShop\Testing\Payments\BankAccount;
 use RuntimeException;
 
 /**
@@ -130,6 +131,7 @@ abstract class DatabaseTestCase extends CIUnitTestCase
         // codeigniter4/settings caches what it read or wrote; the rows are
         // gone after the rollback, so the cache must go too
         Services::resetSingle('settings');
+        BankAccount::restore();
 
         // A page under /en/ leaves the shared request and language service in
         // English. setUp() resets them for the next database test, but a plain
