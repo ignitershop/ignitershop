@@ -95,7 +95,7 @@ final class ShareImageTest extends DatabaseTestCase
         $this->assertStringContainsString('<meta property="og:title" content="Doprava">', $body);
         $this->assertStringContainsString('<meta property="og:url" content="' . url_to('page', 'doprava') . '">', $body);
         $this->assertStringContainsString('<meta property="og:description" content="Ako doručujeme">', $body);
-        $this->assertStringContainsString('<meta name="twitter:title" content="Doprava">', $body);
+        $this->assertStringContainsString('<meta name="twitter:title" content="Doprava | Dielna">', $body);
         $this->assertStringContainsString('<meta name="twitter:description" content="Ako doručujeme">', $body);
         $this->assertSame(1, substr_count($body, 'rel="canonical"'));
         $this->assertSame(1, substr_count($body, 'name="description"'));

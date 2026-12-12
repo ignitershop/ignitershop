@@ -23,7 +23,7 @@ return [
         'emptyHint'          => 'Keď vám objednávku doručíme, pošleme vám odkaz na hodnotenie. Môžete byť prvý, kto o produkte napíše.',
         'count'              => '{0, plural, one{# recenzia} few{# recenzie} other{# recenzií}}',
         'average'            => 'Priemerné hodnotenie {0} z 5',
-        'distribution'       => '{0} hviezdičiek: {1} %',
+        'distribution'       => '{0, plural, one {# hviezdička} few {# hviezdičky} other {# hviezdičiek}}: {1} %',
         'more'               => 'Zobraziť ďalšie recenzie',
         'emptyHintNoEmail'   => 'Zákazníci s účtom, ktorí tento produkt kúpili, ho môžu ohodnotiť zo zoznamu objednávok po odoslaní objednávky. Môžete byť prvý, kto o ňom napíše.',
         'howVerifiedNoEmail' => 'Recenzie môžu písať len zákazníci, ktorí produkt u nás kúpili: zákazníci s účtom zo zoznamu objednávok po odoslaní objednávky. Každú recenziu pred zverejnením skontrolujeme; zverejňujeme pozitívne aj negatívne.',
@@ -71,7 +71,7 @@ return [
     ],
     // E-mail asking for a review
     'request' => [
-        'subject'            => 'Ako ste spokojný s nákupom? Objednávka {0}',
+        'subject'            => 'Ako sa vám páči nákup z objednávky {0}?',
         'heading'            => 'Ohodnoťte svoj nákup',
         'body'               => 'Dúfame, že vám tovar z objednávky {0} robí radosť. Napíšete nám pár slov? Pomôžete tým ďalším zákazníkom.',
         'button'             => 'Ohodnotiť produkty',

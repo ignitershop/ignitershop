@@ -46,6 +46,14 @@
                                     <div class="invalid-feedback d-block" id="shop-name-error"><?= esc($errors['name']); ?></div>
                                 <?php endif; ?>
                             </div>
+                            <div class="mb-3">
+                                <label class="form-label" for="shop-home-title"><?= lang('Shop.admin.fields.homeTitle'); ?></label>
+                                <input type="text" class="form-control<?= isset($errors['homeTitle']) ? ' is-invalid' : ''; ?>" id="shop-home-title" name="homeTitle"<?= field_aria('shop-home-title', true, isset($errors['homeTitle'])); ?> value="<?= esc($form['homeTitle'] ?? '', 'attr'); ?>" placeholder="<?= esc(lang('Shop.admin.placeholders.homeTitle'), 'attr'); ?>" maxlength="120">
+                                <small class="form-hint" id="shop-home-title-hint"><?= lang('Shop.admin.hints.homeTitle'); ?></small>
+                                <?php if (isset($errors['homeTitle'])): ?>
+                                    <div class="invalid-feedback d-block" id="shop-home-title-error"><?= esc($errors['homeTitle']); ?></div>
+                                <?php endif; ?>
+                            </div>
                             <div class="mb-0">
                                 <label class="form-label" for="shop-description"><?= lang('Shop.admin.fields.description'); ?></label>
                                 <textarea class="form-control<?= isset($errors['description']) ? ' is-invalid' : ''; ?>" id="shop-description" name="description"<?= field_aria('shop-description', true, isset($errors['description'])); ?> rows="3" maxlength="300" placeholder="<?= esc(lang('Shop.admin.placeholders.description'), 'attr'); ?>"><?= esc($form['description']); ?></textarea>
@@ -60,6 +68,14 @@
                                 <small class="form-hint" id="shop-delivery-note-hint"><?= lang('Shop.admin.hints.deliveryNote'); ?></small>
                                 <?php if (isset($errors['deliveryNote'])): ?>
                                     <div class="invalid-feedback d-block" id="shop-delivery-note-error"><?= esc($errors['deliveryNote']); ?></div>
+                                <?php endif; ?>
+                            </div>
+                            <div class="mb-0 mt-3">
+                                <label class="form-label" for="shop-return-days"><?= lang('Shop.admin.fields.returnDays'); ?></label>
+                                <input type="number" class="form-control<?= isset($errors['returnDays']) ? ' is-invalid' : ''; ?>" id="shop-return-days" name="returnDays"<?= field_aria('shop-return-days', true, isset($errors['returnDays'])); ?> value="<?= esc($form['returnDays'] ?? '', 'attr'); ?>" placeholder="14" min="1" max="365" step="1">
+                                <small class="form-hint" id="shop-return-days-hint"><?= lang('Shop.admin.hints.returnDays'); ?></small>
+                                <?php if (isset($errors['returnDays'])): ?>
+                                    <div class="invalid-feedback d-block" id="shop-return-days-error"><?= esc($errors['returnDays']); ?></div>
                                 <?php endif; ?>
                             </div>
                         </div>

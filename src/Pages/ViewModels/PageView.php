@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace IgniterShop\Pages\ViewModels;
 
+use IgniterShop\Catalog\Config\Seo;
+use IgniterShop\Catalog\Libraries\DefaultMetaSuggester;
 use IgniterShop\Pages\Libraries\PlainText;
 
 /**
@@ -34,9 +36,25 @@ final readonly class PageView
         return PlainText::toHtml($this->body);
     }
 
-    public function documentTitle(): string
+    /**
+     * The meta title as written, else the page's title followed by the shop
+     * name the way categories and products are titled ("Title | Shop", in the
+     * language's format, cut to the title length); no suffix when the title
+     * already ends with the shop name.
+     */
+    public function documentTitle(string $site = '', ?string $locale = null): string
     {
-        return $this->metaTitle !== '' ? $this->metaTitle : $this->title;
+        if ($this->metaTitle !== '') {
+            return $this->metaTitle;
+        }
+
+        $site = trim($site);
+
+        if ($site === '' || str_ends_with(mb_strtolower($this->title), mb_strtolower($site))) {
+            return $this->title;
+        }
+
+        return DefaultMetaSuggester::titleWithSite($this->title, $site, $locale ?? service('request')->getLocale(), config(Seo::class)->titleLength);
     }
 
     /**

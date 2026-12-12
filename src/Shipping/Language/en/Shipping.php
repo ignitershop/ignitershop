@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'free'          => 'Free',
+    'free'          => 'free',
     'invalidDriver' => 'Shipping type "{0}" is not available.',
     'drivers'       => [
         'flatRate' => 'Flat rate (courier)',

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace IgniterShop\Shop\Controllers;
 
+use IgniterShop\Mail\Config\Mail;
 use IgniterShop\Settings\Services\SellerSettings;
 use IgniterShop\Shop\Config\Home;
 use IgniterShop\Shop\Libraries\CategoryUrl;
 use IgniterShop\Shop\Services\HomeSettings;
 use IgniterShop\Shop\Services\InstagramPosts;
+use IgniterShop\Shop\Services\ShopSettings;
 use IgniterShop\Shop\ViewModels\CategoryView;
 use IgniterShop\Shop\ViewModels\HomeContent;
 use IgniterShop\Shop\ViewModels\PageMeta;
@@ -24,13 +26,16 @@ class HomeController extends ShopController
         $categories = $this->catalog()->topCategories($this->locale());
         $products   = $this->catalog()->newestProducts($this->locale(), self::PRODUCT_COUNT);
 
+        $homeTitle = trim((string) setting('Shop.homeTitle'));
+
         return $this->render('home', [
             'meta' => new PageMeta(
-                (string) setting('Shop.name'),
+                $homeTitle !== '' ? $homeTitle : (string) setting('Shop.name'),
                 $this->description(),
                 url_to('home'),
                 $this->localeUrls()->alternates('home', array_fill_keys($this->localeUrls()->locales(), [])),
                 jsonLd: $this->jsonLd(),
+                socialTitle: (string) setting('Shop.name'),
             ),
             'products' => $products,
             'home'     => $this->content($categories, $products),
@@ -38,8 +43,9 @@ class HomeController extends ShopController
     }
 
     /**
-     * Organization and WebSite data: the shop's name, the seller's address
-     * and contact, its Instagram profile and the search box.
+     * Organization and WebSite data: the shop's name, the e-mail logo, the
+     * seller's address and contact, the return policy, its Instagram
+     * profile and the search box.
      *
      * @return list<string>
      */
@@ -54,6 +60,9 @@ class HomeController extends ShopController
             (new SellerSettings())->all(),
             $instagram === null ? [] : [$instagram],
             site_url('search'),
+            config(Mail::class)->emailTheme()['logo'],
+            ShopSettings::returnDays(),
+            SellerSettings::homeCountry(),
         );
     }
 

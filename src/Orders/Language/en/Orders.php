@@ -39,7 +39,7 @@ return [
         'line_total'       => 'Total',
         'subtotal'         => 'Items',
         'shipping'         => 'Shipping',
-        'free'             => 'Free',
+        'free'             => 'free',
         'payment_fee'      => 'Payment fee',
         'discount'         => 'Discount',
         'total'            => 'Total',
@@ -387,7 +387,7 @@ return [
         'confirmDelete' => 'Delete this note?',
         'deleted'       => 'The note was deleted.',
         'empty'         => 'Write the note.',
-        'tooLong'       => 'The note may have at most {0} characters.',
+        'tooLong'       => 'The note may have at most {0, plural, one {# character} other {# characters}}.',
         'notYours'      => 'You can only delete your own notes.',
     ],
     'timeline' => [
