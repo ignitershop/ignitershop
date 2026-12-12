@@ -72,7 +72,7 @@ class OrderController extends BaseController
                 ? PaymentInstructions::present(model(PaymentModel::class, false)->firstPayment($order->id), $locale, $order->currency)
                 : null,
             'steps'         => (new OrderProgress())->forPage($order, $locale),
-            'nextSteps'     => (new OrderNextSteps())->forOrder($order),
+            'nextSteps'     => (new OrderNextSteps())->forOrder($order, null, $items),
             'justPlaced'    => session()->getFlashdata('orderPlaced') === $order->public_id,
             'paymentResult' => in_array($result, ['paid', 'pending', 'cancelled'], true) ? $result : null,
             'payUrl'        => $canPay ? PaymentRedirect::payUrl($order) : null,

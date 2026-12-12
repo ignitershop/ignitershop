@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace IgniterShop\Shop\Controllers;
 
 use CodeIgniter\Exceptions\PageNotFoundException;
+use IgniterShop\Core\Libraries\PhoneLink;
 use IgniterShop\Shop\Config\Home;
 use IgniterShop\Shop\Services\AboutSettings;
 use IgniterShop\Shop\Services\InstagramPosts;
@@ -38,7 +39,7 @@ class AboutController extends ShopController
                 'name'      => $name,
                 'role'      => $role,
                 'phone'     => $phone,
-                'phoneHref' => (string) preg_replace('/[^0-9+]/', '', $phone),
+                'phoneHref' => PhoneLink::number($phone),
                 'photo'     => $picture !== '' && preg_match(AboutSettings::IMAGE_PATTERN, $picture) === 1 && is_file(FCPATH . $picture) ? base_url($picture) : null,
             ];
         }

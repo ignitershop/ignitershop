@@ -619,6 +619,19 @@ final class InquiryServiceTest extends DatabaseTestCase
         }
     }
 
+    public function testAnOrderedQuoteKeepsItsProductionTimeAsTheLeadTime(): void
+    {
+        $quoted = $this->quotedInquiry(['production_days' => '12'], $this->service);
+        $cart   = (new CartService())->create();
+        $this->service->accept($quoted, 1, $cart);
+        $cart = model(CartModel::class, false)->find($cart->id);
+        $this->assertNotNull($cart);
+
+        $order = (new OrderPlacementService())->place($cart, $this->checkoutData());
+
+        $this->seeInDatabase('order_items', ['order_id' => $order->id, 'inquiry_id' => $quoted->id, 'lead_time_days' => 12]);
+    }
+
     public function testADeclinedQuoteLineCannotBeCheckedOut(): void
     {
         $quoted = $this->quotedInquiry([], $this->service);
