@@ -123,7 +123,7 @@ if ($mainItems === []) {
 </div>
 
 <?php // The menu button of small screens, at the bottom in the middle, within reach of either thumb ?>
-<button type="button" class="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 inline-flex -translate-x-1/2 size-14 items-center justify-center rounded-full bg-ink text-canvas shadow-[0_10px_24px_-8px_rgb(0_0_0/0.45)] transition-transform active:scale-95 active:-translate-x-1/2 lg:hidden"
+<button type="button" data-menu-button class="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 inline-flex -translate-x-1/2 size-14 items-center justify-center rounded-full bg-ink text-canvas shadow-[0_10px_24px_-8px_rgb(0_0_0/0.45)] transition-transform active:scale-95 active:-translate-x-1/2 lg:hidden"
         x-ref="menuButton" x-on:click="toggle" x-bind:aria-expanded="expanded" aria-expanded="false" aria-controls="site-menu">
     <span class="sr-only"><?= esc(lang('Shop.nav.menu')); ?></span>
     <svg class="absolute size-6 transition duration-200 group-data-[menu=open]:scale-50 group-data-[menu=open]:rotate-90 group-data-[menu=open]:opacity-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>

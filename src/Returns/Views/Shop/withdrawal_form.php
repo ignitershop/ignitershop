@@ -51,8 +51,8 @@ $wasPosted = old('quantities_sent') === '1';
             <input type="hidden" name="quantities_sent" value="1">
 
             <fieldset class="panel px-5 py-4">
-                <legend class="font-semibold"><?= esc(lang('Returns.withdrawal.items')); ?></legend>
-                <p class="mt-1 text-sm text-ink-muted"><?= esc(lang('Returns.withdrawal.itemsHint')); ?></p>
+                <legend class="float-left w-full font-semibold"><?= esc(lang('Returns.withdrawal.items')); ?></legend>
+                <p class="clear-both pt-1 text-sm text-ink-muted"><?= esc(lang('Returns.withdrawal.itemsHint')); ?></p>
                 <ul class="mt-2 divide-y divide-line">
                     <?php foreach ($eligible as $line) : ?>
                         <?php $item = $line['item']; $fieldId = 'withdrawal-item-' . $item->id; $name = 'quantities[' . $item->id . ']'; ?>
