@@ -43,6 +43,8 @@ return [
     'removed'               => 'The item was removed from your cart.',
     'shippingSet'           => 'Shipping method saved.',
     'paymentSet'            => 'Payment method saved.',
+    'announceShipping'      => 'Shipping: {0}, total {1}',
+    'announcePayment'       => 'Payment: {0}, total {1}',
     'viewCart'              => 'View cart',
     'madeToMeasure'         => 'Custom-made, as quoted',
     'cleared'               => 'The cart is empty now.',

@@ -135,6 +135,30 @@ final class CartRoutesTest extends DatabaseTestCase
         $this->seeNumRecords(0, 'cart_items', []);
     }
 
+    public function testChoosingShippingOrPaymentAnnouncesItOutsideTheSwap(): void
+    {
+        [$cart] = $this->cartWithItem('A-1', 2000);
+        $this->useCart($cart);
+
+        // The live region is on the page, outside #cart, and starts empty.
+        $page = $this->get('cart');
+        $this->assertStringContainsString('<p id="cart-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>', (string) $page->response()->getBody());
+
+        $result = $this->withHeaders(['HX-Request' => 'true'])
+            ->post('cart/shipping', $this->csrf(['shipping_method_code' => 'courier']));
+        $this->assertStringContainsString('id="cart-status"', (string) $result->response()->getBody());
+        $this->assertStringContainsString('hx-swap-oob="true"', (string) $result->response()->getBody());
+        $this->assertStringContainsString(esc(lang('Cart.announceShipping', [lang('Shipping.seed.courier.name'), format_money(2490)])), (string) $result->response()->getBody());
+
+        $result = $this->withHeaders(['HX-Request' => 'true'])
+            ->post('cart/payment', $this->csrf(['payment_method_code' => 'cash_on_delivery']));
+        $this->assertStringContainsString(esc(lang('Cart.announcePayment', [lang('Payments.seed.cashOnDelivery.name'), format_money(2640)])), (string) $result->response()->getBody());
+
+        // Other changes do not announce anything.
+        $result = $this->withHeaders(['HX-Request' => 'true'])->post('cart/clear', $this->csrf());
+        $this->assertStringNotContainsString('hx-swap-oob', (string) $result->response()->getBody());
+    }
+
     public function testHtmxAddAnswersWithAPartial(): void
     {
         $variantId = $this->makeVariant('A-1', 1000);

@@ -15,6 +15,7 @@ use IgniterShop\Cart\Libraries\StockPolicy;
  * @var list<\IgniterShop\Payments\Data\PaymentOption>          $paymentOptions  only those allowed with the chosen shipping
  * @var \IgniterShop\Shipping\Data\FreeShippingProgress|null   $freeShipping
  * @var string|null                                         $message
+ * @var string|null                                         $announce 'shipping' or 'payment' after that choice was saved (htmx only)
  * @var array<string, string>                               $errors
  */
 $htmx      = static fn (string $url): string => 'hx-post="' . esc($url, 'attr') . '" hx-target="#cart" hx-swap="outerHTML"';
@@ -23,6 +24,14 @@ $step      = 'inline-flex size-9 items-center justify-center text-lg font-bold t
 $choice    = 'choice-card flex items-start justify-between gap-4';
 $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppercase';
 ?>
+<?php
+// The live region sits outside #cart (see index.php), so the swap does not
+// replace it; the answer to a choice updates its text out of band
+$chosen = ($announce ?? null) === 'shipping' ? $totals?->shipping : (($announce ?? null) === 'payment' ? $totals?->payment : null);
+?>
+<?php if ($chosen !== null && $totals !== null) : ?>
+    <p id="cart-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true" hx-swap-oob="true"><?= esc(lang($announce === 'shipping' ? 'Cart.announceShipping' : 'Cart.announcePayment', [$chosen->name, format_money($totals->totalGross)])); ?></p>
+<?php endif; ?>
 <div id="cart" class="mt-6">
     <?= $this->include('IgniterShop\Cart\Views\Shop\_messages'); ?>
 

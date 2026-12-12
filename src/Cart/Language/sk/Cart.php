@@ -43,6 +43,8 @@ return [
     'removed'               => 'Položku sme z košíka odstránili.',
     'shippingSet'           => 'Spôsob dopravy sme uložili.',
     'paymentSet'            => 'Spôsob platby sme uložili.',
+    'announceShipping'      => 'Doprava: {0}, spolu {1}',
+    'announcePayment'       => 'Platba: {0}, spolu {1}',
     'viewCart'              => 'Zobraziť košík',
     'madeToMeasure'         => 'Na zákazku podľa cenovej ponuky',
     'cleared'               => 'Košík sme vyprázdnili.',
