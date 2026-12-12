@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Account;
 
+use CodeIgniter\Shield\Entities\UserIdentity;
 use Closure;
 use CodeIgniter\Config\Services;
 use CodeIgniter\Database\Query;
@@ -493,7 +494,7 @@ final class GuestAccountTest extends DatabaseTestCase
         $result->assertRedirectTo(url_to('account'));
         $result->assertSessionHas('error', lang('Users.magicLink.signedInAsAnother'));
         $this->assertSame((int) $other->id, (int) auth()->id());
-        $this->assertNotNull(model(UserIdentityModel::class)->getIdentityBySecret(Session::ID_TYPE_MAGIC_LINK, $token));
+        $this->assertInstanceOf(UserIdentity::class, model(UserIdentityModel::class)->getIdentityBySecret(Session::ID_TYPE_MAGIC_LINK, $token));
         $this->assertFalse(PasswordlessAccount::recentlyProven($user));
     }
 
