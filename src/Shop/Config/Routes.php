@@ -7,14 +7,15 @@ use IgniterShop\Core\Libraries\LocalisedRoutes;
 
 /**
  * Storefront. The segments are English and the same in every locale; the
- * slug is resolved in the current locale.
+ * slug is resolved in the current locale. A category's address is the path
+ * of its slugs (`c/home/kitchen`).
  *
  * @var RouteCollection $routes
  */
 LocalisedRoutes::add($routes, static function (RouteCollection $routes, string $as): void {
     $routes->get('/', '\IgniterShop\Shop\Controllers\HomeController::index', ['as' => $as . 'home']);
     $routes->get('about', '\IgniterShop\Shop\Controllers\AboutController::index', ['as' => $as . 'about']);
-    $routes->get('c/(:segment)', '\IgniterShop\Shop\Controllers\CategoryController::show/$1', ['as' => $as . 'shop-category']);
+    $routes->get('c/(:any)', '\IgniterShop\Shop\Controllers\CategoryController::show/$1', ['as' => $as . 'shop-category']);
     $routes->get('p/(:segment)', '\IgniterShop\Shop\Controllers\ProductController::show/$1', ['as' => $as . 'shop-product']);
     $routes->get('search', '\IgniterShop\Shop\Controllers\SearchController::index', ['as' => $as . 'search', 'filter' => 'search-throttle']);
     $routes->get('search/suggest', '\IgniterShop\Shop\Controllers\SearchController::suggest', ['as' => $as . 'search-suggest', 'filter' => 'search-throttle']);

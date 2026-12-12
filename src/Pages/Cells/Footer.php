@@ -6,6 +6,7 @@ namespace IgniterShop\Pages\Cells;
 
 use IgniterShop\Pages\Services\PageService;
 use IgniterShop\Settings\Services\SellerSettings;
+use IgniterShop\Shop\Libraries\CategoryUrl;
 use IgniterShop\Shop\Services\StorefrontCatalog;
 
 /**
@@ -70,7 +71,7 @@ final class Footer
         $links = [];
 
         foreach ((new StorefrontCatalog())->topCategories(service('request')->getLocale()) as $category) {
-            $links[] = ['label' => $category->name, 'url' => url_to('shop-category', $category->slug)];
+            $links[] = ['label' => $category->name, 'url' => CategoryUrl::for($category)];
         }
 
         return $links;

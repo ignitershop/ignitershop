@@ -32,6 +32,7 @@ final readonly class CategoryViewFactory
     public function __construct(
         private CatalogTexts $texts,
         private VisibleCategoryTree $categories,
+        private CategoryPaths $paths,
         private MetaSuggesterInterface $suggester,
         ?BaseConnection $db = null,
     ) {
@@ -83,6 +84,7 @@ final readonly class CategoryViewFactory
                 $metaText !== '' ? $metaText : $suggestion->description,
                 // Prices without VAT only where the seller charges VAT
                 business: $this->categories->isBusiness($categoryId) && (new VatMode())->isVatPayer(),
+                path: $this->paths->path($categoryId, $locale) ?? '',
                 image: isset($images[$categoryId]) && $renditions instanceof ImageRenditions ? StorefrontImages::view(
                     $categoryId,
                     (string) $images[$categoryId]['image_path'],

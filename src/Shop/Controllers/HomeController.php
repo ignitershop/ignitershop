@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace IgniterShop\Shop\Controllers;
 
 use IgniterShop\Shop\Config\Home;
+use IgniterShop\Shop\Libraries\CategoryUrl;
 use IgniterShop\Shop\Services\HomeSettings;
 use IgniterShop\Shop\Services\InstagramPosts;
 use IgniterShop\Shop\ViewModels\CategoryView;
@@ -119,7 +120,7 @@ class HomeController extends ShopController
 
         if ($band === [] && $shown('band')) {
             foreach ($categories as $category) {
-                $band[] = ['label' => $category->name, 'url' => url_to('shop-category', $category->slug)];
+                $band[] = ['label' => $category->name, 'url' => CategoryUrl::for($category)];
             }
         }
 

@@ -13,6 +13,7 @@ use IgniterShop\Catalog\Services\PriceHistoryService;
 use IgniterShop\Shop\Data\SlugMatch;
 use IgniterShop\Shop\Enums\ProductSort;
 use IgniterShop\Shop\Libraries\CatalogTexts;
+use IgniterShop\Shop\Libraries\CategoryPaths;
 use IgniterShop\Shop\Libraries\CategoryViewFactory;
 use IgniterShop\Shop\Libraries\ProductCardFactory;
 use IgniterShop\Shop\Libraries\ProductDetailBuilder;
@@ -51,6 +52,7 @@ final readonly class StorefrontCatalog
     private BaseConnection $db;
 
     private VisibleCategoryTree $categories;
+    private CategoryPaths $paths;
     private CatalogTexts $texts;
     private SlugResolver $slugs;
     private ProductListingQuery $listings;
@@ -70,6 +72,7 @@ final readonly class StorefrontCatalog
 
         $this->categories    = new VisibleCategoryTree($this->db);
         $this->texts         = new CatalogTexts($this->db);
+        $this->paths         = new CategoryPaths($this->categories, $this->texts->defaultLocale, $this->db);
         $this->slugs         = new SlugResolver($this->db, $this->texts->defaultLocale);
         $this->listings      = new ProductListingQuery($this->categories, $this->texts->defaultLocale, $this->db);
         $this->variants      = new StorefrontVariants($this->texts, $this->db);
@@ -78,8 +81,8 @@ final readonly class StorefrontCatalog
         $ratings             = new ProductRatings();
         $this->cards         = new ProductCardFactory($this->texts, $this->variants, $images, $priceTags, $ratings, $this->db);
         $this->details       = new ProductDetailBuilder($this->texts, $this->variants, $images, $priceTags, $ratings, $suggester, $this->db);
-        $this->categoryViews = new CategoryViewFactory($this->texts, $this->categories, $suggester, $this->db);
-        $this->sitemap       = new StorefrontSitemap($this->texts, $this->categories, $this->db);
+        $this->categoryViews = new CategoryViewFactory($this->texts, $this->categories, $this->paths, $suggester, $this->db);
+        $this->sitemap       = new StorefrontSitemap($this->texts, $this->categories, $this->paths, $this->db);
     }
 
     /**
@@ -334,6 +337,27 @@ final readonly class StorefrontCatalog
     }
 
     /**
+     * The URL path of a visible category in a locale: its slug and those
+     * of the categories above it, `home/kitchen`; null when it is not
+     * visible. See CategoryUrl.
+     */
+    public function categoryPath(int $categoryId, string $locale): ?string
+    {
+        return $this->paths->path($categoryId, $locale);
+    }
+
+    /**
+     * The path in every locale the category has a slug of its own in
+     * (hreflang, the sitemap).
+     *
+     * @return array<string, string> locale => path
+     */
+    public function categoryPaths(int $categoryId): array
+    {
+        return $this->paths->pathsIn($categoryId, $this->categorySlugs($categoryId));
+    }
+
+    /**
      * @return array<string, string> locale => slug
      */
     public function categorySlugs(int $categoryId): array
@@ -353,7 +377,8 @@ final readonly class StorefrontCatalog
     }
 
     /**
-     * Every visible category, in the same shape as sitemapProducts().
+     * Every visible category, in the same shape as sitemapProducts(); its
+     * "slugs" are the paths of its URL in each locale.
      *
      * @return list<array{slugs: array<string, string>, updatedAt: string|null}>
      */

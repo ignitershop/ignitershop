@@ -16,6 +16,7 @@
  */
 
 use IgniterShop\Shop\Enums\ProductSort;
+use IgniterShop\Shop\Libraries\CategoryUrl;
 
 $hasFacets = $listing->facets !== null && ($listing->facets->groups !== [] || $listing->facets->priceMin !== null || ! $filters->isEmpty());
 ?>
@@ -25,7 +26,7 @@ $hasFacets = $listing->facets !== null && ($listing->facets->groups !== [] || $l
             <div class="container-shop flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
                 <?php if ($hasFacets && $listing->facets !== null): ?>
                     <div aria-label="<?= esc(lang('Shop.search.filters'), 'attr'); ?>" role="region">
-                        <?= $this->setVar('action', url_to('shop-category', $category->slug))
+                        <?= $this->setVar('action', CategoryUrl::for($category))
                             ->setVar('hidden', $sort === ProductSort::default() ? [] : ['sort' => $sort->value])
                             ->setVar('target', 'category-results')
                             ->setVar('facets', $listing->facets)

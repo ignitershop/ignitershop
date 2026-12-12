@@ -104,7 +104,7 @@ final class SeoTest extends DatabaseTestCase
         // Out of the sitemap; a parent counts with its subcategories' products
         $locs = $this->locs($this->parse($this->get('sitemap.xml')));
         $this->assertContains(url_to('shop-category', 'doplnky'), $locs);
-        $this->assertContains(url_to('shop-category', 'ciapky'), $locs);
+        $this->assertContains(url_to('shop-category', 'doplnky/ciapky'), $locs);
         $this->assertNotContains(url_to('shop-category', 'rukavice'), $locs);
 
         $empty = (string) $this->get('c/rukavice')->response()->getBody();

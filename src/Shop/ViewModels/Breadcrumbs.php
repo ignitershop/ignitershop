@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace IgniterShop\Shop\ViewModels;
 
+use IgniterShop\Shop\Libraries\CategoryUrl;
+
 /**
  * The path to a storefront page (Home › Category › Subcategory › Product),
  * shown above the page and given to search engines as a schema.org
@@ -32,7 +34,7 @@ final readonly class Breadcrumbs
         $items = [['name' => $homeName, 'url' => $homeUrl]];
 
         foreach ($trail as $category) {
-            $items[] = ['name' => $category->name, 'url' => url_to('shop-category', $category->slug)];
+            $items[] = ['name' => $category->name, 'url' => CategoryUrl::fromPath($category->urlPath())];
         }
 
         if ($last !== null) {

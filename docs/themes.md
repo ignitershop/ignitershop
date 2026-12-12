@@ -110,6 +110,7 @@ public static function renderer(?string $viewPath = null, ?ViewConfig $config = 
 - The override applies wherever the view is rendered: `view()`, `$this->include()` and `$this->extend()` inside other views, in web requests and in queue workers alike.
 - The replacement gets the same data as the original. It may render the original's partials (`$this->include('IgniterShop\Orders\Views\Email\_pickup_point')`), and partials of its own may live next to it.
 - The folder is `Config\View::$appOverridesFolder` (`overrides`); an empty string turns overrides off.
+- A view that links to a category must use `IgniterShop\Shop\Libraries\CategoryUrl::for($category)`: a category's address is the path of its slugs (`/c/home/kitchen/pans`), not its slug alone, so `url_to('shop-category', $category->slug)` leads to a redirect (or a 404 below the top level). `CategoryUrl::for(12, 'en')` takes an id and a language. It throws `InvalidArgumentException` for a category customers cannot see (inactive, or below an inactive one) and for a language that is not switched on, so do not call it on a category you have not read through the storefront catalog.
 - An override is a copy: after a platform upgrade, compare it with the original (the variables in its docblock, the CHANGELOG) and keep it in step. Override as little as you can, a partial rather than a whole page, and prefer tokens and settings where they reach.
 
 ## The admin
