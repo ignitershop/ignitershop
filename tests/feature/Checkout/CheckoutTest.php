@@ -301,7 +301,7 @@ final class CheckoutTest extends DatabaseTestCase
         // Stable ids let htmx put the focus back; they must not collide with the address fields (checkout-shipping-zip, ...)
         $result->assertSee('id="checkout-shipping-method-courier"');
         $result->assertSee('id="checkout-payment-method-cash_on_delivery"');
-        $result->assertSee('value="cash_on_delivery" class="sr-only" checked');
+        $result->assertSee('value="cash_on_delivery" checked');
         $result->assertSee(format_money(2640)); // 20.00 + 4.90 + 1.50
         $this->seeInDatabase('carts', ['id' => $cart->id, 'shipping_method_code' => 'courier', 'payment_method_code' => 'cash_on_delivery']);
 

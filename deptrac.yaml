@@ -207,7 +207,7 @@ deptrac:
     # Buying.
     Cart: [Core, AdminContracts, ShopContracts, Catalog, Payments, Settings, Shipping, Tax]
     Orders: [Core, AdminContracts, Audit, Cart, Catalog, Customers, Payments, Settings, Shipping]
-    Invoices: [Core, AdminContracts, Cart, Orders, Payments, Settings, Tax]
+    Invoices: [Core, AdminContracts, Cart, Mail, Orders, Payments, Settings, Tax]
     Returns: [Core, AdminContracts, Catalog, Orders, Payments, Settings]
     Discounts: [Core, AdminContracts, Audit, Cart, Catalog, Languages, Orders]
     Checkout: [Core, Cart, Customers, Orders, Pages, Payments, Settings, Shipping]

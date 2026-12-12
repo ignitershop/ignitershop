@@ -190,12 +190,12 @@ $checked     = static fn (string $name, string $value = '1'): string => ($form[$
                 <legend class="<?= $heading; ?> mb-5"><span class="<?= $number; ?>">3</span><?= esc(lang('Checkout.sections.shipping')); ?></legend>
                 <div class="grid gap-3 sm:grid-cols-2">
                     <label class="choice-card">
-                        <input type="radio" name="ship_to_billing" value="1" class="sr-only"<?= $sameAddress ? ' checked' : ''; ?>>
+                        <input type="radio" name="ship_to_billing" value="1"<?= $sameAddress ? ' checked' : ''; ?>>
                         <span class="block font-bold"><?= esc(lang('Checkout.shipTo.same')); ?></span>
                         <span class="block text-sm text-ink-muted"><?= esc(lang('Checkout.shipTo.sameHint')); ?></span>
                     </label>
                     <label class="choice-card">
-                        <input type="radio" name="ship_to_billing" value="" class="sr-only" id="checkout-ship-elsewhere"<?= $sameAddress ? '' : ' checked'; ?>>
+                        <input type="radio" name="ship_to_billing" value="" id="checkout-ship-elsewhere"<?= $sameAddress ? '' : ' checked'; ?>>
                         <span class="block font-bold"><?= esc(lang('Checkout.shipTo.other')); ?></span>
                         <span class="block text-sm text-ink-muted"><?= esc(lang('Checkout.shipTo.otherHint')); ?></span>
                     </label>

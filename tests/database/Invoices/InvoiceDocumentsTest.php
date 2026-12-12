@@ -8,6 +8,7 @@ use CodeIgniter\I18n\Time;
 use DOMDocument;
 use DOMNode;
 use DOMXPath;
+use IgniterShop\Core\Libraries\CountryNames;
 use IgniterShop\Invoices\Config\Invoices as InvoicesConfig;
 use IgniterShop\Invoices\Entities\Invoice;
 use IgniterShop\Invoices\Exceptions\InvoiceException;
@@ -16,6 +17,7 @@ use IgniterShop\Invoices\Libraries\UblInvoiceExporter;
 use IgniterShop\Invoices\Models\InvoiceModel;
 use IgniterShop\Invoices\Services\InvoiceDocuments;
 use IgniterShop\Invoices\Services\InvoiceService;
+use IgniterShop\Mail\Config\Mail;
 use IgniterShop\Payments\Config\Payments;
 use IgniterShop\Payments\Data\PaymentQr;
 use IgniterShop\Settings\Validation\SettingsRules;
@@ -75,7 +77,7 @@ final class InvoiceDocumentsTest extends DatabaseTestCase
             'Buyer Ltd', $label('company_id', '87654321'), $label('vat_id', 'SK2021111111'),
             lang('Invoices.pdf.issueDate'), lang('Invoices.pdf.taxPointDate'), lang('Invoices.pdf.dueDate'),
             lang('Invoices.pdf.paymentReference'), (string) setting('Seller.iban'),
-            'Produkt A-1', lang('Invoices.pdf.unitPriceNet'), '23 %', lang('Invoices.pdf.totalNet'), lang('Payments.seed.bankTransfer.name'),
+            'Produkt A-1', lang('Invoices.pdf.unitPriceNet'), "23\u{00A0}%", lang('Invoices.pdf.totalNet'), lang('Payments.seed.bankTransfer.name'),
             'Registered in the Demo Trade Register', 'Trade licence No. 123-45678',
         ] as $expected) {
             $this->assertStringContainsString(esc($expected), $html, $expected);
@@ -83,6 +85,69 @@ final class InvoiceDocumentsTest extends DatabaseTestCase
 
         $this->assertStringContainsString('data-vat-breakdown', $html);
         $this->assertStringNotContainsString('data-not-vat-payer', $html);
+    }
+
+    public function testTheHtmlShowsCountryNamesAndPlainVatRates(): void
+    {
+        $this->vatPayerSeller();
+        $invoice = $this->invoice();
+
+        $html = (new InvoicePdf())->html($invoice);
+
+        $this->assertStringContainsString(CountryNames::name((string) $invoice->data['buyer']['country_code'], $invoice->locale()), $html);
+        $this->assertStringNotContainsString('>SK<', preg_replace('/\s+/', '', $html) ?? '');
+        $this->assertStringNotContainsString('23.00', $html);
+    }
+
+    public function testTheEmailLogoIsEmbeddedAsADataUri(): void
+    {
+        $file = FCPATH . 'invoice-pdf-test-logo.svg';
+        file_put_contents($file, '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>');
+        $mail     = config(Mail::class);
+        $previous = $mail->emailLogo;
+
+        try {
+            $mail->emailLogo = '/invoice-pdf-test-logo.svg';
+            $invoice         = $this->invoice();
+            $html            = (new InvoicePdf())->html($invoice);
+
+            $this->assertStringContainsString('data-logo', $html);
+            $this->assertStringContainsString('data:image/svg+xml;base64,', $html);
+
+            // The storefront logo is not the invoice's: with no e-mail logo the supplier's name stands in
+            $mail->emailLogo = '';
+            setting('Shop.logo', 'invoice-pdf-test-logo.svg');
+            $this->assertStringNotContainsString('data-logo', (new InvoicePdf())->html($invoice));
+        } finally {
+            @unlink($file);
+            $mail->emailLogo = $previous;
+            setting()->forget('Shop.logo');
+        }
+    }
+
+    public function testNoLogoFromAnAddressAMissingOversizedOrLinkedOutFile(): void
+    {
+        $big     = FCPATH . 'invoice-pdf-test-big.svg';
+        $link    = FCPATH . 'invoice-pdf-test-link.svg';
+        $outside = WRITEPATH . 'invoice-pdf-test-outside.svg';
+        $svg     = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>';
+        file_put_contents($big, $svg . str_repeat(' ', 1_048_577));
+        file_put_contents($outside, $svg);
+        symlink($outside, $link);
+        $mail     = config(Mail::class);
+        $previous = $mail->emailLogo;
+
+        try {
+            foreach (['https://example.com/logo.png', '//example.com/logo.png', '/missing-logo.png', '/invoice-pdf-test-big.svg', '/invoice-pdf-test-link.svg', '/../writable/invoice-pdf-test-outside.svg'] as $logo) {
+                $mail->emailLogo = $logo;
+                $this->assertNull((new InvoicePdf())->logo(), $logo);
+            }
+        } finally {
+            @unlink($link);
+            @unlink($big);
+            @unlink($outside);
+            $mail->emailLogo = $previous;
+        }
     }
 
     public function testTheHtmlOfANonVatPayerShowsNoVat(): void

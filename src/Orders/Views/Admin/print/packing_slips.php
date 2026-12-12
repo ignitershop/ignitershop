@@ -1,5 +1,7 @@
 <?php
 
+use IgniterShop\Core\Libraries\CountryNames;
+
 /**
  * Packing slips, one sheet per order: seller, where the parcel goes, the
  * lines with SKU, variant and quantity (no prices) and the customer's note.
@@ -8,10 +10,11 @@
  * @var array<int, list<\IgniterShop\Orders\Entities\OrderItem>> $items  by order id
  * @var array<string, string|null>                        $seller SellerSettings::all()
  */
+$locale      = service('request')->getLocale();
 $sellerLines = array_values(array_filter([
     (string) ($seller['street'] ?? ''),
     trim(($seller['zip'] ?? '') . ' ' . ($seller['city'] ?? '')),
-    (string) ($seller['countryCode'] ?? ''),
+    CountryNames::name((string) ($seller['countryCode'] ?? ''), $locale),
 ], static fn (string $line): bool => $line !== ''));
 ?>
 <?= $this->extend('IgniterShop\Orders\Views\Admin\print\layout'); ?>
@@ -50,11 +53,11 @@ $sellerLines = array_values(array_filter([
                         <?= esc($point->name); ?><br>
                         <?php if ($point->street !== ''): ?><?= esc($point->street); ?><br><?php endif; ?>
                         <?= esc($point->zip . ' ' . $point->city); ?><br>
-                        <?= esc($point->countryCode); ?>
+                        <?= esc(CountryNames::name($point->countryCode, $locale)); ?>
                     <?php else: ?>
                         <?php if (($address['street'] ?? '') !== ''): ?><?= esc($address['street']); ?><br><?php endif; ?>
                         <?= esc(($address['zip'] ?? '') . ' ' . ($address['city'] ?? '')); ?><br>
-                        <?= esc($address['country_code'] ?? ''); ?>
+                        <?= esc(CountryNames::name((string) ($address['country_code'] ?? ''), $locale)); ?>
                     <?php endif; ?>
                     <?php if ((string) $order->phone !== ''): ?><br><?= esc((string) $order->phone); ?><?php endif; ?>
                 </address>

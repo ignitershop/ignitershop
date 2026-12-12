@@ -29,7 +29,7 @@ class ShopSettingsController extends BaseController
         $uploads  = new ImageUploads($this->request);
         $errors   = [];
 
-        foreach (['logo', 'adminLogo', 'adminLogoDark'] as $field) {
+        foreach (['logo', 'shareImage', 'adminLogo', 'adminLogoDark'] as $field) {
             try {
                 $path = $uploads->take('uploads.' . $field);
             } catch (SiteImageException $e) {
