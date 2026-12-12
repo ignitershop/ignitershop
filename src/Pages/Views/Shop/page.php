@@ -6,7 +6,7 @@
 ?>
 <?= $this->extend(config('Layouts')->shop); ?>
 
-<?= $this->section('title'); ?><?= $page->documentTitle(); // the layout escapes the title ?><?= $this->endSection(); ?>
+<?= $this->section('title'); ?><?= $meta->title; // the layout escapes the title ?><?= $this->endSection(); ?>
 
 <?= $this->section('head'); ?>
 <?= $this->setVar('meta', $meta)->include('IgniterShop\Shop\Views\Shop\_meta'); ?>

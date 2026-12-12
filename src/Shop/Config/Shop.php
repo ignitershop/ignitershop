@@ -28,6 +28,22 @@ class Shop extends BaseConfig
     public string $description = '';
 
     /**
+     * Title of the home page (the browser tab and the search result), set
+     * in Settings › Shop, e.g. "Handmade gifts | My Shop". Empty: the shop
+     * name alone.
+     */
+    public string $homeTitle = '';
+
+    /**
+     * Days a customer may return goods, as the search engines are told
+     * (schema.org `hasMerchantReturnPolicy`), set in Settings › Shop.
+     * 0 (e.g. `shop.returnDays = 0` in .env) announces no policy. Products
+     * flagged "made to measure" are announced as not returnable, when the
+     * seller's country is set.
+     */
+    public int $returnDays = 14;
+
+    /**
      * Logo in the storefront header: a path under public/, e.g.
      * `assets/brand/logo.svg` (`shop.logo` in .env). Empty: the name is
      * shown as text. The logo should read well on the dark header band.

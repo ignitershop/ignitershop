@@ -8,27 +8,32 @@ namespace IgniterShop\Shop\ViewModels;
  * schema.org Organization and WebSite data for the home page: who runs the
  * shop (name, address and contact from Settings › Seller, the Instagram
  * profile as `sameAs`) and the search box, so a search engine can offer it
- * in the result. Empty fields are left out.
+ * in the result. The logo is the e-mail logo (a raster picture made for a
+ * light ground) and the return policy comes from Settings › Shop. Empty
+ * fields are left out.
  *
  * @internal
  */
 final class SiteJsonLd
 {
     /**
-     * @param array<string, string|null> $seller    SellerSettings::all()
-     * @param list<string>               $sameAs    the shop's profiles on other sites (absolute https URLs, others are dropped)
-     * @param string                     $searchUrl the search page, without a query
+     * @param array<string, string|null> $seller     SellerSettings::all()
+     * @param list<string>               $sameAs     the shop's profiles on other sites (absolute https URLs, others are dropped)
+     * @param string                     $searchUrl  the search page, without a query
+     * @param string                     $logo       an absolute http(s) URL of a raster logo, empty for none
+     * @param string                     $country    the seller's ISO country (SellerSettings::homeCountry()), required for the return policy
+     * @param int                        $returnDays days a customer may return goods, 0 for no policy
      *
      * @return list<string> the blocks, each encoded to be safe inside <script>; none while the shop has no name
      */
-    public static function blocks(string $name, string $url, array $seller, array $sameAs, string $searchUrl): array
+    public static function blocks(string $name, string $url, array $seller, array $sameAs, string $searchUrl, string $logo = '', int $returnDays = 0, string $country = ''): array
     {
         if (trim($name) === '') {
             return [];
         }
 
         return [
-            json_encode(self::organization($name, $url, $seller, $sameAs), ProductJsonLd::FLAGS),
+            json_encode(self::organization($name, $url, $seller, $sameAs, $logo, $returnDays, $country), ProductJsonLd::FLAGS),
             json_encode(self::website($name, $url, $searchUrl), ProductJsonLd::FLAGS),
         ];
     }
@@ -39,7 +44,7 @@ final class SiteJsonLd
      *
      * @return array<string, mixed>
      */
-    public static function organization(string $name, string $url, array $seller, array $sameAs): array
+    public static function organization(string $name, string $url, array $seller, array $sameAs, string $logo = '', int $returnDays = 0, string $country = ''): array
     {
         $field = static fn (string $key): string => trim((string) ($seller[$key] ?? ''));
 
@@ -49,6 +54,10 @@ final class SiteJsonLd
             'name'     => $name,
             'url'      => $url,
         ];
+
+        if (preg_match('#\Ahttps?://[^\s"<>]+\z#i', $logo) === 1) {
+            $data['logo'] = $logo;
+        }
 
         if ($field('companyName') !== '' && $field('companyName') !== $name) {
             $data['legalName'] = $field('companyName');
@@ -73,6 +82,11 @@ final class SiteJsonLd
             $data['telephone'] = $field('phone');
         }
 
+        // Google requires the country, so without one there is no policy
+        if ($returnDays > 0 && $country !== '') {
+            $data['hasMerchantReturnPolicy'] = self::returnPolicy($returnDays, $country);
+        }
+
         $profiles = array_values(array_filter($sameAs, static fn (string $profile): bool => str_starts_with(strtolower($profile), 'https://') && filter_var($profile, FILTER_VALIDATE_URL) !== false));
 
         if ($profiles !== []) {
@@ -80,6 +94,21 @@ final class SiteJsonLd
         }
 
         return $data;
+    }
+
+    /**
+     * A finite return window of $days days in the seller's country.
+     *
+     * @return array<string, mixed>
+     */
+    public static function returnPolicy(int $days, string $country): array
+    {
+        return [
+            '@type'                => 'MerchantReturnPolicy',
+            'applicableCountry'    => $country,
+            'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
+            'merchantReturnDays'   => $days,
+        ];
     }
 
     /**

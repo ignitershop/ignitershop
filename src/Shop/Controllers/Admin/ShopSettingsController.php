@@ -12,8 +12,8 @@ use IgniterShop\Shop\Services\ShopSettings;
 use IgniterShop\Shop\Services\SiteImages;
 
 /**
- * Settings › Shop: the shop's name, description, shipping note and the
- * logos of the storefront and the admin.
+ * Settings › Shop: the shop's name, description, home page title, return
+ * period, shipping note and the logos of the storefront and the admin.
  */
 class ShopSettingsController extends BaseController
 {
@@ -25,9 +25,11 @@ class ShopSettingsController extends BaseController
     public function update(): RedirectResponse|string
     {
         $settings = new ShopSettings();
-        $values   = $settings->normalize((array) $this->request->getPost([...ShopSettings::FIELDS, 'adminLogo', 'adminLogoDark']));
-        $uploads  = new ImageUploads($this->request);
-        $errors   = [];
+        // getPost() with a list returns null for what was not posted: leave those out
+        $posted  = array_filter((array) $this->request->getPost([...ShopSettings::FIELDS, 'adminLogo', 'adminLogoDark']), static fn (mixed $value): bool => $value !== null);
+        $values  = $settings->normalize($posted);
+        $uploads = new ImageUploads($this->request);
+        $errors  = [];
 
         foreach (['logo', 'shareImage', 'adminLogo', 'adminLogoDark'] as $field) {
             try {
