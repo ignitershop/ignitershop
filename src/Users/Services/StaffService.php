@@ -6,7 +6,9 @@ namespace IgniterShop\Users\Services;
 
 use Closure;
 use CodeIgniter\Events\Events;
+use CodeIgniter\Shield\Authentication\Authenticators\Session;
 use CodeIgniter\Shield\Entities\User;
+use CodeIgniter\Shield\Models\UserIdentityModel;
 use IgniterShop\Users\Config\AuthGroups;
 use IgniterShop\Users\Exceptions\StaffException;
 use IgniterShop\Users\Libraries\StaffInviteMailer;
@@ -171,8 +173,9 @@ final readonly class StaffService
     }
 
     /**
-     * Bans the account: it can't log in and its sessions end on the next
-     * request (Shield's session filter).
+     * Bans the account: it can't log in, its login links (a pending invite
+     * included) are deleted and its sessions end on the next request
+     * (Shield's session filter).
      *
      * @throws StaffException
      */
@@ -190,6 +193,8 @@ final readonly class StaffService
         }
 
         $target->ban(lang('Users.staff.banMessage'));
+        // Login links and a pending invite stop working too
+        model(UserIdentityModel::class, false)->deleteIdentitiesByType($target, Session::ID_TYPE_MAGIC_LINK);
 
         Events::trigger('staff.deactivated', $target);
     }

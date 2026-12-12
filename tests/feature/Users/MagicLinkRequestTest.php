@@ -17,11 +17,13 @@ use Config\Email;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Users\Libraries\StaffInviteMailer;
 use IgniterShop\Users\Models\UserModel;
+use IgniterShop\Users\Services\StaffService;
 
 /**
  * Requesting a login link: the same answer whether the address has an
- * account or not, a pending staff invite survives the request, and one
- * address gets a link only so often.
+ * account or not, a pending staff invite survives the request, one
+ * address gets a link only so often, and a banned user has no link that
+ * works.
  *
  * @internal
  */
@@ -191,6 +193,33 @@ final class MagicLinkRequestTest extends DatabaseTestCase
         $result->assertSee(esc(lang('Users.magicLinkSent', [(int) setting('Auth.magicLinkLifetime') / 60])));
         $this->assertSame([], $this->email->sent);
         $this->assertNull($this->magicLink($user));
+    }
+
+    public function testALinkSentBeforeTheBanDoesNotLogIn(): void
+    {
+        $user = $this->user('customer');
+        $this->request((string) $user->email);
+        $token = (string) $this->magicLink($user)?->secret;
+        $user->ban();
+
+        Services::resetSingle('auth');
+        $result = $this->withSession([])->get('login/verify-magic-link?token=' . $token);
+
+        $result->assertRedirectTo(url_to('login'));
+        $result->assertSessionHas('error', lang('Auth.bannedUser'));
+        $this->assertFalse(auth('session')->loggedIn());
+        $this->assertNull($this->magicLink($user));
+    }
+
+    public function testDeactivatingStaffDeletesTheirLinks(): void
+    {
+        $staff = $this->user('admin');
+        (new StaffInviteMailer())->send((int) $staff->id);
+        $this->assertInstanceOf(UserIdentity::class, $this->magicLink($staff));
+
+        (new StaffService())->deactivate($this->user('superadmin'), $staff);
+
+        $this->assertNull($this->magicLink($staff));
     }
 
     private function request(string $email): TestResponse

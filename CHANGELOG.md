@@ -68,6 +68,7 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ### Fixed
 
+- A login link no longer logs in a banned user, and deactivating a staff member deletes their login links, a pending invite included.
 - A login link for an account that was never activated now activates it, as the link proves the address, and asks for a new password before going on: the password given at registration stops working, as the person who opened the link did not necessarily choose it. Before, such a link ended in an error page.
 - The order confirmation e-mail, the order page and the checkout totals show "Free" (language keys `Orders.fields.free` and `Checkout.free`) on the shipping row when the shipping costs nothing, as the cart and the checkout do, instead of "0,00 €". A shop that overrides `Orders\Views\Email\confirmation`, `Orders\Views\Shop\_summary` or `Checkout\Views\Shop\_summary` should copy the new shipping cell ([#13](https://github.com/ignitershop/ignitershop/issues/13)).
 - The category heading's product count agrees with the noun in Slovak and English for screen readers ("2 produkty", "5 produktov", "1 product"): `Shop.category.productsCount` is now an ICU plural message that takes the count (`{0, plural, …}`), and `Shop\Views\Shop\category` passes it. A shop that overrides that view or the language key should do the same, or it keeps the old fixed noun ([#128](https://github.com/ignitershop/ignitershop/issues/128), point 1).

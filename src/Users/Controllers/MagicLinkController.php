@@ -25,7 +25,8 @@ use Override;
  *   StaffInviteMailer::IDENTITY_NAME) is left alone: no new link is sent
  *   while it is valid, so a visitor who types an invitee's address cannot
  *   cancel the invite. The invitee logs in with the invite link.
- * - A banned user gets no link.
+ * - A banned user gets no link, and a link that reached them earlier does
+ *   not log them in.
  * - One address gets at most as many links as AuthMailThrottle allows,
  *   however many IPs ask for them. The answer stays the same.
  *
@@ -70,9 +71,15 @@ class MagicLinkController extends ShieldMagicLinkController
     #[Override]
     public function verify(): RedirectResponse
     {
-        $user = $this->userToActivate();
+        $user = $this->linkedUser();
 
-        if ($user instanceof User) {
+        if ($user instanceof User && $user->isBanned()) {
+            model(UserIdentityModel::class)->deleteIdentitiesByType($user, Session::ID_TYPE_MAGIC_LINK);
+
+            return redirect()->route('login')->with('error', $user->getBanMessage() ?? lang('Auth.bannedUser'));
+        }
+
+        if ($user instanceof User && $this->awaitsActivation($user)) {
             $this->activateWithNewPassword($user);
         }
 
@@ -80,10 +87,10 @@ class MagicLinkController extends ShieldMagicLinkController
     }
 
     /**
-     * The inactive user with a pending activation code whom the link in this
-     * request logs in, when Shield's verify() would accept the link.
+     * The user the link in this request logs in, when Shield's verify()
+     * would accept the link.
      */
-    private function userToActivate(): ?User
+    private function linkedUser(): ?User
     {
         $token = $this->request->getGet('token');
 
@@ -97,8 +104,7 @@ class MagicLinkController extends ShieldMagicLinkController
             return null;
         }
 
-        $identities = model(UserIdentityModel::class);
-        $identity   = $identities->getIdentityBySecret(Session::ID_TYPE_MAGIC_LINK, $token);
+        $identity = model(UserIdentityModel::class)->getIdentityBySecret(Session::ID_TYPE_MAGIC_LINK, $token);
 
         if ($identity === null || ! $identity->expires instanceof Time || Time::now()->isAfter($identity->expires)) {
             return null;
@@ -106,11 +112,16 @@ class MagicLinkController extends ShieldMagicLinkController
 
         $user = $this->provider->findById($identity->user_id);
 
-        if (! $user instanceof User || $user->isActivated() || $identities->getIdentityByType($user, Session::ID_TYPE_EMAIL_ACTIVATE) === null) {
-            return null;
-        }
+        return $user instanceof User ? $user : null;
+    }
 
-        return $user;
+    /**
+     * An account never activated, with a pending activation code.
+     */
+    private function awaitsActivation(User $user): bool
+    {
+        return ! $user->isActivated()
+            && model(UserIdentityModel::class)->getIdentityByType($user, Session::ID_TYPE_EMAIL_ACTIVATE) !== null;
     }
 
     /**
