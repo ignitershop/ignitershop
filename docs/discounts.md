@@ -39,7 +39,7 @@ The default policy `BestSingleDiscount`: a valid coupon replaces every automatic
 ## Coupon codes in the storefront
 
 - Cart: `POST cart/coupon` (`coupon_code`) and `POST cart/coupon/remove`; htmx swaps the cart partial with its totals.
-- Checkout: `POST checkout/coupon` and `POST checkout/coupon/remove`; htmx swaps the coupon block and the totals out of band. The fields sit in the order summary but belong to two small forms outside the checkout form (`form="…"`).
+- Checkout: `POST checkout/coupon` and `POST checkout/coupon/remove`; htmx swaps the coupon block and the totals out of band (the totals of the order bar at the top of the page too). The code field is behind a "Have a coupon code?" link and is open only after a failed attempt; an applied code is always shown. The fields sit in the order summary but belong to two small forms outside the checkout form (`form="…"`).
 - `CartService::applyCoupon()` stores a code only when it applies; otherwise the cart keeps its previous code and the reason is shown (unknown, expired, used up, minimum, sign-in needed, not for these items, already used, first order only).
 - Brute force: `CouponThrottle` allows `Cart::$couponAttempts` (10) attempts per `Cart::$couponAttemptSeconds` (600), counted separately per IP address and per session.
 
