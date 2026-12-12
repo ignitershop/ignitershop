@@ -59,7 +59,10 @@ final class AdminOrderActionsTest extends AdminFeatureTestCase
         $result->assertSee('hx-trigger="order-changed from:body"');
         // The order is a bank transfer that is not paid: the payment is the one primary action.
         $this->assertSame(1, substr_count($this->actionsCard($result), 'btn-primary'));
-        $this->assertMatchesRegularExpression('#data-payment-action="paid">.*?class="btn w-100 btn-primary"#s', $this->actionsCard($result));
+        $this->assertMatchesRegularExpression('#data-payment-action="paid">(?:(?!</form>).)*btn-primary#s', $this->actionsCard($result));
+        $this->assertDoesNotMatchRegularExpression('#data-status-action="processing">(?:(?!</form>).)*btn-primary#s', $this->actionsCard($result));
+        // The payment form comes before the step it unlocks.
+        $this->assertLessThan(strpos($this->actionsCard($result), 'data-status-action="processing"'), strpos($this->actionsCard($result), 'data-payment-action="paid"'));
     }
 
     public function testAnOrderPaidOnDeliveryKeepsProcessingAsThePrimaryStep(): void
@@ -70,7 +73,19 @@ final class AdminOrderActionsTest extends AdminFeatureTestCase
         $card = $this->actionsCard($this->actingAs($this->admin())->get('admin/orders/' . $order->id));
 
         $this->assertSame(1, substr_count($card, 'btn-primary'));
-        $this->assertMatchesRegularExpression('#data-status-action="processing">.*?class="btn w-100 btn-primary"#s', $card);
+        $this->assertMatchesRegularExpression('#data-status-action="processing">(?:(?!</form>).)*btn-primary#s', $card);
+        $this->assertDoesNotMatchRegularExpression('#data-payment-action="paid">(?:(?!</form>).)*btn-primary#s', $card);
+    }
+
+    public function testAnUnknownPaymentMethodKeepsProcessingAsThePrimaryStep(): void
+    {
+        $order = $this->order();
+        $this->db->table('orders')->where('id', $order->id)->update(['payment_method_code' => 'no_such_method']);
+
+        $card = $this->actionsCard($this->actingAs($this->admin())->get('admin/orders/' . $order->id));
+
+        $this->assertMatchesRegularExpression('#data-status-action="processing">(?:(?!</form>).)*btn-primary#s', $card);
+        $this->assertDoesNotMatchRegularExpression('#data-payment-action="paid">(?:(?!</form>).)*btn-primary#s', $card);
     }
 
     public function testPrepaidOrderGetsProcessingAsPrimaryOncePaid(): void
@@ -80,8 +95,19 @@ final class AdminOrderActionsTest extends AdminFeatureTestCase
 
         $card = $this->actionsCard($this->actingAs($this->admin())->get('admin/orders/' . $order->id));
 
-        $this->assertMatchesRegularExpression('#data-status-action="processing">.*?class="btn w-100 btn-primary"#s', $card);
+        $this->assertMatchesRegularExpression('#data-status-action="processing">(?:(?!</form>).)*btn-primary#s', $card);
         $this->assertStringNotContainsString('data-payment-action="paid"', $card);
+    }
+
+    public function testInstructionsStayOpenAfterAFailedPayment(): void
+    {
+        $order = $this->order();
+        (new OrderStatus())->changePayment($order, PaymentStatus::Failed);
+
+        $result = $this->actingAs($this->admin())->get('admin/orders/' . $order->id);
+
+        $result->assertSee('data-payment-instructions');
+        $result->assertDontSee('data-instructions-collapsed');
     }
 
     public function testPaymentInstructionsCollapseOnceTheOrderIsPaid(): void

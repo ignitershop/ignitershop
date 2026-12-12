@@ -14,10 +14,10 @@ use IgniterShop\Orders\Services\OrderStatus;
  * payment status the order may change to now, cancelling on its own.
  * The next step of the fulfilment is the primary action; marking the
  * order paid is primary when no step is left and the order is not
- * cancelled, and also for a prepaid order (bank transfer, online payment)
- * that is not paid yet: the work starts after the payment, so processing
- * stays a secondary step. The OrderStatus service still checks every change when it
- * is posted.
+ * cancelled, and also for a prepaid order (bank transfer, online
+ * payment) that is not paid yet: the work starts after the payment, so
+ * processing stays a secondary step. The OrderStatus service still
+ * checks every change when it is posted.
  */
 final readonly class OrderActions
 {
@@ -44,7 +44,7 @@ final readonly class OrderActions
         $paidNext = $order->status() !== Status::Cancelled && in_array(PaymentStatus::Paid, $payments, true);
         $primary  = $statuses[0] ?? ($paidNext ? PaymentStatus::Paid : null);
 
-        if ($prepaid && $paidNext && $order->awaitsPayment()) {
+        if ($prepaid && $paidNext) {
             $primary = PaymentStatus::Paid;
         }
 

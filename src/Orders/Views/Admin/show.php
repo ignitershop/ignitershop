@@ -1,6 +1,7 @@
 <?php
 
 use IgniterShop\Core\Libraries\CountryNames;
+use IgniterShop\Orders\Enums\PaymentStatus;
 use IgniterShop\Orders\Enums\Status;
 
 /**
@@ -159,10 +160,10 @@ $pickupPoint = $order->pickupPoint();
                         </table>
                     </div>
                     <?php if ($instructions !== null): ?>
-                        <?php $instructionsOpen = $order->awaitsPayment(); ?>
+                        <?php $instructionsOpen = ! $order->isCancelled() && in_array($order->paymentStatus(), [PaymentStatus::Pending, PaymentStatus::Failed], true); ?>
                         <div class="card-body" data-payment-instructions>
                             <?php if (! $instructionsOpen): ?>
-                                <details data-instructions-collapsed>
+                                <details class="form-advanced" data-instructions-collapsed>
                                     <summary><?= lang('Orders.admin.paymentInstructions'); ?></summary>
                             <?php endif; ?>
                             <p class="text-secondary<?= $instructionsOpen ? '' : ' mt-2'; ?>"><?= esc($instructions['message']); ?></p>

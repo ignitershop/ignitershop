@@ -36,6 +36,13 @@ final class OrderActionsTest extends CIUnitTestCase
         $this->assertFalse($actions->isPrimary(Status::Processing));
     }
 
+    public function testAFailedPaymentOfAPrepaidOrderStillMakesPaymentPrimary(): void
+    {
+        $actions = OrderActions::for($this->order('pending', 'failed'), true);
+
+        $this->assertTrue($actions->isPrimary(PaymentStatus::Paid));
+    }
+
     public function testAPaidPrepaidOrderOffersTheNextStepAsPrimary(): void
     {
         $actions = OrderActions::for($this->order('pending', 'paid'), true);
