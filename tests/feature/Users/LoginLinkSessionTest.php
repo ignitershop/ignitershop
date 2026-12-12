@@ -1,0 +1,147 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Users;
+
+use CodeIgniter\Config\Services;
+use CodeIgniter\I18n\Time;
+use CodeIgniter\Shield\Authentication\Authenticators\Session;
+use CodeIgniter\Shield\Entities\User;
+use CodeIgniter\Shield\Models\UserIdentityModel;
+use CodeIgniter\Test\FeatureTestTrait;
+use CodeIgniter\Test\Mock\MockEmail;
+use CodeIgniter\Test\Mock\MockSession;
+use CodeIgniter\Test\TestResponse;
+use Config\Email;
+use IgniterShop\Testing\DatabaseTestCase;
+use IgniterShop\Users\Authentication\ExpiringEmailActivator;
+use IgniterShop\Users\Models\UserModel;
+
+/**
+ * Opening a login link: customers are logged in, staff and accounts not
+ * activated yet wait on their action page, in a session that lasts to
+ * the next request.
+ *
+ * @internal
+ */
+final class LoginLinkSessionTest extends DatabaseTestCase
+{
+    use FeatureTestTrait;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $_SESSION = [];
+        Services::resetSingle('throttler');
+        Services::injectMock('email', new MockEmail(config(Email::class)));
+    }
+
+    protected function tearDown(): void
+    {
+        $_SESSION = [];
+        Services::resetSingle('auth');
+        Services::resetSingle('email');
+
+        parent::tearDown();
+    }
+
+    public function testACustomerIsLoggedIn(): void
+    {
+        $customer = $this->user('customer');
+
+        $result = $this->open($customer);
+
+        $result->assertRedirect();
+        $this->assertStringNotContainsString('auth/a/', $result->getRedirectUrl() ?? '');
+        $this->assertTrue($this->auth()->loggedIn());
+        $this->assertSame((int) $customer->id, (int) $this->auth()->getUser()?->id);
+    }
+
+    public function testStaffWaitForTheCodeInANewSession(): void
+    {
+        $admin   = $this->user('admin');
+        $session = session();
+        $this->assertInstanceOf(MockSession::class, $session);
+        $session->didRegenerate = false;
+
+        $this->open($admin)->assertRedirectTo(url_to('auth-action-show'));
+
+        $this->assertTrue($session->didRegenerate);
+        $this->assertTrue($this->auth()->isPending());
+        $this->withSession($_SESSION)->get('auth/a/show')->assertOK();
+        $this->assertTrue($this->auth()->isPending());
+    }
+
+    public function testAnExpiredCodeFromAnEarlierLoginIsNotAnOpenAction(): void
+    {
+        $admin = $this->user('admin');
+        model(UserIdentityModel::class)->insert([
+            'user_id' => $admin->id,
+            'type'    => Session::ID_TYPE_EMAIL_2FA,
+            'name'    => 'login',
+            'secret'  => '123456',
+            'expires' => Time::now()->subMinutes(1)->format('Y-m-d H:i:s'),
+        ]);
+
+        $result = $this->open($admin);
+
+        $result->assertRedirectTo(url_to('auth-action-show'));
+        $result->assertSessionMissing('error');
+        $this->assertTrue($this->auth()->isPending());
+        $this->assertNotSame('123456', model(UserIdentityModel::class)->getIdentityByType($admin, Session::ID_TYPE_EMAIL_2FA)?->secret);
+    }
+
+    public function testAnAccountNotActivatedYetWaitsOnTheActivationPage(): void
+    {
+        $customer = $this->user('customer', false);
+        (new ExpiringEmailActivator())->createIdentity($customer);
+
+        $this->open($customer)->assertRedirectTo(url_to('auth-action-show'));
+
+        $this->assertTrue($this->auth()->isPending());
+        $this->withSession($_SESSION)->get('auth/a/show')->assertOK();
+        $this->assertTrue($this->auth()->isPending());
+        $this->assertFalse($this->auth()->loggedIn());
+    }
+
+    private function open(User $user): TestResponse
+    {
+        $token = bin2hex(random_bytes(10));
+        model(UserIdentityModel::class)->insert([
+            'user_id' => $user->id,
+            'type'    => Session::ID_TYPE_MAGIC_LINK,
+            'secret'  => $token,
+            'expires' => Time::now()->addMinutes(10)->format('Y-m-d H:i:s'),
+        ]);
+
+        Services::resetSingle('auth');
+
+        return $this->withSession($_SESSION)->get('login/verify-magic-link?token=' . $token);
+    }
+
+    private function auth(): Session
+    {
+        Services::resetSingle('auth');
+
+        /** @var Session */
+        return auth('session')->getAuthenticator();
+    }
+
+    private function user(string $group, bool $active = true): User
+    {
+        $users = model(UserModel::class);
+        $users->save(new User([
+            'email'    => $group . '-' . bin2hex(random_bytes(4)) . '@example.com',
+            'password' => 'correct-horse-battery-9',
+            'active'   => $active,
+        ]));
+
+        /** @var User $user */
+        $user = $users->findById($users->getInsertID());
+        $user->addGroup($group);
+
+        return $user;
+    }
+}

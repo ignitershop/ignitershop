@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IgniterShop\Users\Authentication;
 
+use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Authentication\Authenticators\Session as ShieldSession;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Entities\UserIdentity;
@@ -81,7 +82,8 @@ final class Session extends ShieldSession
     {
         $info = parent::getSessionUserInfo();
 
-        if (! isset($info['id']) || $info['id'] === $this->checkedUserId) {
+        // Ids come as int or string depending on where they were read
+        if (! isset($info['id']) || ($this->checkedUserId !== null && (string) $info['id'] === (string) $this->checkedUserId)) {
             return $info;
         }
 
@@ -102,7 +104,11 @@ final class Session extends ShieldSession
      * Shield's login link puts the user in the session here, not through
      * startLogin(), when a login action (the staff e-mail code) follows.
      * The session then gets the same fingerprint as a password login, or
-     * the next request would drop the pending login.
+     * the next request would drop the pending login, and a new id when
+     * the pending login is new.
+     *
+     * An expired staff login code left from an earlier login is removed
+     * first, so it does not count as an open action.
      *
      * @param int|string|null $userId
      */
@@ -113,6 +119,15 @@ final class Session extends ShieldSession
             return parent::hasAction();
         }
 
+        $this->userIdentityModel
+            ->where('user_id', $userId)
+            ->where('type', self::ID_TYPE_EMAIL_2FA)
+            ->where('expires <', Time::now()->format('Y-m-d H:i:s'))
+            ->delete();
+
+        $before     = parent::getSessionUserInfo();
+        $wasPending = isset($before['id'], $before['auth_action']) && (string) $before['id'] === (string) $userId;
+
         $checked             = $this->checkedUserId;
         $this->checkedUserId = $userId;
 
@@ -120,6 +135,10 @@ final class Session extends ShieldSession
         $info = parent::getSessionUserInfo();
 
         if ($has && isset($info['id']) && (string) $info['id'] === (string) $userId) {
+            if (! $wasPending) {
+                session()->regenerate(true);
+            }
+
             $this->storeCredentials($userId);
         } else {
             $this->checkedUserId = $checked;
@@ -142,6 +161,7 @@ final class Session extends ShieldSession
 
         $this->removeSessionUserInfo();
         session()->regenerate(true);
+        service('security')->generateHash();
         $this->user          = null;
         $this->checkedUserId = null;
     }
