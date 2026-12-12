@@ -148,12 +148,12 @@ final class EmailFrameTest extends DatabaseTestCase
     public function testContentBoxesUseTheMailFont(): void
     {
         $order = view('IgniterShop\\Orders\\Views\\Email\\_payment_instructions', [
-            'instructions' => ['message' => 'Pay', 'rows' => [['label' => 'IBAN', 'value' => 'XX00']], 'qr' => null], 'qrImageSrc' => null,
+            'instructions' => ['message' => 'Pay', 'rows' => [['key' => 'iban', 'label' => 'IBAN', 'value' => 'XX00', 'copy' => null]], 'qr' => null], 'qrImageSrc' => null,
         ], ['saveData' => false]);
         $this->assertStringContainsString('font-family: Helvetica, Arial, sans-serif;', $order);
 
         $themed = $this->withConfig(['emailFont' => 'Verdana, sans-serif'], static fn (): string => view('IgniterShop\\Orders\\Views\\Email\\_payment_instructions', [
-            'instructions' => ['message' => 'Pay', 'rows' => [['label' => 'IBAN', 'value' => 'XX00']], 'qr' => null], 'qrImageSrc' => null,
+            'instructions' => ['message' => 'Pay', 'rows' => [['key' => 'iban', 'label' => 'IBAN', 'value' => 'XX00', 'copy' => null]], 'qr' => null], 'qrImageSrc' => null,
         ], ['saveData' => false]));
         $this->assertStringContainsString('font-family: Verdana, sans-serif;', $themed);
         $this->assertStringNotContainsString('Helvetica', $themed);

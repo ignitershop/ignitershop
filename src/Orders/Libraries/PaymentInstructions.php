@@ -9,6 +9,7 @@ use IgniterShop\Orders\Entities\Payment;
 use IgniterShop\Payments\Data\PaymentQr;
 use IgniterShop\Payments\Data\PaymentQrRequest;
 use IgniterShop\Payments\Libraries\PaymentQrCodes;
+use IgniterShop\Settings\Validation\SettingsRules;
 
 /**
  * Turns the offline instructions kept on a payment (bank transfer details,
@@ -25,9 +26,15 @@ final class PaymentInstructions
     private const array SHOWN = ['beneficiary', 'iban', 'bic', 'reference', 'amount_gross'];
 
     /**
+     * Details the order page offers a copy button for: what a customer
+     * types into the banking app.
+     */
+    private const array COPYABLE = ['iban', 'reference', 'amount_gross'];
+
+    /**
      * @param string|null $currency ISO 4217 code of the order; the shop's currency when null
      *
-     * @return array{message: string, rows: list<array{label: string, value: string}>, qr: PaymentQr|null}|null null when there is nothing to show
+     * @return array{message: string, rows: list<array{key: string, label: string, value: string, copy: string|null}>, qr: PaymentQr|null}|null null when there is nothing to show
      */
     public static function present(?Payment $payment, string $locale, ?string $currency = null): ?array
     {
@@ -48,8 +55,10 @@ final class PaymentInstructions
             }
 
             $rows[] = [
+                'key'   => $key,
                 'label' => lang('Orders.payment.details.' . $key, [], $locale),
-                'value' => $key === 'amount_gross' ? format_money((int) $details[$key], $locale) : (string) $details[$key],
+                'value' => $key === 'amount_gross' ? format_money((int) $details[$key], $locale, $currency) : (string) $details[$key],
+                'copy'  => in_array($key, self::COPYABLE, true) ? self::copyValue($key, $details[$key]) : null,
             ];
         }
 
@@ -58,6 +67,19 @@ final class PaymentInstructions
             'rows'    => $rows,
             'qr'      => self::qr($details, $locale, $currency),
         ];
+    }
+
+    /**
+     * The plain value to put on the clipboard: the IBAN without spaces,
+     * the amount as a number with a decimal point, the reference as it is.
+     */
+    private static function copyValue(string $key, int|string $value): string
+    {
+        return match ($key) {
+            'iban'         => SettingsRules::compact((string) $value),
+            'amount_gross' => money_plain((int) $value),
+            default        => (string) $value,
+        };
     }
 
     /**

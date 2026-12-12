@@ -30,6 +30,87 @@ document.addEventListener('change', (event) => {
 });
 
 document.addEventListener('alpine:init', () => {
+    // copyValue: copy buttons next to the payment details of the order page
+    // (data-copy holds the plain value). The buttons sit in [data-copy-action]
+    // wrappers that are hidden until Alpine runs, as without JavaScript there
+    // is nothing to copy with; the details stay plain text. The root carries
+    // the confirmation text (data-copied), announced in its status region.
+    window.Alpine.data('copyValue', () => ({
+        message: '',
+        timer: null,
+        delay: null,
+
+        init() {
+            this.$root.querySelectorAll('[data-copy-action]').forEach((element) => {
+                element.hidden = false;
+            });
+            this.$root.querySelectorAll('[data-copy-status]').forEach((element) => {
+                element.hidden = false;
+            });
+        },
+
+        // Shows a message in the live region; cleared first, so the same text
+        // is announced again on a second copy
+        say(text) {
+            this.message = '';
+            window.clearTimeout(this.timer);
+            window.clearTimeout(this.delay);
+            this.delay = window.setTimeout(() => {
+                this.message = text;
+            }, 50);
+            this.timer = window.setTimeout(() => {
+                this.message = '';
+            }, 3000);
+        },
+
+        copy(event) {
+            const value = event.currentTarget.dataset.copy ?? '';
+            const done = () => this.say(this.$root.dataset.copied ?? '');
+            const fallback = () => {
+                if (this.copyBySelection(value)) {
+                    done();
+                } else {
+                    this.say(this.$root.dataset.failed ?? '');
+                }
+            };
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(value).then(done, fallback);
+
+                return;
+            }
+
+            fallback();
+        },
+
+        // The old way: select a temporary field and execCommand('copy'). The
+        // focus goes back to where it was, also when the copy throws.
+        copyBySelection(value) {
+            const active = document.activeElement;
+            const field = document.createElement('textarea');
+
+            field.value = value;
+            field.setAttribute('readonly', '');
+            field.className = 'sr-only';
+            document.body.appendChild(field);
+
+            try {
+                field.select();
+                field.setSelectionRange(0, value.length);
+
+                return document.execCommand('copy');
+            } catch (error) {
+                return false;
+            } finally {
+                field.remove();
+
+                if (active instanceof HTMLElement) {
+                    active.focus();
+                }
+            }
+        },
+    }));
+
     // qtyStepper: − and + around a number input (the product page). The
     // buttons are hidden until Alpine runs; the input works without them.
     // A change is dispatched like typing, so x-model and listeners follow.
