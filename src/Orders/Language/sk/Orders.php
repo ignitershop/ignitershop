@@ -439,13 +439,13 @@ return [
             'unpaidOrderLifetime'   => 'Zrušiť nezaplatené objednávky po',
             'linkLifetimeDays'      => 'Platnosť odkazov na objednávku',
             'shipWithinWorkingDays' => 'Objednávky odosielame do',
-            'madeToOrderNote'       => 'Text pre tovar na zákazku',
+            'madeToOrderNote'       => 'Text pre tovar na objednávku',
         ],
         'hints' => [
             'linkLifetimeDays'      => 'Odkazy na objednávku v e-mailoch a na jej stránke (objednávka, faktúry, platba, odstúpenie a reklamácia) prestanú fungovať po toľkých dňoch od odoslania. Pri neplatnom odkaze si zákazník môže vyžiadať nový e-mailom; prihlásení zákazníci otvoria objednávky zo svojho účtu. Prázdne alebo 0: odkazy neexpirujú.',
             'unpaidOrderLifetime'   => 'Objednávky, ktoré po toľkých dňoch od vytvorenia stále čakajú a nie sú zaplatené spôsobom platby vopred (prevod, online platba), sa raz denne zrušia a ich tovar sa vráti na sklad; zákazník dostane bežný e-mail o zrušení. Dobierka sa nezruší nikdy. Prázdne alebo 0 to vypne.',
-            'shipWithinWorkingDays' => 'Pracovné dni, počítané od nasledujúceho pracovného dňa po vytvorení objednávky, bez hraničnej hodiny (víkendy a s balíčkom krajiny aj štátne sviatky sa nepočítajú). Stránka objednávky ukazuje predpokladaný dátum odoslania, kým objednávka nie je odoslaná; pri objednávke s platbou vopred sa počíta od prijatia platby a dovtedy sa dátum neukáže. Položka na zákazku s vlastným časom výroby (nastaveným na variante) počíta s ním, rozhoduje najdlhší z objednávky a dátum sa ukáže aj pri prázdnej hodnote tu; čas výroby sa pri vytvorení objednávky uloží k nej. Prázdne alebo 0 (predvolené): bez dátumu pre položky bez času výroby.',
-            'madeToOrderNote'       => 'Zobrazí sa na stránke objednávky pod dátumom odoslania, napríklad o koľko dlhšie trvá tovar na zákazku. Čistý text, prázdne: nezobrazí sa nič.',
+            'shipWithinWorkingDays' => 'Pracovné dni, počítané od nasledujúceho pracovného dňa po vytvorení objednávky, bez hraničnej hodiny (víkendy a s balíčkom krajiny aj štátne sviatky sa nepočítajú). Stránka objednávky ukazuje predpokladaný dátum odoslania, kým objednávka nie je odoslaná; pri objednávke s platbou vopred sa počíta od prijatia platby a dovtedy sa dátum neukáže. Ak má položka na objednávku vlastný čas výroby (nastavený na variante alebo potvrdený v prijatej ponuke), použije sa namiesto tejto hodnoty; ak je takých položiek viac, platí najdlhší čas. Dátum sa potom zobrazí, aj keď je toto pole prázdne. Čas výroby sa uloží k objednávke pri jej vytvorení. Prázdne alebo 0 (predvolené): položky bez vlastného času výroby dátum nemajú.',
+            'madeToOrderNote'       => 'Zobrazí sa na stránke objednávky pod dátumom odoslania, napríklad že tovar sa vyrába pre zákazníka. Čas výroby tu neopakujte: dátum odoslania ho už zahŕňa. Čistý text, prázdne: nezobrazí sa nič.',
         ],
     ],
 ];

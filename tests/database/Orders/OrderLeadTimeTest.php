@@ -121,10 +121,23 @@ final class OrderLeadTimeTest extends DatabaseTestCase
 
     public function testAnOrderLineWithoutASnapshotFollowsTheShopWideTime(): void
     {
-        $order = $this->placed([$this->inStock() => 1]);
+        $order = $this->placed([$this->madeToOrder(9) => 1]);
         $this->db->table('order_items')->where('order_id', $order->id)->update(['lead_time_days' => null]);
 
+        $this->assertSame([null], $this->leadTimes($order));
         $this->assertSame('2026-12-15', $this->dispatchDate($order, 2));
+        $this->assertNull($this->dispatchDate($order, null));
+    }
+
+    public function testAZeroLeadTimeIsNotKept(): void
+    {
+        $variantId = $this->madeToOrder(null);
+        $this->db->table('product_variants')->where('id', $variantId)->update(['lead_time_days' => 0]);
+        $order = $this->placed([$variantId => 1]);
+
+        $this->assertSame([null], $this->leadTimes($order));
+        $this->assertSame('2026-12-15', $this->dispatchDate($order, 2));
+        $this->assertNull($this->dispatchDate($order, null));
     }
 
     public function testAnOrderAwaitingPrepaymentNamesTheLeadTimeAsTheDays(): void

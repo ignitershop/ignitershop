@@ -51,6 +51,6 @@ The catalog importer reads `availability` and `lead_time_days` per product or va
 | `historyLimit` | 50 | movements on a variant's page |
 | `productSummaryLimit` | 10 | movements in the summary on a product's page |
 | `referenceRoutes` | `order => admin-order-show` | where a reference type links to |
-| `maxLeadTimeDays` | 365 | the longest lead time a variant may have |
+| `maxLeadTimeDays` | 250 | the longest lead time a variant may have |
 
 The seller's low-stock e-mail after an order keeps its own threshold, `Orders::$lowStockThreshold`.
