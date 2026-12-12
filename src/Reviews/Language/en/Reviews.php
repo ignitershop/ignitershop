@@ -23,7 +23,7 @@ return [
         'emptyHint'          => 'Once your order is delivered we send you a link to review it. You could be the first to write about this product.',
         'count'              => '{0, plural, one{# review} other{# reviews}}',
         'average'            => 'Average rating {0} out of 5',
-        'distribution'       => '{0} stars: {1} %',
+        'distribution'       => '{0, plural, one {# star} other {# stars}}: {1} %',
         'more'               => 'Show more reviews',
         'emptyHintNoEmail'   => 'Customers with an account who bought this product can review it from their list of orders once the order has been sent. You could be the first to write about it.',
         'howVerifiedNoEmail' => 'Only customers who bought the product from us can review it: customers with an account, from their list of orders once the order has been sent. We check every review before it is published, positive and negative alike.',

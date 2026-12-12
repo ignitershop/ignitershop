@@ -6,7 +6,7 @@ return [
     'invalidDriver' => 'Typ platby „{0}“ nie je k dispozícii.',
     'unknownMethod' => 'Spôsob platby „{0}“ neexistuje alebo nie je aktívny.',
     'bankTransfer'  => [
-        'instructions' => 'Uhraďte prosím sumu objednávky bankovým prevodom do {due_days} dní. Pri platbe uveďte referenciu {reference}.',
+        'instructions' => 'Uhraďte prosím sumu objednávky bankovým prevodom do {due_days, plural, one {# dňa} other {# dní}}. Pri platbe uveďte referenciu {reference}.',
         'beneficiary'  => 'Príjemca',
         'iban'         => 'IBAN',
         'bic'          => 'BIC (SWIFT)',
