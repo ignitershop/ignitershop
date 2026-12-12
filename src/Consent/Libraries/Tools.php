@@ -72,6 +72,51 @@ final class Tools
     }
 
     /**
+     * The optional categories the configured tools make worth asking about,
+     * with the names of their tools: analytics for Google Analytics 4,
+     * marketing for Google Ads and the Meta pixel. A category without a tool
+     * is never offered. For example:
+     * ['analytics' => 'Google Analytics', 'marketing' => 'Google Ads, Meta'].
+     *
+     * @return array<string, string>
+     */
+    public function offer(): array
+    {
+        $offer = [];
+
+        foreach (['analytics' => $this->analyticsNames(), 'marketing' => $this->marketingNames()] as $category => $names) {
+            if ($names !== []) {
+                $offer[$category] = implode(', ', $names);
+            }
+        }
+
+        return $offer;
+    }
+
+    /**
+     * The tool names (brand names, not translated) behind analytics.
+     *
+     * @return list<string>
+     */
+    public function analyticsNames(): array
+    {
+        return $this->ga4Ids() === [] ? [] : ['Google Analytics'];
+    }
+
+    /**
+     * The tool names behind marketing.
+     *
+     * @return list<string>
+     */
+    public function marketingNames(): array
+    {
+        return array_values(array_filter([
+            $this->googleAdsId() !== null ? 'Google Ads' : null,
+            $this->metaPixelId() !== null ? 'Meta' : null,
+        ]));
+    }
+
+    /**
      * The Google country domains of Consent::$googleRegionalOrigins, only
      * those of the form `https://www.google.<TLD>` (each once), so the
      * config cannot open the CSP to another host.

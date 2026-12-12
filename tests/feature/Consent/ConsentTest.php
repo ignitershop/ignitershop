@@ -65,7 +65,7 @@ final class ConsentTest extends DatabaseTestCase
         $this->assertNotNull($cookie);
         $this->assertTrue($cookie->isHTTPOnly());
         $this->assertSame('Lax', $cookie->getSameSite());
-        $this->seeInDatabase('consent_records', ['analytics' => 1, 'marketing' => 1, 'version' => 1]);
+        $this->seeInDatabase('consent_records', ['analytics' => 1, 'marketing' => 0, 'version' => 1]);
     }
 
     public function testRejectingAndCustomChoices(): void
@@ -155,6 +155,65 @@ final class ConsentTest extends DatabaseTestCase
         $this->assertStringContainsString('<script defer src="' . esc('https://stats.example.com/script.js', 'attr') . '" data-website-id="1a2b3c4d-1234-5678-9abc-123456789abc"></script>', $body);
         // Cookieless: nothing to ask
         $this->assertStringNotContainsString('data-consent-banner', $body);
+    }
+
+    public function testOnlyAnalyticsToolAsksOnlyAboutAnalytics(): void
+    {
+        $this->useGoogleAnalytics();
+
+        $body = $this->body($this->get('/'));
+
+        $this->assertStringContainsString('name="analytics"', $body);
+        $this->assertStringNotContainsString('name="marketing"', $body);
+        $this->assertStringContainsString(esc(lang('Consent.banner.textAnalytics', ['Google Analytics'])), $body);
+        $this->assertStringNotContainsString('Google Ads', $body);
+        $this->assertStringNotContainsString('Meta', $body);
+    }
+
+    public function testOnlyMarketingToolsAskOnlyAboutMarketing(): void
+    {
+        service('settings')->set('Consent.googleAdsId', 'AW-123456789');
+        service('settings')->set('Consent.metaPixelId', '123456789012345');
+
+        $body = $this->body($this->get('/'));
+
+        $this->assertStringContainsString('name="marketing"', $body);
+        $this->assertStringNotContainsString('name="analytics"', $body);
+        $this->assertStringContainsString(esc(lang('Consent.banner.textMarketing', ['Google Ads, Meta'])), $body);
+        $this->assertStringNotContainsString('Google Analytics', $body);
+    }
+
+    public function testBothCategoriesWhenBothKindsOfToolAreSet(): void
+    {
+        $this->useGoogleAnalytics();
+        service('settings')->set('Consent.metaPixelId', '123456789012345');
+
+        $body = $this->body($this->get('/'));
+
+        $this->assertStringContainsString('name="analytics"', $body);
+        $this->assertStringContainsString('name="marketing"', $body);
+        $this->assertStringContainsString(esc(lang('Consent.banner.textBoth', ['Google Analytics, Meta'])), $body);
+    }
+
+    public function testAcceptAllGrantsOnlyTheCategoriesOnOffer(): void
+    {
+        service('settings')->set('Consent.metaPixelId', '123456789012345');
+
+        $this->postWithToken('cookies', ['choice' => 'all', 'analytics' => '1', 'back' => '/']);
+
+        $this->seeInDatabase('consent_records', ['analytics' => 0, 'marketing' => 1]);
+    }
+
+    public function testBannerIsALabelledRegionAndRejectIsAsEasyAsAccept(): void
+    {
+        $this->useGoogleAnalytics();
+
+        $body = $this->body($this->get('/'));
+
+        $this->assertMatchesRegularExpression('/role="region" aria-labelledby="consent-title"/', $body);
+        $this->assertStringContainsString('id="consent-title"', $body);
+        $this->assertStringContainsString('name="choice" value="none" class="btn btn-primary"', $body);
+        $this->assertStringContainsString('name="choice" value="all" class="btn btn-primary"', $body);
     }
 
     private function useGoogleAnalytics(): void

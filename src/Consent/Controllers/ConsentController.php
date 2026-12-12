@@ -24,6 +24,7 @@ class ConsentController extends BaseController
 
         return view('IgniterShop\Consent\Views\Shop\settings', [
             'choice' => $choice,
+            'offer'  => $tools->offer(),
             'tools'  => [
                 'analytics' => $tools->ga4Ids() !== [],
                 'ads'       => $tools->googleAdsId() !== null,
@@ -35,14 +36,17 @@ class ConsentController extends BaseController
 
     /**
      * POST cookies: `choice` is all, none or custom (with the analytics and
-     * marketing boxes). The page then reloads in full, so the tools load or
-     * stop with the new answer.
+     * marketing boxes, for the categories on offer). The page then reloads
+     * in full, so the tools load or stop with the new answer.
      */
     public function save(): RedirectResponse|ResponseInterface
     {
-        $choice    = (string) $this->request->getPost('choice');
-        $analytics = $choice === 'all' || ($choice === 'custom' && $this->request->getPost('analytics') === '1');
-        $marketing = $choice === 'all' || ($choice === 'custom' && $this->request->getPost('marketing') === '1');
+        $choice     = (string) $this->request->getPost('choice');
+        $categories = array_keys((new Tools())->offer());
+        // Only a category the shop asks about can be granted, so "accept all"
+        // never covers a tool the visitor was not told about
+        $analytics = in_array('analytics', $categories, true) && ($choice === 'all' || ($choice === 'custom' && $this->request->getPost('analytics') === '1'));
+        $marketing = in_array('marketing', $categories, true) && ($choice === 'all' || ($choice === 'custom' && $this->request->getPost('marketing') === '1'));
 
         $cookie   = new ConsentCookie();
         $recorded = (new ConsentService())->record($cookie->read($this->request), $analytics, $marketing);

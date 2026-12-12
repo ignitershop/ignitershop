@@ -48,9 +48,29 @@ final class Consent
 
         return view('IgniterShop\Consent\Views\Shop\_body', [
             'state'      => $state,
+            'offer'      => $tools->offer(),
+            'intro'      => self::intro($tools->offer()),
             'showBanner' => $choice === null && $tools->needsConsent() && ! url_is('cookies'),
             'back'       => self::back(),
         ], ['saveData' => false]);
+    }
+
+    /**
+     * The banner's short text: strictly necessary cookies, then only the
+     * categories and tools that are set.
+     *
+     * @param array<string, string> $offer
+     */
+    private static function intro(array $offer): string
+    {
+        $names = implode(', ', $offer);
+
+        return match (array_keys($offer)) {
+            ['analytics', 'marketing'] => lang('Consent.banner.textBoth', [$names]),
+            ['analytics']              => lang('Consent.banner.textAnalytics', [$names]),
+            ['marketing']              => lang('Consent.banner.textMarketing', [$names]),
+            default                    => '',
+        };
     }
 
     /**

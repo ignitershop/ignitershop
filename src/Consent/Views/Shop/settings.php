@@ -6,6 +6,7 @@
  *
  * @var IgniterShop\Consent\Libraries\ConsentChoice|null                          $choice
  * @var array{analytics: bool, ads: bool, meta: bool, umami: bool}            $tools
+ * @var array<string, string>                                                    $offer category => names of its tools
  */
 $current = ['analytics' => $choice?->analytics ?? false, 'marketing' => $choice?->marketing ?? false];
 ?>
@@ -36,7 +37,7 @@ $current = ['analytics' => $choice?->analytics ?? false, 'marketing' => $choice?
     </ul>
 
     <div class="mt-8 rounded-card border border-control p-5">
-        <?= view('IgniterShop\Consent\Views\Shop\_form', ['current' => $current, 'back' => '/cookies', 'idPrefix' => 'consent-page', 'open' => true], ['saveData' => false]); ?>
+        <?= view('IgniterShop\Consent\Views\Shop\_form', ['current' => $current, 'offer' => $offer, 'back' => '/cookies', 'idPrefix' => 'consent-page', 'open' => true], ['saveData' => false]); ?>
     </div>
 </main>
 <?= $this->endSection(); ?>

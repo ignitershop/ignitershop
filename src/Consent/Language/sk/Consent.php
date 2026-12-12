@@ -5,13 +5,15 @@ declare(strict_types=1);
 return [
     'saved'  => 'Nastavenia cookies sú uložené.',
     'banner' => [
-        'title'     => 'Cookies',
-        'text'      => 'Nevyhnutné cookies používame, aby obchod fungoval (košík, prihlásenie, bezpečnosť). S vaším súhlasom použijeme aj analytické cookies na meranie návštevnosti a marketingové na meranie a zobrazovanie reklamy. Súhlas môžete kedykoľvek zmeniť alebo odvolať.',
-        'more'      => 'Viac o cookies',
-        'customise' => 'Nastaviť podľa seba',
-        'save'      => 'Uložiť moju voľbu',
-        'acceptAll' => 'Prijať všetko',
-        'rejectAll' => 'Odmietnuť voliteľné',
+        'title'         => 'Cookies',
+        'textAnalytics' => 'Nevyhnutné cookies používame, aby obchod fungoval. S vaším súhlasom použijeme aj analytické cookies na meranie návštevnosti ({0}).',
+        'textMarketing' => 'Nevyhnutné cookies používame, aby obchod fungoval. S vaším súhlasom použijeme aj marketingové cookies na meranie a zobrazovanie reklamy ({0}).',
+        'textBoth'      => 'Nevyhnutné cookies používame, aby obchod fungoval. S vaším súhlasom použijeme aj analytické cookies na meranie návštevnosti a marketingové cookies na meranie a zobrazovanie reklamy ({0}).',
+        'more'          => 'Viac o cookies',
+        'customise'     => 'Nastaviť podľa seba',
+        'save'          => 'Uložiť moju voľbu',
+        'acceptAll'     => 'Prijať všetko',
+        'rejectAll'     => 'Odmietnuť voliteľné',
     ],
     'categories' => [
         'necessary' => [
@@ -20,11 +22,11 @@ return [
         ],
         'analytics' => [
             'title'       => 'Analytické',
-            'description' => 'Pomáhajú nám pochopiť, ako sa obchod používa, aby sme ho mohli zlepšovať (Google Analytics).',
+            'description' => 'Pomáhajú nám pochopiť, ako sa obchod používa, aby sme ho mohli zlepšovať ({0}).',
         ],
         'marketing' => [
             'title'       => 'Marketingové',
-            'description' => 'Meranie účinnosti reklamy a jej zobrazovanie podľa vašich záujmov (Google Ads, Meta).',
+            'description' => 'Meranie účinnosti reklamy a jej zobrazovanie podľa vašich záujmov ({0}).',
         ],
     ],
     'page' => [

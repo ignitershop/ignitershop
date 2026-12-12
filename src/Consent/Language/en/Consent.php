@@ -5,13 +5,15 @@ declare(strict_types=1);
 return [
     'saved'  => 'Your cookie settings are saved.',
     'banner' => [
-        'title'     => 'Cookies',
-        'text'      => 'We use strictly necessary cookies so the shop works (cart, sign-in, security). With your consent we also use analytics cookies to measure visits and marketing cookies to measure and show ads. You can change or withdraw your consent at any time.',
-        'more'      => 'More about cookies',
-        'customise' => 'Choose for myself',
-        'save'      => 'Save my choice',
-        'acceptAll' => 'Accept all',
-        'rejectAll' => 'Reject optional',
+        'title'         => 'Cookies',
+        'textAnalytics' => 'We use strictly necessary cookies so the shop works. With your consent we also use analytics cookies to measure visits ({0}).',
+        'textMarketing' => 'We use strictly necessary cookies so the shop works. With your consent we also use marketing cookies to measure and show ads ({0}).',
+        'textBoth'      => 'We use strictly necessary cookies so the shop works. With your consent we also use analytics cookies to measure visits and marketing cookies to measure and show ads ({0}).',
+        'more'          => 'More about cookies',
+        'customise'     => 'Choose for myself',
+        'save'          => 'Save my choice',
+        'acceptAll'     => 'Accept all',
+        'rejectAll'     => 'Reject optional',
     ],
     'categories' => [
         'necessary' => [
@@ -20,11 +22,11 @@ return [
         ],
         'analytics' => [
             'title'       => 'Analytics',
-            'description' => 'Help us understand how the shop is used so we can improve it (Google Analytics).',
+            'description' => 'Help us understand how the shop is used so we can improve it ({0}).',
         ],
         'marketing' => [
             'title'       => 'Marketing',
-            'description' => 'Measuring ads and showing them according to your interests (Google Ads, Meta).',
+            'description' => 'Measuring ads and showing them according to your interests ({0}).',
         ],
     ],
     'page' => [
