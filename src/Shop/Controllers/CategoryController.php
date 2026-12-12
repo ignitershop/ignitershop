@@ -32,7 +32,8 @@ class CategoryController extends ShopController
     public function show(string ...$segments): RedirectResponse|string
     {
         // The router splits `show/$1` at every slash, so the path arrives as its segments
-        $segments = array_values(array_filter($segments, static fn (string $segment): bool => $segment !== ''));
+        // (or as one parameter holding slashes, with the multiple-segments option on)
+        $segments = array_values(array_filter(explode('/', implode('/', $segments)), static fn (string $segment): bool => $segment !== ''));
         $path     = implode('/', $segments);
         $match    = $segments === [] ? null : $this->catalog()->categoryBySlug($segments[count($segments) - 1], $this->locale());
 
@@ -47,7 +48,8 @@ class CategoryController extends ShopController
         }
 
         if ($canonical !== $path) {
-            $query = $this->request->getUri()->getQuery();
+            $query = (string) $this->request->getServer('QUERY_STRING');
+            $query = $query !== '' ? $query : $this->request->getUri()->getQuery();
 
             return redirect()->to(CategoryUrl::fromPath($canonical) . ($query === '' ? '' : '?' . $query), 301);
         }

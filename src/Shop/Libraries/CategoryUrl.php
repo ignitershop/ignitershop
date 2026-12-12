@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace IgniterShop\Shop\Libraries;
 
+use IgniterShop\Core\Libraries\ShopLocales;
 use IgniterShop\Shop\Services\StorefrontCatalog;
 use IgniterShop\Shop\ViewModels\CategoryView;
 use InvalidArgumentException;
+use WeakMap;
 
 /**
  * The one place that builds the URL of a category: its full path of slugs,
@@ -20,9 +22,15 @@ use InvalidArgumentException;
 final class CategoryUrl
 {
     /**
+     * A CategoryView of the storefront (current language) costs nothing.
+     * An id, or a language other than the current one, reads the slugs of
+     * that language once per request and the category tree once, so a loop
+     * over many categories is cheap but not free; prefer the views the
+     * catalog gives you.
+     *
      * @param ?string $locale a language of the shop; null is the current request's
      *
-     * @throws InvalidArgumentException when the category is not visible, or has no slug in that language's path
+     * @throws InvalidArgumentException when the category is not visible (hidden, inactive or below one), has no slug, or the language is not switched on
      */
     public static function for(CategoryView|int $category, ?string $locale = null): string
     {
@@ -31,8 +39,13 @@ final class CategoryUrl
         }
 
         $locale ??= service('request')->getLocale();
-        $id   = $category instanceof CategoryView ? $category->id : $category;
-        $path = (new StorefrontCatalog())->categoryPath($id, $locale);
+        $id = $category instanceof CategoryView ? $category->id : $category;
+
+        if (! ShopLocales::isEnabled($locale)) {
+            throw new InvalidArgumentException('Language ' . $locale . ' is not switched on.');
+        }
+
+        $path = self::catalog()->categoryPath($id, $locale);
 
         if ($path === null) {
             throw new InvalidArgumentException('Category ' . $id . ' has no storefront URL.');
@@ -52,5 +65,18 @@ final class CategoryUrl
         }
 
         return (new LocaleUrls())->route($locale, 'shop-category', $path) ?? url_to('shop-category', $path);
+    }
+
+    /**
+     * One catalog (and so one category tree and one slug read) per request.
+     */
+    private static function catalog(): StorefrontCatalog
+    {
+        /** @var WeakMap<object, StorefrontCatalog>|null $catalogs */
+        static $catalogs = null;
+        $catalogs ??= new WeakMap();
+        $request = service('request');
+
+        return $catalogs[$request] ??= new StorefrontCatalog();
     }
 }

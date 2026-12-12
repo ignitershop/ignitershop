@@ -14,6 +14,7 @@ use IgniterShop\Shop\Libraries\Sitemap;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Testing\Locales;
 use IgniterShop\Testing\Tax\TaxRatesSeeder;
+use InvalidArgumentException;
 use SimpleXMLElement;
 
 /**
@@ -28,6 +29,7 @@ final class NestedCategoryUrlsTest extends DatabaseTestCase
 
     protected $seed = TaxRatesSeeder::class;
     private CategoryService $categories;
+    private int $accessories;
     private int $hats;
     private int $caps;
     private int $gifts;
@@ -36,12 +38,12 @@ final class NestedCategoryUrlsTest extends DatabaseTestCase
     {
         parent::setUp();
 
-        $this->categories = new CategoryService();
-        $taxClassId       = (int) $this->grabFromDatabase('tax_classes', 'id', ['code' => 'standard']);
-        $accessories      = $this->category('Doplnky', 'Accessories');
-        $this->hats       = $this->category('Čiapky', 'Hats', $accessories);
-        $this->caps       = $this->category('Šiltovky', 'Caps', $this->hats);
-        $this->gifts      = $this->category('Darčeky', 'Gifts');
+        $this->categories  = new CategoryService();
+        $taxClassId        = (int) $this->grabFromDatabase('tax_classes', 'id', ['code' => 'standard']);
+        $this->accessories = $this->category('Doplnky', 'Accessories');
+        $this->hats        = $this->category('Čiapky', 'Hats', $this->accessories);
+        $this->caps        = $this->category('Šiltovky', 'Caps', $this->hats);
+        $this->gifts       = $this->category('Darčeky', 'Gifts');
 
         $products  = new ProductService();
         $productId = $products->create(
@@ -155,6 +157,71 @@ final class NestedCategoryUrlsTest extends DatabaseTestCase
         // The sitemap lists each language's own path
         $xml = (string) $this->get('sitemap.xml')->response()->getBody();
         $this->assertStringContainsString(site_url($second . '/c/accessories/hats/caps'), $xml);
+    }
+
+    public function testAPathBelowAnInactiveParentIsNotFound(): void
+    {
+        $this->db->table('categories')->where('id', $this->accessories)->update(['is_active' => 0]);
+
+        $this->assertNotFound('c/doplnky/ciapky');
+        $this->assertNotFound('c/ciapky');
+        $this->assertNotFound('c/doplnky');
+    }
+
+    public function testAFormerSlugInANestedPathRedirectsOnceToTheNewPath(): void
+    {
+        $this->categories->saveTranslation($this->hats, Locales::default(), ['name' => 'Čiapky', 'slug' => 'klobuky']);
+
+        $this->assertRedirectsTo('c/doplnky/ciapky', site_url('c/doplnky/klobuky'));
+        $this->assertRedirectsTo('c/doplnky/ciapky/siltovky', site_url('c/doplnky/klobuky/siltovky'));
+        $this->get('c/doplnky/klobuky/siltovky')->assertOK();
+    }
+
+    public function testACategoryWithoutASlugInTheSecondLocaleUsesTheDefaultSlug(): void
+    {
+        setting('Languages.enabled', [Locales::second()]);
+        $this->categories->deleteTranslation($this->caps, Locales::second());
+        $second = Locales::second();
+
+        $this->assertSame(site_url($second . '/c/accessories/hats/siltovky'), CategoryUrl::for($this->caps, $second));
+        $this->get($second . '/c/accessories/hats/siltovky')->assertOK();
+    }
+
+    public function testCaseVariantsAreOneRedirectAwayNeverAChain(): void
+    {
+        $this->assertRedirectsTo('c/Doplnky/Ciapky', site_url('c/doplnky/ciapky'));
+        $this->get('c/doplnky/ciapky')->assertOK();
+        // Slashes at the end or in the middle give the page itself or one redirect
+        $this->assertContains($this->get('c/doplnky/ciapky/')->response()->getStatusCode(), [200, 301]);
+        $this->assertContains($this->get('c/doplnky//ciapky')->response()->getStatusCode(), [200, 301]);
+    }
+
+    public function testCategoryUrlRefusesAHiddenCategoryAndALanguageThatIsOff(): void
+    {
+        $this->db->table('categories')->where('id', $this->gifts)->update(['is_active' => 0]);
+        $this->expectException(InvalidArgumentException::class);
+
+        CategoryUrl::for($this->gifts);
+    }
+
+    public function testCategoryUrlRefusesALanguageThatIsNotSwitchedOn(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        CategoryUrl::for($this->hats, 'de');
+    }
+
+    private function assertNotFound(string $path): void
+    {
+        $notFound = false;
+
+        try {
+            $this->get($path);
+        } catch (PageNotFoundException) {
+            $notFound = true;
+        }
+
+        $this->assertTrue($notFound, $path . ' should be a 404.');
     }
 
     private function assertRedirectsTo(string $path, string $location): void

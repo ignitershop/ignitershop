@@ -31,6 +31,7 @@ final readonly class CategoryView
      */
     public function urlPath(): string
     {
+        // A view built by hand (a test, an add-on) has no tree to take a path from; a top category's path is its slug
         return $this->path !== '' ? $this->path : $this->slug;
     }
 
