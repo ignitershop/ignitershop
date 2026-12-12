@@ -59,6 +59,15 @@ Every failure of a carrier is a `IgniterShop\Shipping\Exceptions\CarrierExceptio
 9. **Local mock.** For trying the domain in a browser without the real API, run a small mock of the carrier's endpoints (see the Packeta add-on's `tools/mock/`) and point the carrier's API URL setting to it in `.env`; never ship the mock's URL as a default.
 10. **Docs.** `docs/<carrier>.md`: what it does, configuration, setup, CSP origins.
 
+## Shipping details for search engines
+
+The product page's JSON-LD carries `shippingDetails` (schema.org `OfferShippingDetails`) on each offer, but only what is true for every buyer; whatever is unknown is left out. `ShippingService::fixedRates()` lists the methods that qualify, `Shop\ViewModels\ShippingDetailsJsonLd` builds the markup.
+
+- Only active methods of the built-in `flat_rate` driver count (the exact class: a carrier driver extending it may price or restrict differently, a pickup does not ship) and only without a minimum or maximum order value or a weight limit, as those make the price depend on the cart.
+- Destination: the method's countries, or the seller's country (Settings › Seller) when it ships anywhere (without one that method is left out), and only countries the checkout offers (`Core\Libraries\OfferedCountries`, the rule behind `CheckoutCountries`: `Config\Checkout::$countries`, else the seller's country, else every country). Per country the cheapest method wins and countries with the same price share one block.
+- The rate is the method's gross price in the shop currency, `0` when one piece of the offer already reaches the free-shipping threshold. A threshold that needs several pieces is not expressed, as Google has no markup for it.
+- `deliveryTime.handlingTime` is 1 to N days (counted from the next working day), N being counted as the order page counts it: the variant's own lead time for made-to-order goods, else Orders › Settings "We dispatch within" (also for goods in stock). Backorder, out of stock and personalised variants get none, and there is no `transitTime` as none is stored (Google only recommends it). Without a dispatch time there is no `deliveryTime`, and Google lists `deliveryTime` as required for the shipping enhancement, so such a shop sends valid markup that may not qualify for it.
+
 ## Data
 
 - `shipments`: `order_id` (one shipment per order), `carrier`, `shipping_method_code`, `carrier_shipment_id`, `tracking_number`, `tracking_url`, `status` (normalised), `raw_status_code`, `raw_status_text`, `status_at`, `is_final`, `synced_at`, `cod_gross`, `value_gross`, `weight_g`, `label_available`, `label_printed_at`, `meta` (JSON), `created_by`, timestamps.

@@ -7,7 +7,9 @@ namespace IgniterShop\Shipping\Services;
 use IgniterShop\Shipping\Contracts\CarrierDriverInterface;
 use IgniterShop\Shipping\Contracts\PickupPointDriverInterface;
 use IgniterShop\Shipping\Data\CartSummary;
+use IgniterShop\Shipping\Data\FixedRate;
 use IgniterShop\Shipping\Data\ShippingQuote;
+use IgniterShop\Shipping\Drivers\FlatRate;
 use IgniterShop\Shipping\Entities\ShippingMethod;
 use IgniterShop\Shipping\Exceptions\InvalidDriverException;
 use IgniterShop\Shipping\Libraries\ShippingDriverFactory;
@@ -96,6 +98,50 @@ final readonly class ShippingService
         }
 
         return $names;
+    }
+
+    /**
+     * What the shop can state about its shipping prices without a cart
+     * (for search engines): one entry per active method and destination
+     * country. Only the built-in flat-rate driver counts (a carrier
+     * driver may price or restrict differently, a pickup does not ship),
+     * and only a method without an order value or weight limit, which
+     * would make the price depend on the cart. A method that ships
+     * anywhere is stated for the home country only; without one it is
+     * left out. Countries the checkout does not offer are left out too.
+     *
+     * @param string            $homeCountry ISO 3166-1 alpha-2, '' for none
+     * @param list<string>|null $offered     the countries the shop sells to (Core\Libraries\OfferedCountries), null for every country
+     *
+     * @return list<FixedRate>
+     */
+    public function fixedRates(string $homeCountry = '', ?array $offered = null): array
+    {
+        $rates = [];
+
+        foreach ($this->methods->findActiveWithoutTranslations() as $method) {
+            if ($method->minOrderGross() !== null || $method->maxOrderGross() !== null || $method->maxWeightGrams() !== null) {
+                continue;
+            }
+
+            try {
+                $driver = $this->drivers->make($method->driverCode());
+            } catch (InvalidDriverException) {
+                continue;
+            }
+
+            if ($driver::class !== FlatRate::class) {
+                continue;
+            }
+
+            foreach ($method->countries() ?? ($homeCountry === '' ? [] : [$homeCountry]) as $country) {
+                if (preg_match('/\A[A-Z]{2}\z/', $country) === 1 && ($offered === null || in_array($country, $offered, true))) {
+                    $rates[] = new FixedRate($country, $method->priceGross(), $method->freeFromGross());
+                }
+            }
+        }
+
+        return $rates;
     }
 
     private function quoteMethod(ShippingMethod $method, CartSummary $cart): ?ShippingQuote

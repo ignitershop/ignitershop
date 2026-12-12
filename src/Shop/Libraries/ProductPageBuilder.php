@@ -18,6 +18,7 @@ use IgniterShop\Shop\ViewModels\PageMeta;
 use IgniterShop\Shop\ViewModels\ProductJsonLd;
 use IgniterShop\Shop\ViewModels\ProductRating;
 use IgniterShop\Shop\ViewModels\ProductView;
+use IgniterShop\Shop\ViewModels\ShippingTerms;
 
 /**
  * Everything the product page shows around the product itself: SEO meta
@@ -50,6 +51,8 @@ final readonly class ProductPageBuilder
 
         helper('media');
 
+        $country = SellerSettings::homeCountry();
+
         return [
             'meta' => new PageMeta(
                 $product->metaTitle,
@@ -57,7 +60,7 @@ final readonly class ProductPageBuilder
                 $url,
                 $this->localeUrls->alternates('shop-product', array_map(static fn (string $slug): array => [$slug], $this->catalog->productSlugs($product->id))),
                 'product',
-                [ProductJsonLd::encode($product, $url, (string) setting('Shop.name'), self::jsonLdReviews($product), SellerSettings::homeCountry()), $breadcrumbs->jsonLd()],
+                [ProductJsonLd::encode($product, $url, (string) setting('Shop.name'), self::jsonLdReviews($product), $country, ShippingTerms::current($country)), $breadcrumbs->jsonLd()],
                 $product->mainImage(),
                 $product->name,
             ),
