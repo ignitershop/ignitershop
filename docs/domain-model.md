@@ -93,7 +93,7 @@ This is the v1 model of the shop. It was distilled from Lunar (Laravel), Sylius 
 | Table | Key columns |
 |---|---|
 | `orders` | id, public_id (ULID), number (unique, e.g. `2026000123`), customer_id, user_id (nullable), email, phone, status, payment_status, locale, subtotal_gross, discount_gross, discounts JSON, shipping_gross, payment_fee_gross, total_gross, total_vat, vat_breakdown JSON, seller_vat_payer, billing_address JSON, shipping_address JSON, shipping_method_code + shipping_method_name, tracking_number, tracking_url, payment_method_code + payment_method_name, coupon_code, note, terms_version, terms_accepted_at, ip_address, placed_at, timestamps |
-| `order_items` | id, order_id, variant_id (nullable, ON DELETE SET NULL), sku, name, variant_label, personalization (e.g. a text to print, verbatim), unit_price_gross, quantity, vat_rate (null when the seller was not a VAT payer), line_total_gross, line_vat, discount_gross, stock_deducted, is_made_to_measure (snapshot; excluded from withdrawal) |
+| `order_items` | id, order_id, variant_id (nullable, ON DELETE SET NULL), sku, name, variant_label, personalization (e.g. a text to print, verbatim), unit_price_gross, quantity, vat_rate (null when the seller was not a VAT payer), line_total_gross, line_vat, discount_gross, stock_deducted, is_made_to_measure (snapshot; excluded from withdrawal), lead_time_days (nullable snapshot of a made-to-order line's lead time; sets the dispatch date of the order page) |
 | `order_status_history` | order_id, field (`status`/`payment_status`), from_status, to_status, note, user_id (nullable), created_at |
 | `sequences` | name, year, last_value; incremented in a transaction with `SELECT … FOR UPDATE` |
 
