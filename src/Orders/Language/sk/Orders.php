@@ -39,6 +39,7 @@ return [
         'line_total'       => 'Spolu',
         'subtotal'         => 'Tovar',
         'shipping'         => 'Doprava',
+        'free'             => 'Zadarmo',
         'payment_fee'      => 'Poplatok za platbu',
         'discount'         => 'Zľava',
         'total'            => 'Spolu',

@@ -142,6 +142,19 @@ final class OrderMailerTest extends DatabaseTestCase
         $this->assertSame(Locales::default(), service('language')->getLocale());
     }
 
+    public function testTheConfirmationLabelsFreeShippingInsteadOfAZeroAmount(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $this->assertGreaterThan(0, (int) $order->shipping_gross);
+        db_connect()->table('orders')->where('id', $order->id)->update(['shipping_gross' => 0]);
+
+        (new OrderMailer())->send($order->id, OrderMailer::CONFIRMATION);
+
+        $body = (string) ($this->email->archive['body'] ?? '');
+        $this->assertStringContainsString(lang('Orders.fields.free'), $body);
+        $this->assertStringNotContainsString(format_money(0, Locales::default()), $body);
+    }
+
     public function testTheConfirmationOfAVatPayerShowsTheVat(): void
     {
         $this->sellerIsVatPayer();

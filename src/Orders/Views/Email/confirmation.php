@@ -51,7 +51,7 @@ $money = static fn (int $cents): string => format_money($cents, $locale);
     <?php endforeach; ?>
     <tr>
         <td style="<?= $cell; ?>"><?= esc(lang('Orders.fields.shipping')); ?> (<?= esc($order->shipping_method_name); ?>)</td>
-        <td style="<?= $right; ?>"><?= esc($money($order->shipping_gross)); ?></td>
+        <td style="<?= $right; ?>"><?= esc($order->shipping_gross > 0 ? $money($order->shipping_gross) : lang('Orders.fields.free')); ?></td>
     </tr>
     <?php if ($order->payment_fee_gross > 0) : ?>
         <tr>

@@ -39,6 +39,7 @@ return [
         'line_total'       => 'Total',
         'subtotal'         => 'Items',
         'shipping'         => 'Shipping',
+        'free'             => 'Free',
         'payment_fee'      => 'Payment fee',
         'discount'         => 'Discount',
         'total'            => 'Total',

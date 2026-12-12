@@ -130,6 +130,16 @@ final class CheckoutTest extends DatabaseTestCase
         }
     }
 
+    public function testFreeShippingIsLabelledInTheTotalsNotShownAsAZeroAmount(): void
+    {
+        $this->useCart($this->cart());
+
+        $result = $this->withHeaders(['HX-Request' => 'true'])
+            ->post('checkout/methods', $this->csrf(['shipping_method_code' => 'pickup', 'payment_method_code' => 'cash_on_delivery']));
+
+        $this->assertStringContainsString(lang('Checkout.shipping') . '</dt><dd>' . lang('Checkout.free') . '</dd>', (string) $result->response()->getBody());
+    }
+
     public function testWithoutACartGoesBackToTheCart(): void
     {
         $this->get('checkout')->assertRedirectTo(url_to('cart'));
