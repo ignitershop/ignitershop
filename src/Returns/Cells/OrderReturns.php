@@ -43,7 +43,7 @@ final class OrderReturns
             'withdrawals'      => $window->withdrawals($order),
             'complaints'       => model(ComplaintModel::class, false)->forOrder($order->id),
             'withdrawalUrl'    => $this->entryUrl('order-withdrawal', 'withdrawal-form', $order),
-            'complaintUrl'     => $order->isCancelled() || ! $shipped ? null : $this->entryUrl('order-complaint', 'complaint-form', $order),
+            'complaintUrl'     => $shipped ? $this->entryUrl('order-complaint', 'complaint-form', $order) : null,
             'withdrawalDays'   => config(ReturnsConfig::class)->withdrawalDays,
         ], ['saveData' => false]);
     }

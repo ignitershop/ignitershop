@@ -109,10 +109,21 @@ final class ReturnsPagesTest extends DatabaseTestCase
             $body = (string) $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->getBody();
 
             $this->assertMatchesRegularExpression('#class="btn btn-secondary"[^>]*data-withdrawal-button#', $body, $status->value);
-            $this->assertStringNotContainsString('btn-primary" data-withdrawal-button', $body, $status->value);
+            $this->assertDoesNotMatchRegularExpression('#class="btn btn-primary"[^>]*data-withdrawal-button#', $body, $status->value);
             $this->assertStringNotContainsString('data-complaint-link', $body, $status->value);
             $this->assertStringContainsString('data-order-returns', $body, $status->value);
         }
+    }
+
+    public function testACancelledOrderOffersNeitherButtonButKeepsTheReturnsCard(): void
+    {
+        $order = $this->moveOrderTo($this->placeOrder([$this->makeVariant('A-1', 1000) => 1]), Status::Cancelled);
+
+        $body = (string) $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->getBody();
+
+        $this->assertStringNotContainsString('data-withdrawal-button', $body);
+        $this->assertStringNotContainsString('data-complaint-link', $body);
+        $this->assertStringContainsString('data-order-returns', $body);
     }
 
     public function testACompletedOrderOffersBothButtonsAsAfterShipping(): void
