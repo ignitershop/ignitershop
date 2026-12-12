@@ -14,12 +14,15 @@ use JsonException;
  * for the format), and the shop's settings, content and pages when the
  * file has them (a catalog:export of a whole shop). Images are looked up
  * next to the file unless --images says where. --no-settings brings in
- * only the catalog, e.g. a supplier's file into a live shop.
+ * only the catalog, e.g. a supplier's file into a live shop. A relative path
+ * is taken from the project root.
  *
  * @internal
  */
 final class CatalogImport extends BaseCommand
 {
+    use ResolvesPath;
+
     protected $group       = 'Catalog';
     protected $name        = 'catalog:import';
     protected $description = 'Imports categories and products from a JSON file, and the shop\'s settings, content and pages when it has them; can run again (matches by name and SKU).';
@@ -35,7 +38,7 @@ final class CatalogImport extends BaseCommand
 
     public function run(array $params): int
     {
-        $file = (string) ($params[0] ?? '');
+        $file = $this->resolvePath((string) ($params[0] ?? ''));
 
         if ($file === '' || ! is_file($file) || ! is_readable($file)) {
             CLI::error(lang('Catalog.import.noFile', [$file]));
@@ -57,13 +60,13 @@ final class CatalogImport extends BaseCommand
             return EXIT_USER_INPUT;
         }
 
-        $images   = CLI::getOption('images');
+        $images   = $this->option($params, 'images');
         $importer = new CatalogImporter();
         $stats    = $importer->import(
             $catalog,
-            is_string($images) ? $images : dirname($file),
-            CLI::getOption('replace-images') !== null,
-            CLI::getOption('no-settings') === null,
+            is_string($images) && $images !== '' ? $this->resolvePath($images) : dirname($file),
+            $this->option($params, 'replace-images') !== null,
+            $this->option($params, 'no-settings') === null,
         );
 
         foreach ($importer->log as $line) {

@@ -154,6 +154,8 @@ Enter products in the admin, or import a catalogue with its images:
 php spark catalog:import path/to/catalog.json
 ```
 
+A relative path is taken from the project root, not from `public/` where spark runs.
+
 `catalog:export` writes the same format from an existing shop ([Catalog import and export](catalog-import.md)), together with the shop's settings (name, logo, menu, home and about page, seller details), the pictures they use and the content pages, so importing that folder brings up the whole shop. `--no-settings` imports only the catalogue.
 
 ## 7. What else belongs to the installation
