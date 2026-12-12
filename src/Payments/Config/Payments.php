@@ -21,9 +21,11 @@ use IgniterShop\Payments\Libraries\OrderNumberReference;
 class Payments extends BaseConfig
 {
     /**
-     * Placeholder only. The real account is set in .env, never in code.
+     * The account of a bank transfer when the shop settings (Seller.iban)
+     * have none. Set it in .env, never in code. Empty: bank transfer is
+     * not offered until an IBAN is set here or in the settings.
      */
-    public string $bankIban = 'XX00 0000 0000 0000 0000 0000';
+    public string $bankIban = '';
 
     public string $bankBic         = '';
     public string $bankBeneficiary = '';

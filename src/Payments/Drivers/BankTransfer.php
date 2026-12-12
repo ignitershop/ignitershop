@@ -6,7 +6,7 @@ namespace IgniterShop\Payments\Drivers;
 
 use Closure;
 use IgniterShop\Payments\Config\Payments;
-use IgniterShop\Payments\Contracts\PaymentDriverInterface;
+use IgniterShop\Payments\Contracts\ConfigurablePaymentDriverInterface;
 use IgniterShop\Payments\Data\PaymentContext;
 use IgniterShop\Payments\Data\PaymentInstruction;
 use IgniterShop\Payments\Entities\PaymentMethod;
@@ -20,8 +20,11 @@ use IgniterShop\Payments\Libraries\PaymentReference;
  * (setting('Seller.iban'), 'Seller.bic', 'Seller.bankBeneficiary'). Without an
  * IBAN there, the whole account comes from this domain's config (.env),
  * so an IBAN is never paired with another account's BIC or holder.
+ *
+ * With no IBAN in either place the method is not configured: it is not
+ * offered at the cart or the checkout, and the dashboard says so.
  */
-class BankTransfer implements PaymentDriverInterface
+class BankTransfer implements ConfigurablePaymentDriverInterface
 {
     /**
      * Stored in the `driver` column; never change it.
@@ -47,6 +50,11 @@ class BankTransfer implements PaymentDriverInterface
     public function label(): string
     {
         return lang('Payments.drivers.bankTransfer');
+    }
+
+    public function isConfigured(): bool
+    {
+        return $this->settingString('Seller.iban') !== '' || trim($this->config->bankIban) !== '';
     }
 
     public function start(PaymentMethod $method, PaymentContext $context): PaymentInstruction

@@ -24,7 +24,9 @@ use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Testing\Locales;
 use IgniterShop\Testing\Orders\OrderFixtures;
 use IgniterShop\Testing\Orders\SignsUrls;
+use IgniterShop\Testing\SampleIban;
 use Michalsn\CodeIgniterSignedUrl\Config\SignedUrl as SignedUrlConfig;
+use Tests\Support\Payments\BankAccountFixtures;
 use Tests\Support\Payments\FakePaymentQrProvider;
 use Tests\Support\Settings\VatModeFixtures;
 
@@ -34,6 +36,7 @@ use Tests\Support\Settings\VatModeFixtures;
 final class OrderPageTest extends DatabaseTestCase
 {
     use AuthenticationTesting;
+    use BankAccountFixtures;
     use CartFixtures;
     use FeatureTestTrait;
     use OrderFixtures;
@@ -55,6 +58,7 @@ final class OrderPageTest extends DatabaseTestCase
         auth()->logout();
         $this->restoreSigningKey();
         $this->forgetVatMode();
+        $this->forgetBankAccount();
 
         parent::tearDown();
     }
@@ -108,6 +112,47 @@ final class OrderPageTest extends DatabaseTestCase
         $this->assertStringNotContainsString('<svg role="img"', $result->getBody());
     }
 
+    public function testAnOrderPlacedWithBankTransferStillShowsItsAccountWhenTheShopHasNoneNow(): void
+    {
+        $iban  = SampleIban::generate();
+        $order = $this->order();
+        $this->db->table('payments')->where('order_id', $order->id)->update(['payload' => json_encode([
+            'type'        => 'offline',
+            'message_key' => 'Payments.bankTransfer.instructions',
+            'details'     => ['iban' => $iban, 'reference' => $order->number, 'amount_gross' => $order->total_gross, 'due_days' => 7, 'order_number' => $order->number],
+        ], JSON_THROW_ON_ERROR)]);
+        $this->withoutBankAccount();
+
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertOK();
+        $result->assertSee($iban);
+        $result->assertSee(lang('Orders.payment.details.reference'));
+    }
+
+    public function testAnOrderWithoutAnIbanInItsInstructionsShowsNoEmptyRowAndNoQr(): void
+    {
+        config(Payments::class)->qrProviders = [FakePaymentQrProvider::class];
+        $order                               = $this->order();
+        $this->db->table('payments')->where('order_id', $order->id)->update(['payload' => json_encode([
+            'type'        => 'offline',
+            'message_key' => 'Payments.bankTransfer.instructions',
+            'details'     => ['iban' => '', 'reference' => $order->number, 'amount_gross' => $order->total_gross, 'due_days' => 7, 'order_number' => $order->number],
+        ], JSON_THROW_ON_ERROR)]);
+
+        $payment      = model(PaymentModel::class, false)->firstPayment($order->id);
+        $instructions = PaymentInstructions::present($payment, Locales::default(), $order->currency);
+
+        $this->assertNotNull($instructions);
+        $this->assertNotInstanceOf(PaymentQr::class, $instructions['qr']);
+        $this->assertNotContains(lang('Orders.payment.details.iban'), array_column($instructions['rows'], 'label'));
+
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+        $result->assertOK();
+        $result->assertSee(lang('Orders.payment.details.reference'));
+        $this->assertStringNotContainsString('data-payment-qr', $result->getBody());
+    }
+
     public function testTheQrCarriesTheOrdersPayment(): void
     {
         config(Payments::class)->qrProviders = [FakePaymentQrProvider::class];
@@ -120,7 +165,7 @@ final class OrderPageTest extends DatabaseTestCase
         $this->assertInstanceOf(PaymentQr::class, $instructions['qr']);
         // No seller name and no configured beneficiary: the field stays empty
         $this->assertSame(
-            'FAKEQR|XX0000000000000000000000||' . $order->total_gross . '|EUR|' . $order->number . '||' . lang('Payments.paymentQr.note', [$order->number]),
+            'FAKEQR|' . str_replace(' ', '', (string) config(Payments::class)->bankIban) . '||' . $order->total_gross . '|EUR|' . $order->number . '||' . lang('Payments.paymentQr.note', [$order->number]),
             $instructions['qr']->payload,
         );
 

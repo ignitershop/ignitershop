@@ -201,7 +201,7 @@ deptrac:
     Tax: [Core, AdminContracts, Audit, Languages, Settings]
     Catalog: [Core, AdminContracts, Audit, Languages, Media, Search, Tax]
     Shipping: [Core, Audit, Catalog, Languages]
-    Payments: [Core, Audit, Catalog, Languages, Shipping]
+    Payments: [Core, AdminContracts, Audit, Catalog, Languages, Shipping]
     Customers: [Core, AdminContracts, Users]
 
     # Buying.

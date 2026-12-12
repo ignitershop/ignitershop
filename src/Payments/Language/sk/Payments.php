@@ -69,6 +69,11 @@ return [
             'defaultName'     => 'Názov v predvolenom jazyku je povinný.',
         ],
     ],
+    'notice' => [
+        'title'  => 'Bankový prevod nemá nastavený účet',
+        'text'   => 'Bankový prevod je zapnutý, ale nie je nastavený IBAN, preto ho zákazníci nemôžu vybrať. Zadajte IBAN v časti Nastavenia › Firemné údaje (alebo nastavte payments.bankIban v .env).',
+        'action' => 'Nastaviť IBAN',
+    ],
     'coverage' => [
         'methods' => 'Spôsoby platby',
     ],

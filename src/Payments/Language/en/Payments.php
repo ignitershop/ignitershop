@@ -69,6 +69,11 @@ return [
             'defaultName'     => 'The name in the default language is required.',
         ],
     ],
+    'notice' => [
+        'title'  => 'Bank transfer has no account set',
+        'text'   => 'Bank transfer is enabled, but no IBAN is set, so customers cannot choose it. Enter the IBAN in Settings › Company details (or set payments.bankIban in .env).',
+        'action' => 'Set the IBAN',
+    ],
     'coverage' => [
         'methods' => 'Payment methods',
     ],

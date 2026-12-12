@@ -20,11 +20,14 @@ Payment methods are rows in `payment_methods` (admin: **Administrácia → Platb
 - `isOnline()`, `supportsRefund()`.
 - `requiresPrepayment(): bool`: whether the customer pays before the goods are sent (bank transfer and gateways: true; cash on delivery: false). Orders with such a method that stay pending and unpaid are cancelled after `Orders::$unpaidOrderLifetime` days (see [Order management](order-management.md#unpaid-orders)); return false for a method whose money is collected later.
 
-`IgniterShop\Payments\Contracts\OnlinePaymentDriverInterface` (gateways) adds:
+`IgniterShop\Payments\Contracts\ConfigurablePaymentDriverInterface` is optional, for a driver that needs something before it can take payments: `isConfigured(): bool`. A method whose driver is not configured is left out of the cart and the checkout, a cart that still holds it pays no fee for it and cannot be placed, and `PaymentService::start()` refuses it with `UnknownPaymentMethodException`. Orders already placed keep their payment instructions. A driver that needs nothing (cash on delivery) does not implement it.
+
+`BankTransfer` implements it: it is configured when `Seller.iban` (Settings) or `payments.bankIban` (`.env`) is not empty, and `bankIban` is empty by default. **A shop that never set an IBAN therefore does not offer bank transfer** until it does; while the method is active and has no account, the admin dashboard shows a notice (`Libraries\BankAccountNotice`) linking to the settings.
+
+`IgniterShop\Payments\Contracts\OnlinePaymentDriverInterface` (gateways) extends it, so an unconfigured gateway (credentials missing) is not offered at checkout, and adds:
 
 | Method | What it does |
 |---|---|
-| `isConfigured(): bool` | Credentials present; an unconfigured gateway is not offered at checkout. |
 | `createPayment(PaymentMethod, PaymentContext): GatewayPayment` | Creates the payment at the gateway: its transaction id, the https URL to send the customer to, the reference (variable symbol), amount and currency. |
 | `verifyNotification(GatewayNotification): string` | Proves a notification comes from the gateway (signature, or sender address and credentials) and returns the transaction id it names. Throws `NotificationRejectedException` otherwise. |
 | `fetchStatus(string $externalId): GatewayPaymentStatus` | The authoritative state from the gateway: `GatewayStatus` (pending, authorized, paid, cancelled), the raw status, amount, currency, reference, instrument, test flag. |

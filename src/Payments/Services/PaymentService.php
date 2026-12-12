@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IgniterShop\Payments\Services;
 
+use IgniterShop\Payments\Contracts\ConfigurablePaymentDriverInterface;
 use IgniterShop\Payments\Contracts\OnlinePaymentDriverInterface;
 use IgniterShop\Payments\Data\PaymentContext;
 use IgniterShop\Payments\Data\PaymentInstruction;
@@ -33,7 +34,8 @@ final readonly class PaymentService
     /**
      * Active payment methods in display order, limited to those that can be
      * combined with the shipping method when one is given. Methods with an
-     * invalid driver are left out and logged.
+     * invalid driver or an unconfigured one (no gateway credentials, no
+     * bank account) are left out; the invalid ones are logged.
      *
      * @return list<PaymentOption>
      */
@@ -78,7 +80,14 @@ final readonly class PaymentService
             throw UnknownPaymentMethodException::forCode($code);
         }
 
-        return $this->drivers->make($method->driverCode())->start($method, $context);
+        $driver = $this->drivers->make($method->driverCode());
+
+        // The same rule as at the cart: a method that is not offered cannot be started.
+        if ($driver instanceof ConfigurablePaymentDriverInterface && ! $driver->isConfigured()) {
+            throw UnknownPaymentMethodException::forCode($code);
+        }
+
+        return $driver->start($method, $context);
     }
 
     /**
@@ -138,8 +147,9 @@ final readonly class PaymentService
             return null;
         }
 
-        // A gateway without its credentials (.env) cannot take payments.
-        if ($driver instanceof OnlinePaymentDriverInterface && ! $driver->isConfigured()) {
+        // A gateway without its credentials, a bank transfer without an
+        // account, cannot take payments.
+        if ($driver instanceof ConfigurablePaymentDriverInterface && ! $driver->isConfigured()) {
             return null;
         }
 

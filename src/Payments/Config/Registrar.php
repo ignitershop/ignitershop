@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace IgniterShop\Payments\Config;
 
+use IgniterShop\Payments\Libraries\BankAccountNotice;
 use IgniterShop\Payments\Libraries\GatewayContentSecurity;
 use IgniterShop\Payments\Libraries\PaymentMethodCoverage;
 
 /**
- * Adds the domain to the admin sidebar, and the origins of the registered
- * gateways to the Content-Security-Policy.
+ * Adds the domain to the admin sidebar, the origins of the registered
+ * gateways to the Content-Security-Policy, and the dashboard notice of a
+ * bank transfer without an account.
  *
  * @internal
  */
@@ -62,6 +64,18 @@ final class Registrar
             'coverageProviders' => [
                 ['class' => PaymentMethodCoverage::class, 'order' => 40],
             ],
+        ];
+    }
+
+    /**
+     * The dashboard notice of a bank transfer without an IBAN.
+     *
+     * @return array{noticeProviders: list<class-string>}
+     */
+    public static function Dashboard(): array
+    {
+        return [
+            'noticeProviders' => [BankAccountNotice::class],
         ];
     }
 }

@@ -24,14 +24,8 @@ use IgniterShop\Payments\Exceptions\NotificationRejectedException;
  * notification only names a transaction (verifyNotification()); its state
  * always comes from fetchStatus(). Amounts are in minor units (cents).
  */
-interface OnlinePaymentDriverInterface extends PaymentDriverInterface
+interface OnlinePaymentDriverInterface extends ConfigurablePaymentDriverInterface
 {
-    /**
-     * Whether the driver has the credentials it needs; an unconfigured
-     * gateway is not offered at checkout.
-     */
-    public function isConfigured(): bool;
-
     /**
      * Creates a payment at the gateway for the order in the context.
      *
