@@ -19,14 +19,16 @@ use IgniterShop\Returns\Exceptions\ReturnsException;
 use IgniterShop\Returns\Libraries\ComplaintPhotos;
 use IgniterShop\Returns\Libraries\ReturnsMailer;
 use IgniterShop\Returns\Models\ComplaintModel;
+use IgniterShop\Returns\Models\ComplaintPhotoModel;
 use Michalsn\CodeIgniterUuid\Uuid;
 use Throwable;
 
 /**
  * Submits complaints and changes their status.
  *
- * submit() stores the photo first (when there is one), then numbers and
- * writes the complaint in one transaction, and queues the confirmation to
+ * submit() stores the photos first (when there are any; if one is refused,
+ * the ones already stored are deleted again), then numbers and writes the
+ * complaint and its photo rows in one transaction, and queues the confirmation to
  * the customer (with the handling deadline) and the notification to the
  * seller. changeStatus() follows ComplaintStatus; a final status needs a
  * resolution text. It fires `complaint.statusChanged` (Complaint, from,
@@ -46,6 +48,7 @@ final readonly class ComplaintService
     private BaseConnection $db;
 
     private ComplaintModel $complaints;
+    private ComplaintPhotoModel $photoRows;
     private ComplaintNumberGenerator $numbers;
     private ComplaintPhotos $photos;
     private ReturnsMailer $mailer;
@@ -55,17 +58,18 @@ final readonly class ComplaintService
         $this->config     = $config ?? config(ReturnsConfig::class);
         $this->db         = db_connect();
         $this->complaints = model(ComplaintModel::class, false);
+        $this->photoRows  = model(ComplaintPhotoModel::class, false);
         $this->numbers    = new ComplaintNumberGenerator($this->db);
         $this->photos     = $photos ?? new ComplaintPhotos($this->config);
         $this->mailer     = $mailer ?? new ReturnsMailer();
     }
 
     /**
-     * @param string|null $photo a readable uploaded file, or null for none
+     * @param list<string> $photos readable uploaded files, at most Returns::$photoMaxCount
      *
      * @throws ReturnsException
      */
-    public function submit(Order $order, int $orderItemId, string $description, string $desiredResolution, ?string $photo, ?string $ipAddress, string $locale): Complaint
+    public function submit(Order $order, int $orderItemId, string $description, string $desiredResolution, array $photos, ?string $ipAddress, string $locale): Complaint
     {
         if ($order->isCancelled()) {
             throw ReturnsException::forKey('order', 'orderCancelled');
@@ -85,10 +89,14 @@ final readonly class ComplaintService
             throw ReturnsException::forKey('desired_resolution', 'desiredResolution');
         }
 
-        $photoPath = $photo === null ? null : $this->photos->store($photo);
+        if (count($photos) > $this->config->photoMaxCount) {
+            throw ReturnsException::withErrors(['photo' => lang('Returns.errors.photoTooMany', [$this->config->photoMaxCount])]);
+        }
+
+        $paths = $this->storePhotos($photos);
 
         try {
-            $id = $this->transaction($this->db, function () use ($order, $item, $description, $resolution, $photoPath, $ipAddress, $locale): int {
+            $id = $this->transaction($this->db, function () use ($order, $item, $description, $resolution, $paths, $ipAddress, $locale): int {
                 $now = Time::now();
                 $id  = $this->complaints->insert([
                     'public_id'          => (new Uuid())->ulid()->toBase32(),
@@ -100,24 +108,31 @@ final readonly class ComplaintService
                     'variant_label'      => $item->variant_label,
                     'description'        => $description,
                     'desired_resolution' => $resolution->value,
-                    'photo_path'         => $photoPath,
-                    'status'             => ComplaintStatus::Received->value,
-                    'name'               => mb_substr(trim((string) ($order->billing_address['name'] ?? '')), 0, 255),
-                    'email'              => $order->email,
-                    'locale'             => in_array($locale, config('App')->supportedLocales, true) ? $locale : $order->locale,
-                    'ip_address'         => $ipAddress,
-                    'submitted_at'       => $now->toDateTimeString(),
-                    'due_at'             => $now->addDays($this->config->complaintDays)->toDateTimeString(),
+                    // The first photo also stays in the old column, see the migration
+                    'photo_path'   => $paths[0] ?? null,
+                    'status'       => ComplaintStatus::Received->value,
+                    'name'         => mb_substr(trim((string) ($order->billing_address['name'] ?? '')), 0, 255),
+                    'email'        => $order->email,
+                    'locale'       => in_array($locale, config('App')->supportedLocales, true) ? $locale : $order->locale,
+                    'ip_address'   => $ipAddress,
+                    'submitted_at' => $now->toDateTimeString(),
+                    'due_at'       => $now->addDays($this->config->complaintDays)->toDateTimeString(),
                 ]);
 
                 if ($id === false) {
                     throw ReturnsException::withErrors($this->complaints->errors());
                 }
 
+                foreach ($paths as $position => $path) {
+                    if ($this->photoRows->insert(['complaint_id' => $id, 'path' => $path, 'position' => $position]) === false) {
+                        throw ReturnsException::withErrors($this->photoRows->errors());
+                    }
+                }
+
                 return (int) $id;
             });
         } catch (Throwable $e) {
-            $this->photos->delete($photoPath);
+            $this->deleteFiles($paths);
 
             throw $e;
         }
@@ -174,6 +189,43 @@ final readonly class ComplaintService
         $this->mailer->queue(ReturnsMailer::COMPLAINT, $complaint->id, ReturnsMailer::STATUS);
 
         return $complaint;
+    }
+
+    /**
+     * Stores every file or none: when one is refused, the ones stored
+     * before it are deleted again.
+     *
+     * @param list<string> $files
+     *
+     * @return list<string> the stored paths, in the order of the files
+     *
+     * @throws ReturnsException
+     */
+    private function storePhotos(array $files): array
+    {
+        $paths = [];
+
+        try {
+            foreach ($files as $file) {
+                $paths[] = $this->photos->store($file);
+            }
+        } catch (Throwable $e) {
+            $this->deleteFiles($paths);
+
+            throw $e;
+        }
+
+        return $paths;
+    }
+
+    /**
+     * @param list<string> $paths
+     */
+    private function deleteFiles(array $paths): void
+    {
+        foreach ($paths as $path) {
+            $this->photos->delete($path);
+        }
     }
 
     /**

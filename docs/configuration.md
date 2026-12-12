@@ -608,6 +608,7 @@ CodeIgniter's own `Config\Email` (`.env`: `email.*`) is where the default `env` 
 | `attemptsPerMinute` | `int` | `10` |  | POSTs per minute and IP address on the public forms. |
 | `mailQueue` | `string` | `"emails"` |  | Queue of the e-mails. |
 | `perPage` | `int` | `25` |  | Records per page in the admin lists. |
+| `photoMaxCount` | `int` | `5` |  | Most photos on one complaint; the limits below apply to each file. |
 | `photoPath` | `string` | `"WRITEPATH/complaints/"` |  | Complaint photos: stored outside the web root, re-encoded as JPEG. |
 | `photoMaxBytes` | `int` | `10485760` |  | Largest accepted photo, in bytes. |
 | `photoMaxSide` | `int` | `8000` |  | Longest accepted side of a complaint photo, in pixels. |

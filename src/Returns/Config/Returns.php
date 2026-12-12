@@ -93,6 +93,12 @@ class Returns extends BaseConfig
     public string $photoPath = WRITEPATH . 'complaints/';
 
     /**
+     * Most photos on one complaint. The form takes several at once; the
+     * checks below apply to each file.
+     */
+    public int $photoMaxCount = 5;
+
+    /**
      * Largest accepted photo, in bytes.
      */
     public int $photoMaxBytes = 10 * 1024 * 1024;

@@ -12,16 +12,18 @@ use IgniterShop\Orders\Entities\Order;
 use IgniterShop\Orders\Models\OrderModel;
 use IgniterShop\Returns\Config\Returns as ReturnsConfig;
 use IgniterShop\Returns\Entities\Complaint;
+use IgniterShop\Returns\Entities\ComplaintPhoto;
 use IgniterShop\Returns\Enums\ComplaintStatus;
 use IgniterShop\Returns\Exceptions\ReturnsException;
 use IgniterShop\Returns\Libraries\ComplaintPhotos;
 use IgniterShop\Returns\Libraries\GatewayRefund;
 use IgniterShop\Returns\Models\ComplaintModel;
+use IgniterShop\Returns\Models\ComplaintPhotoModel;
 use IgniterShop\Returns\Services\ComplaintService;
 
 /**
  * Admin screens of complaints: the register (status changes inline
- * through htmx), the detail with the photo, and status changes.
+ * through htmx), the detail with the photos, and status changes.
  */
 class ComplaintController extends BaseController
 {
@@ -55,6 +57,7 @@ class ComplaintController extends BaseController
 
         return view('IgniterShop\Returns\Views\Admin\complaints\show', [
             'complaint' => $complaint,
+            'photos'    => model(ComplaintPhotoModel::class, false)->forComplaint($complaint->id),
             'order'     => $order,
             'next'      => $complaint->status()->next(),
             'refund'    => (new GatewayRefund())->form($order),
@@ -80,24 +83,27 @@ class ComplaintController extends BaseController
     }
 
     /**
-     * GET admin/complaints/{id}/photo: the stored JPEG, never from the
-     * web root.
+     * GET admin/complaints/{id}/photo: the first photo, the address the
+     * single-photo views used.
      */
     public function photo(string $id): ResponseInterface
     {
         $complaint = $this->complaint($id);
-        $file      = (new ComplaintPhotos())->file($complaint->photo_path);
+        $first     = model(ComplaintPhotoModel::class, false)->forComplaint($complaint->id)[0] ?? null;
 
-        if ($file === null) {
-            throw PageNotFoundException::forPageNotFound();
-        }
+        return $this->image($complaint, $first?->path);
+    }
 
-        return $this->response
-            ->setHeader('Content-Type', 'image/jpeg')
-            ->setHeader('Content-Disposition', 'inline; filename="' . $complaint->number . '.jpg"')
-            ->setHeader('X-Content-Type-Options', 'nosniff')
-            ->setHeader('Cache-Control', 'private, no-store')
-            ->setBody((string) file_get_contents($file));
+    /**
+     * GET admin/complaints/{id}/photos/{photo id}: a stored JPEG, never
+     * from the web root, only of this complaint.
+     */
+    public function photoFile(string $id, string $photoId): ResponseInterface
+    {
+        $complaint = $this->complaint($id);
+        $photo     = model(ComplaintPhotoModel::class, false)->where('complaint_id', $complaint->id)->find((int) $photoId);
+
+        return $this->image($complaint, $photo instanceof ComplaintPhoto ? $photo->path : null);
     }
 
     /**
@@ -168,6 +174,22 @@ class ComplaintController extends BaseController
     private static function query(mixed $value): string
     {
         return is_string($value) ? mb_substr(trim($value), 0, 100) : '';
+    }
+
+    private function image(Complaint $complaint, ?string $path): ResponseInterface
+    {
+        $file = (new ComplaintPhotos())->file($path);
+
+        if ($file === null) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        return $this->response
+            ->setHeader('Content-Type', 'image/jpeg')
+            ->setHeader('Content-Disposition', 'inline; filename="' . $complaint->number . '.jpg"')
+            ->setHeader('X-Content-Type-Options', 'nosniff')
+            ->setHeader('Cache-Control', 'private, no-store')
+            ->setBody((string) file_get_contents($file));
     }
 
     private function complaint(string $id): Complaint

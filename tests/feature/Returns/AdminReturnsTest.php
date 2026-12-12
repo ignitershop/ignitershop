@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Returns;
 
+use CodeIgniter\Exceptions\PageNotFoundException;
 use IgniterShop\Orders\Entities\Order;
 use IgniterShop\Orders\Enums\Status;
 use IgniterShop\Orders\Models\OrderModel;
@@ -12,6 +13,7 @@ use IgniterShop\Returns\Config\Returns as ReturnsConfig;
 use IgniterShop\Returns\Entities\Complaint;
 use IgniterShop\Returns\Entities\Withdrawal;
 use IgniterShop\Returns\Libraries\ReturnsMailer;
+use IgniterShop\Returns\Models\ComplaintPhotoModel;
 use IgniterShop\Returns\Services\ComplaintService;
 use IgniterShop\Returns\Services\WithdrawalService;
 use IgniterShop\Testing\AdminFeatureTestCase;
@@ -106,12 +108,22 @@ final class AdminReturnsTest extends AdminFeatureTestCase
         $complaintDetail = $this->actingAs($admin)->get('admin/complaints/' . $complaint->id);
         $complaintDetail->assertOK();
         $complaintDetail->assertSee('The leg is cracked.');
-        $this->assertStringContainsString('data-complaint-photo', (string) $complaintDetail->getBody());
+        $this->assertSame(2, substr_count((string) $complaintDetail->getBody(), 'data-complaint-photo'));
 
-        $photo = $this->actingAs($admin)->get('admin/complaints/' . $complaint->id . '/photo');
-        $photo->assertOK();
-        $photo->assertHeader('Content-Type', 'image/jpeg');
-        $photo->assertHeader('X-Content-Type-Options', 'nosniff');
+        $photos = model(ComplaintPhotoModel::class, false)->forComplaint($complaint->id);
+        $this->assertCount(2, $photos);
+
+        foreach (['admin/complaints/' . $complaint->id . '/photo', ...array_map(static fn ($photo): string => 'admin/complaints/' . $complaint->id . '/photos/' . $photo->id, $photos)] as $uri) {
+            $photo = $this->actingAs($admin)->get($uri);
+            $photo->assertOK();
+            $photo->assertHeader('Content-Type', 'image/jpeg');
+            $photo->assertHeader('X-Content-Type-Options', 'nosniff');
+        }
+
+        // Another complaint's photo is not reachable through this one
+        $other = $this->complaint();
+        $this->expectException(PageNotFoundException::class);
+        $this->actingAs($admin)->get('admin/complaints/' . $other->id . '/photos/' . $photos[0]->id);
     }
 
     public function testAnInlineStatusChangeAnswersWithTheList(): void
@@ -191,7 +203,7 @@ final class AdminReturnsTest extends AdminFeatureTestCase
         $order  = $this->placeOrder([$this->makeVariant('C-' . bin2hex(random_bytes(3)), 1000) => 1]);
         $itemId = (int) $this->grabFromDatabase('order_items', 'id', ['order_id' => $order->id]);
 
-        return (new ComplaintService())->submit($order, $itemId, 'The leg is cracked.', 'repair', $this->images->jpeg(400, 300), null, Locales::default());
+        return (new ComplaintService())->submit($order, $itemId, 'The leg is cracked.', 'repair', [$this->images->jpeg(400, 300), $this->images->jpeg(300, 200, 'second.jpg')], null, Locales::default());
     }
 
     private function orderOf(int $orderId): Order
