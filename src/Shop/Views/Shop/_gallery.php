@@ -30,6 +30,7 @@ $count = count($images);
                     <?= $this->setVar('image', $image)
                         ->setVar('sizes', '(min-width: 768px) 560px, 100vw')
                         ->setVar('eager', $index === 0)
+                        ->setVar('deferred', false)
                         ->setVar('class', 'gallery-image h-full w-full object-cover')
                         ->include('IgniterShop\Shop\Views\Shop\_picture'); ?>
                 </a>

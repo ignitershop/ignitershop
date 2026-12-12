@@ -67,7 +67,7 @@ $hasFacets = $listing->facets !== null && ($listing->facets->groups !== [] || $l
         <?php else: ?>
             <ul class="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
                 <?php foreach ($listing->cards() as $card): ?>
-                    <?= $this->setVar('card', $card)->include('IgniterShop\Shop\Views\Shop\_card'); ?>
+                    <?= $this->setVar('card', $card)->setVar('sizes', '(min-width: 1280px) 380px, (min-width: 1024px) calc(33vw - 32px), 50vw')->include('IgniterShop\Shop\Views\Shop\_card'); ?>
                 <?php endforeach; ?>
             </ul>
         <?php endif; ?>
