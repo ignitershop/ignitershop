@@ -58,6 +58,18 @@ class Auth extends ShieldAuth
     public int $email2FAMaxAttempts = 5;
 
     /**
+     * Wrong codes a user may enter in all, across codes, within
+     * $email2FAUserAttemptsWindow seconds before the pending login ends
+     * and the password is asked again.
+     */
+    public int $email2FAUserMaxAttempts = 15;
+
+    /**
+     * Seconds after the last wrong code that the count above is kept.
+     */
+    public int $email2FAUserAttemptsWindow = HOUR;
+
+    /**
      * Seconds an account activation code is valid after it is created.
      */
     public int $emailActivateLifetime = 30 * MINUTE;

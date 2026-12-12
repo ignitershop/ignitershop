@@ -20,6 +20,8 @@ return [
     'twoFactor' => [
         'expired'         => 'Platnosť kódu vypršala. Vyžiadajte si nový.',
         'tooManyAttempts' => 'Príliš veľa nesprávnych kódov. Vyžiadajte si nový.',
+        'wait'            => 'Kód sme vám práve poslali. Pozrite si e-mail alebo si o pár minút vyžiadajte nový.',
+        'loginAgain'      => 'Príliš veľa nesprávnych kódov. Prihláste sa znova.',
     ],
     'activation' => [
         'expired'         => 'Kód už nie je platný. Nový vám posielame e-mailom; ak nepríde, o pár minút túto stránku obnovte.',

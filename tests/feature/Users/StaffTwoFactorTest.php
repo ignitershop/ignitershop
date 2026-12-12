@@ -10,7 +10,9 @@ use CodeIgniter\Shield\Authentication\Authenticators\Session;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Models\UserIdentityModel;
 use CodeIgniter\Test\FeatureTestTrait;
+use CodeIgniter\Test\Mock\MockEmail;
 use CodeIgniter\Test\TestResponse;
+use Config\Email;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Users\Authentication\StaffEmail2FA;
 use IgniterShop\Users\Models\UserModel;
@@ -29,6 +31,11 @@ final class StaffTwoFactorTest extends DatabaseTestCase
 
     private const string PASSWORD = 'correct-horse-battery-9';
 
+    /**
+     * @var MockEmail&object{sent: int}
+     */
+    private MockEmail $email;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -37,12 +44,25 @@ final class StaffTwoFactorTest extends DatabaseTestCase
         // The throttler keeps the cache it was created with; give it this
         // test's mock cache so the login rate limit starts over.
         Services::resetSingle('throttler');
+
+        $this->email = new class (config(Email::class)) extends MockEmail {
+            public int $sent = 0;
+
+            public function send($autoClear = true)
+            {
+                $this->sent++;
+
+                return parent::send($autoClear);
+            }
+        };
+        Services::injectMock('email', $this->email);
     }
 
     protected function tearDown(): void
     {
         $_SESSION = [];
         Services::resetSingle('auth');
+        Services::resetSingle('email');
 
         parent::tearDown();
     }
@@ -153,6 +173,166 @@ final class StaffTwoFactorTest extends DatabaseTestCase
         // The old code no longer works either
         $this->postForm('auth/a/verify', ['token' => $code])->assertRedirectTo(url_to('auth-action-show'));
         $this->assertFalse($this->auth()->loggedIn());
+    }
+
+    public function testOpeningTheCodePageKeepsTheCodeAndItsTries(): void
+    {
+        $admin = $this->user('admin');
+        $this->login($admin);
+        $this->sendCode($admin);
+        $code  = (string) $this->code($admin);
+        $wrong = $code === '111111' ? '222222' : '111111';
+
+        $this->withSession($_SESSION)->get('auth/a/show')->assertOK();
+        $this->assertSame($code, $this->code($admin));
+
+        for ($i = 0; $i < (int) setting('Auth.email2FAMaxAttempts'); $i++) {
+            $this->postForm('auth/a/verify', ['token' => $wrong]);
+        }
+
+        // A minute later, past the per-IP rate limit of the auth routes
+        Time::setTestNow(Time::now()->addMinutes(1));
+
+        try {
+            $this->withSession($_SESSION)->get('auth/a/show')->assertOK();
+            $this->assertNull($this->code($admin));
+
+            $result = $this->postForm('auth/a/verify', ['token' => $wrong]);
+        } finally {
+            Time::setTestNow();
+        }
+
+        $result->assertRedirect();
+        $this->assertFalse($this->auth()->loggedIn());
+
+        if ($this->auth()->isPending()) {
+            $result->assertSessionHas('error', lang('Users.twoFactor.tooManyAttempts'));
+        }
+
+        $this->assertSame(1, $this->email->sent);
+    }
+
+    public function testTheCodeIsMailedOnceAndLogsTheAdminIn(): void
+    {
+        $admin = $this->user('admin');
+        $this->login($admin);
+        $code = $this->code($admin);
+
+        $page = $this->withSession($_SESSION)->get('auth/a/show');
+        $page->assertOK();
+        $page->assertSee(lang('Auth.send'));
+        $this->assertSame($code, $this->code($admin));
+        $this->assertSame(0, $this->email->sent);
+
+        $this->postForm('auth/a/handle', ['email' => $admin->email])->assertOK();
+        $this->assertSame(1, $this->email->sent);
+
+        $this->postForm('auth/a/verify', ['token' => $this->code($admin)])->assertRedirect();
+        $this->assertTrue($this->auth()->loggedIn());
+    }
+
+    public function testANewCodeIsMailedOnlyAfterTheCooldown(): void
+    {
+        $admin = $this->user('admin');
+        $this->login($admin);
+        $this->sendCode($admin);
+        $code  = (string) $this->code($admin);
+        $wrong = $code === '111111' ? '222222' : '111111';
+
+        for ($i = 1; $i < (int) setting('Auth.email2FAMaxAttempts'); $i++) {
+            $this->postForm('auth/a/verify', ['token' => $wrong])->assertOK();
+        }
+
+        // Too soon: the same code stays and nothing is mailed
+        $this->postForm('auth/a/handle', ['email' => $admin->email])->assertOK();
+        $this->assertSame(1, $this->email->sent);
+        $this->assertSame($code, $this->code($admin));
+
+        Time::setTestNow(Time::now()->addSeconds((int) setting('Auth.authMailCooldown') + 1));
+
+        try {
+            $this->postForm('auth/a/handle', ['email' => $admin->email])->assertOK();
+            $this->assertSame(2, $this->email->sent);
+            $this->assertNotSame($code, $this->code($admin));
+
+            // The new code has all its tries
+            $wrong = $this->code($admin) === '111111' ? '222222' : '111111';
+
+            for ($i = 1; $i < (int) setting('Auth.email2FAMaxAttempts'); $i++) {
+                $this->postForm('auth/a/verify', ['token' => $wrong])->assertOK();
+            }
+
+            $result = $this->postForm('auth/a/verify', ['token' => $this->code($admin)]);
+        } finally {
+            Time::setTestNow();
+        }
+
+        $result->assertRedirect();
+        $this->assertTrue($this->auth()->loggedIn());
+    }
+
+    public function testWithoutAMailedCodeTheUserIsAskedToWait(): void
+    {
+        $admin = $this->user('admin');
+        $this->login($admin);
+        $this->sendCode($admin);
+        $wrong = $this->code($admin) === '111111' ? '222222' : '111111';
+
+        for ($i = 0; $i < (int) setting('Auth.email2FAMaxAttempts'); $i++) {
+            $this->postForm('auth/a/verify', ['token' => $wrong]);
+        }
+
+        $result = $this->postForm('auth/a/handle', ['email' => $admin->email]);
+
+        $result->assertRedirectTo(url_to('auth-action-show'));
+        $result->assertSessionHas('error', lang('Users.twoFactor.wait'));
+        $this->assertSame(1, $this->email->sent);
+        $this->assertNull($this->code($admin));
+    }
+
+    public function testTooManyWrongCodesInAllEndThePendingLogin(): void
+    {
+        $admin  = $this->user('admin');
+        $max    = (int) setting('Auth.email2FAMaxAttempts');
+        $budget = (int) setting('Auth.email2FAUserMaxAttempts');
+        $this->login($admin);
+        $this->withSession($_SESSION)->get('auth/a/show')->assertOK();
+
+        $now    = Time::now();
+        $result = null;
+
+        try {
+            for ($tries = 0; $tries < $budget;) {
+                // Past the mail cooldown and the per-IP rate limit
+                $now = $now->addSeconds((int) setting('Auth.authMailCooldown') + 1);
+                Time::setTestNow($now);
+
+                $this->postForm('auth/a/handle', ['email' => $admin->email])->assertOK();
+                $wrong = $this->code($admin) === '111111' ? '222222' : '111111';
+
+                for ($i = 0; $i < $max && $tries < $budget; $i++, $tries++) {
+                    $result = $this->postForm('auth/a/verify', ['token' => $wrong]);
+                }
+            }
+
+            $this->assertInstanceOf(TestResponse::class, $result);
+            $result->assertRedirectTo(url_to('login'));
+            $result->assertSessionHas('error', lang('Users.twoFactor.loginAgain'));
+            $this->assertFalse($this->auth()->isPending());
+            $this->assertFalse($this->auth()->loggedIn());
+            $this->assertNull($this->code($admin));
+            $this->assertLogContains('warning', 'Staff 2FA: too many wrong codes for user ' . $admin->id);
+
+            // Logging in again does not start the count over
+            Time::setTestNow($now->addSeconds((int) setting('Auth.authMailCooldown') + 1));
+            $sent = $this->email->sent;
+            $this->login($admin);
+            $this->postForm('auth/a/handle', ['email' => $admin->email])->assertRedirectTo(url_to('login'));
+            $this->assertSame($sent, $this->email->sent);
+            $this->assertFalse($this->auth()->isPending());
+        } finally {
+            Time::setTestNow();
+        }
     }
 
     /**
