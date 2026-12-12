@@ -24,7 +24,7 @@ final readonly class PageMeta
     /**
      * @param array<string, string> $alternates  hreflang => absolute URL, x-default included
      * @param string                $type        Open Graph type: website or product
-     * @param list<string>          $jsonLd      schema.org blocks (product, breadcrumbs), each already encoded to be safe inside <script>
+     * @param list<string>          $jsonLd      schema.org blocks (product, breadcrumbs, organization), each already encoded to be safe inside <script>
      * @param ImageView|null        $image       og:image, the main product image
      * @param string|null           $socialTitle og:title; null: the title
      * @param bool                  $noindex     keep the page out of search results (an empty category), links still followed

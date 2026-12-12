@@ -174,8 +174,12 @@ final class SeoTest extends DatabaseTestCase
         $body = (string) $result->response()->getBody();
         $this->assertStringStartsWith("User-agent: *\n", $body);
 
-        foreach (['/admin', '/cart', '/checkout', '/login', '/register', '/auth'] as $path) {
-            $this->assertStringContainsString("\nDisallow: " . $path . "\n", $body);
+        // Only what a crawler has no use for is forbidden; the other private pages
+        // stay crawlable so that their noindex header is seen
+        $this->assertStringContainsString("\nDisallow: /admin\n", $body);
+
+        foreach (['/cart', '/checkout', '/login', '/account', '/orders', '/' . Locales::second() . '/admin'] as $path) {
+            $this->assertStringNotContainsString("\nDisallow: " . $path . "\n", $body);
         }
 
         $this->assertStringContainsString("\nSitemap: " . url_to('sitemap') . "\n", $body);
@@ -269,7 +273,6 @@ final class SeoTest extends DatabaseTestCase
         $home = (string) $this->get('/')->response()->getBody();
         $this->assertStringContainsString('<meta property="og:type" content="website">', $home);
         $this->assertStringContainsString('<meta property="og:url" content="' . url_to('home') . '">', $home);
-        $this->assertStringNotContainsString('application/ld+json', $home);
 
         $category = (string) $this->get('c/doplnky')->response()->getBody();
         $this->assertStringContainsString('<meta property="og:title" content="Doplnky">', $category);
