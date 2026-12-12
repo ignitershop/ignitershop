@@ -6,6 +6,7 @@ namespace IgniterShop\Returns\Cells;
 
 use CodeIgniter\I18n\Time;
 use IgniterShop\Orders\Entities\Order;
+use IgniterShop\Orders\Enums\Status;
 use IgniterShop\Returns\Config\Returns as ReturnsConfig;
 use IgniterShop\Returns\Libraries\OrderAccess;
 use IgniterShop\Returns\Libraries\WithdrawalWindow;
@@ -24,21 +25,25 @@ final class OrderReturns
     /**
      * For the customer's order page: the "withdraw from the contract"
      * button with the deadline, the complaint link, and what was submitted.
+     * Until the order is shipped withdrawal is a secondary action and there
+     * is no complaint link: there is nothing to complain about yet.
      */
     public function shop(Order $order): string
     {
-        $window = new WithdrawalWindow();
+        $window  = new WithdrawalWindow();
+        $shipped = in_array($order->status(), [Status::Shipped, Status::Completed], true);
 
         return view('IgniterShop\Returns\Views\Shop\_order', [
             'order'            => $order,
             'canWithdraw'      => $window->canWithdraw($order),
+            'shipped'          => $shipped,
             'open'             => $window->isOpen($order),
             'deadline'         => $window->deadline($order),
             'hasMadeToMeasure' => $window->hasMadeToMeasure($order),
             'withdrawals'      => $window->withdrawals($order),
             'complaints'       => model(ComplaintModel::class, false)->forOrder($order->id),
             'withdrawalUrl'    => $this->entryUrl('order-withdrawal', 'withdrawal-form', $order),
-            'complaintUrl'     => $order->isCancelled() ? null : $this->entryUrl('order-complaint', 'complaint-form', $order),
+            'complaintUrl'     => $order->isCancelled() || ! $shipped ? null : $this->entryUrl('order-complaint', 'complaint-form', $order),
             'withdrawalDays'   => config(ReturnsConfig::class)->withdrawalDays,
         ], ['saveData' => false]);
     }

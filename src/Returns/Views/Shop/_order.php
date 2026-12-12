@@ -5,6 +5,7 @@
  * @var \IgniterShop\Orders\Entities\Order               $order
  * @var bool                                         $canWithdraw
  * @var bool                                         $open
+ * @var bool                                         $shipped      the order was shipped (or completed)
  * @var \CodeIgniter\I18n\Time|null                  $deadline
  * @var bool                                         $hasMadeToMeasure
  * @var list<\IgniterShop\Returns\Entities\Withdrawal>   $withdrawals
@@ -36,7 +37,7 @@
     <?php if ($canWithdraw || $complaintUrl !== null) : ?>
         <p class="mt-4 flex flex-wrap gap-3">
             <?php if ($canWithdraw) : ?>
-                <a href="<?= esc($withdrawalUrl, 'attr'); ?>" class="btn btn-primary" data-withdrawal-button><?= esc(lang('Returns.withdrawal.button')); ?></a>
+                <a href="<?= esc($withdrawalUrl, 'attr'); ?>" class="btn <?= $shipped ? 'btn-primary' : 'btn-secondary'; ?>" data-withdrawal-button><?= esc(lang('Returns.withdrawal.button')); ?></a>
             <?php endif; ?>
             <?php if ($complaintUrl !== null) : ?>
                 <a href="<?= esc($complaintUrl, 'attr'); ?>" class="btn <?= $canWithdraw ? 'btn-secondary' : 'btn-primary'; ?>" data-complaint-link><?= esc(lang('Returns.complaint.button')); ?></a>
