@@ -32,10 +32,36 @@ use IgniterShop\Core\Libraries\ShopLocales;
  * `globals.before`) replaces that key as a whole, while a list is appended
  * to the default list.
  *
+ * A few plain defaults are the shop's to change from that Registrar: the
+ * keys in SHOP_MAY_CHANGE are left out here when the installation's
+ * Registrar returns them (see shopKeys()). Everything else, security above
+ * all, stays the platform's.
+ *
  * @internal
  */
 final class Registrar
 {
+    /**
+     * The keys an installation's Registrar may change, by config class.
+     * Each is a plain default with no bearing on security: the error pages,
+     * where the database sessions are stored and the mail defaults. An empty
+     * list means every key the platform returns for that class.
+     *
+     * @var array<string, list<string>>
+     */
+    public const array SHOP_MAY_CHANGE = [
+        'Exceptions' => ['errorViewPath'],
+        'Session'    => ['savePath'],
+        'Email'      => [],
+    ];
+
+    /**
+     * The installation's own Registrar: `app/Config/Registrar.php` is
+     * `Config\Registrar` in an installation and `App\Config\Registrar` when
+     * the application namespace is used.
+     */
+    private const array SHOP_REGISTRARS = ['Config\\Registrar', 'App\\Config\\Registrar'];
+
     /**
      * `forceGlobalSecureRequests` makes the required `forcehttps` filter
      * redirect to HTTPS and send HSTS in production. `CSPEnabled` sends the
@@ -214,9 +240,9 @@ final class Registrar
      */
     public static function Exceptions(): array
     {
-        return [
+        return self::shopWins('Exceptions', [
             'errorViewPath' => dirname(__DIR__) . '/Views/errors',
-        ];
+        ]);
     }
 
     /**
@@ -240,10 +266,10 @@ final class Registrar
      */
     public static function Session(): array
     {
-        return [
+        return self::shopWins('Session', [
             'driver'   => DatabaseHandler::class,
             'savePath' => 'ci_sessions',
-        ];
+        ]);
     }
 
     /**
@@ -270,7 +296,7 @@ final class Registrar
             ];
         }
 
-        return $email;
+        return self::shopWins('Email', $email);
     }
 
     /**
@@ -293,6 +319,56 @@ final class Registrar
         return [
             'csrfProtection' => 'session',
         ];
+    }
+
+    /**
+     * The platform's values for a config class without the keys the
+     * installation's Registrar sets itself, when SHOP_MAY_CHANGE lists them.
+     * CodeIgniter applies the application's Registrar first and this one
+     * after it, so a value left out here is the one the shop set.
+     *
+     * @param array<string, mixed> $platform
+     *
+     * @return array<string, mixed>
+     */
+    private static function shopWins(string $config, array $platform): array
+    {
+        return self::withoutShopKeys($config, $platform, self::SHOP_REGISTRARS);
+    }
+
+    /**
+     * @param array<string, mixed> $platform
+     * @param list<string>         $shopRegistrars class names, the ones that exist and have a method for $config count
+     *
+     * @return array<string, mixed>
+     */
+    public static function withoutShopKeys(string $config, array $platform, array $shopRegistrars): array
+    {
+        if (! array_key_exists($config, self::SHOP_MAY_CHANGE)) {
+            return $platform;
+        }
+
+        $mayChange = self::SHOP_MAY_CHANGE[$config];
+
+        foreach ($shopRegistrars as $class) {
+            if (! class_exists($class) || ! method_exists($class, $config)) {
+                continue;
+            }
+
+            $shop = $class::$config();
+
+            if (! is_array($shop)) {
+                continue;
+            }
+
+            foreach (array_keys($shop) as $key) {
+                if ($mayChange === [] || in_array($key, $mayChange, true)) {
+                    unset($platform[$key]);
+                }
+            }
+        }
+
+        return $platform;
     }
 
     /**
