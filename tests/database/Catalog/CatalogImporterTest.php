@@ -117,6 +117,46 @@ final class CatalogImporterTest extends DatabaseTestCase
         $this->assertSame(5, $position('Aa'));
     }
 
+    public function testAMatchedCategoryKeepsItsTextsAndSlugOnReimport(): void
+    {
+        $default = Locales::default();
+        $second  = Locales::second();
+        $import  = fn (array $categories) => (new CatalogImporter(images: new ProductImageService($this->config)))->import(['categories' => $categories]);
+
+        $import([['key' => 'pens', 'name' => [$default => 'Pens'], 'slug' => [$default => 'pens-original'], 'description' => [$default => 'From the file.'], 'meta_title' => [$default => 'Pens meta']]]);
+
+        $id = (int) $this->grabFromDatabase('category_translations', 'category_id', ['name' => 'Pens']);
+        $this->db->table('category_translations')->where('category_id', $id)->where('locale', $default)->update(['description' => 'Edited by hand.']);
+
+        // The same category again, with other texts, another slug and a locale it did not have
+        $import([['key' => 'pens', 'name' => [$default => 'Pens', $second => 'Perá'], 'slug' => [$default => 'pens-changed'], 'description' => [$default => 'Changed in the file.'], 'meta_title' => [$default => 'Changed meta']]]);
+
+        $this->seeInDatabase('category_translations', ['category_id' => $id, 'locale' => $default, 'name' => 'Pens', 'slug' => 'pens-original', 'description' => 'Edited by hand.', 'meta_title' => 'Pens meta']);
+        $this->dontSeeInDatabase('category_translations', ['category_id' => $id, 'locale' => $second]);
+        $this->assertSame(1, $this->db->table('categories')->countAllResults());
+    }
+
+    public function testProductsFollowTheFileOrderInACategoryAndKeepTheirPlaceOnReimport(): void
+    {
+        $default = Locales::default();
+        $product = static fn (string $sku): array => ['sku' => $sku, 'name' => [$default => $sku], 'price' => '1', 'categories' => ['pens']];
+        $import  = fn (array $products) => (new CatalogImporter(images: new ProductImageService($this->config)))->import([
+            'categories' => [['key' => 'pens', 'name' => [$default => 'Pens']]],
+            'products'   => $products,
+        ]);
+        $order = fn (): array => array_column($this->db->table('product_categories pc')
+            ->select('v.sku')
+            ->join('product_variants v', 'v.product_id = pc.product_id')
+            ->orderBy('pc.sort_order')->get()->getResultArray(), 'sku');
+
+        $import([$product('C'), $product('A'), $product('B')]);
+        $this->assertSame(['C', 'A', 'B'], $order());
+
+        // Another order in the file does not move what is there; a new product goes to the end
+        $import([$product('B'), $product('D'), $product('A'), $product('C')]);
+        $this->assertSame(['C', 'A', 'B', 'D'], $order());
+    }
+
     public function testVariantsWithOptionsGtinAndSpecs(): void
     {
         $green   = $this->fixtures->jpeg(600, 600, 'pen-green.jpg');
@@ -180,6 +220,14 @@ final class CatalogImporterTest extends DatabaseTestCase
             'PEN: unknown key "wrappable", skipped',
             'variant PEN-1: unknown key "colur", skipped',
         ], $importer->log);
+    }
+
+    public function testACategoryPositionIsNotReportedAsAnUnknownKey(): void
+    {
+        $importer = new CatalogImporter();
+        $importer->import(['categories' => [['key' => 'pens', 'name' => [Locales::default() => 'Pens'], 'position' => 3]]], withSections: false);
+
+        $this->assertSame([], $importer->log);
     }
 
     public function testAProductImportedWithoutVariantsTakesItsFirstVariant(): void
