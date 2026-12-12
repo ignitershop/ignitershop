@@ -123,7 +123,7 @@ final class CatalogImporter
      *
      * @var list<string>
      */
-    private const array CATEGORY_KEYS = ['key', 'parent', 'name', 'slug', 'description', 'meta_title', 'meta_description', 'business', 'active', 'image'];
+    private const array CATEGORY_KEYS = ['key', 'parent', 'name', 'slug', 'description', 'meta_title', 'meta_description', 'business', 'active', 'image', 'position'];
 
     /**
      * The keys of a product the importer reads; any other is logged.

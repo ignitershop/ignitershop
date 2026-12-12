@@ -43,6 +43,7 @@ $routes->group('admin', ['filter' => 'permission:orders.manage', 'namespace' => 
     $routes->get('complaints', 'ComplaintController::index', ['as' => 'admin-complaints']);
     $routes->get('complaints/(:num)', 'ComplaintController::show/$1', ['as' => 'admin-complaint-show']);
     $routes->get('complaints/(:num)/photo', 'ComplaintController::photo/$1', ['as' => 'admin-complaint-photo']);
+    $routes->get('complaints/(:num)/photos/(:num)', 'ComplaintController::photoFile/$1/$2', ['as' => 'admin-complaint-photo-file']);
     $routes->post('complaints/(:num)/refund', 'ComplaintController::refund/$1', ['as' => 'admin-complaint-refund']);
     $routes->post('complaints/(:num)/status', 'ComplaintController::status/$1', ['as' => 'admin-complaint-status']);
 });

@@ -19,16 +19,22 @@ use IgniterShop\Orders\Libraries\OrderLinks;
 use IgniterShop\Returns\Config\Returns as ReturnsConfig;
 use IgniterShop\Returns\Entities\Complaint;
 use IgniterShop\Returns\Entities\Withdrawal;
+use IgniterShop\Returns\Libraries\ComplaintPhotos;
 use IgniterShop\Returns\Libraries\OrderAccess;
 use IgniterShop\Returns\Libraries\ReturnsMailer;
 use IgniterShop\Returns\Models\ComplaintModel;
+use IgniterShop\Returns\Models\ComplaintPhotoModel;
 use IgniterShop\Returns\Models\WithdrawalModel;
 use IgniterShop\Testing\Cart\CartFixtures;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Testing\Orders\OrderFixtures;
 use IgniterShop\Testing\Orders\SignsUrls;
 use Tests\Support\Account\AccountFixtures;
+use Tests\Support\Catalog\ImageFixtures;
 use Tests\Support\Returns\ReturnsFixtures;
+use Tests\Support\Shop\FakeUploads;
+
+require_once __DIR__ . '/../../_support/Shop/uploaded_files.php';
 
 /**
  * The customer's withdrawal and complaint pages.
@@ -279,6 +285,105 @@ final class ReturnsPagesTest extends DatabaseTestCase
         $this->assertStringNotContainsString('<select', $body);
         $this->assertSame(4, preg_match_all('#<input type="radio" name="desired_resolution"#', $body));
         $this->assertStringContainsString(lang('Returns.desiredResolutionHint.refund'), $body);
+    }
+
+    public function testTheComplaintFormTakesSeveralPhotos(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $this->grantAccess($order);
+        $body = (string) $this->get('complaint/' . $order->public_id)->getBody();
+
+        $this->assertMatchesRegularExpression('#<input type="file"[^>]*name="photo\[\]"[^>]* multiple#', $body);
+        $this->assertStringContainsString(lang('Returns.complaint.photoHint', [config(ReturnsConfig::class)->photoMaxCount]), html_entity_decode($body));
+    }
+
+    public function testSeveralPhotosAreSavedAndOneBadFileSavesNothing(): void
+    {
+        $images = new ImageFixtures();
+        $config = config(ReturnsConfig::class);
+        $path   = $config->photoPath;
+
+        $config->photoPath = $images->root() . 'complaints/';
+        $uploads           = new FakeUploads();
+
+        try {
+            $order  = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+            $itemId = (int) $this->grabFromDatabase('order_items', 'id', ['order_id' => $order->id]);
+            $this->grantAccess($order);
+            $form = ['order_item_id' => (string) $itemId, 'description' => 'Noha je prasknutá.', 'desired_resolution' => 'repair'];
+
+            $uploads->send(['photo' => [$images->jpeg(40, 30, 'a.jpg'), $images->jpeg(30, 20, 'b.jpg')]]);
+            $this->postForm('complaint/' . $order->public_id, $form)->assertRedirect();
+
+            $complaint = model(ComplaintModel::class, false)->where('order_id', $order->id)->first();
+            $this->assertInstanceOf(Complaint::class, $complaint);
+            $photos = model(ComplaintPhotoModel::class, false)->forComplaint($complaint->id);
+            $this->assertCount(2, $photos);
+
+            foreach ($photos as $photo) {
+                $this->assertNotNull((new ComplaintPhotos($config))->file($photo->path));
+            }
+
+            // One file that is not a picture: an error, and no file or row is left
+            $before = db_connect()->table('complaints')->countAllResults();
+            $files  = glob($config->photoPath . '*/*') ?: [];
+            $uploads->send(['photo' => [$images->jpeg(40, 30, 'c.jpg'), $uploads->file('<?php echo 1;', 'jpg')]]);
+            $bad = $this->postForm('complaint/' . $order->public_id, $form);
+
+            $bad->assertRedirectTo(url_to('complaint-form', $order->public_id));
+            $this->assertSame($before, db_connect()->table('complaints')->countAllResults());
+            $this->assertSame($files, glob($config->photoPath . '*/*') ?: []);
+
+            // More files than the limit
+            $config->photoMaxCount = 1;
+            $uploads->send(['photo' => [$images->jpeg(40, 30, 'd.jpg'), $images->jpeg(40, 30, 'e.jpg')]]);
+            $this->postForm('complaint/' . $order->public_id, $form)->assertRedirectTo(url_to('complaint-form', $order->public_id));
+            $this->assertSame($before, db_connect()->table('complaints')->countAllResults());
+        } finally {
+            $config->photoPath     = $path;
+            $config->photoMaxCount = (new ReturnsConfig())->photoMaxCount;
+            $uploads->cleanUp();
+            $images->cleanUp();
+        }
+    }
+
+    public function testAnEmptyPhotoSlotAndTheLegacySingleFieldAreHandled(): void
+    {
+        $images = new ImageFixtures();
+        $config = config(ReturnsConfig::class);
+        $path   = $config->photoPath;
+
+        $config->photoPath = $images->root() . 'complaints/';
+        $uploads           = new FakeUploads();
+
+        try {
+            $order  = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+            $itemId = (int) $this->grabFromDatabase('order_items', 'id', ['order_id' => $order->id]);
+            $this->grantAccess($order);
+            $form = ['order_item_id' => (string) $itemId, 'description' => 'Noha je prasknutá.', 'desired_resolution' => 'repair'];
+
+            // What a browser sends for photo[] when nothing was chosen
+            $uploads->sendRaw(['photo' => ['name' => [''], 'type' => [''], 'tmp_name' => [''], 'error' => [UPLOAD_ERR_NO_FILE], 'size' => [0]]]);
+            $this->postForm('complaint/' . $order->public_id, $form)->assertRedirect();
+
+            $first = model(ComplaintModel::class, false)->where('order_id', $order->id)->first();
+            $this->assertInstanceOf(Complaint::class, $first);
+            $this->assertNull($first->photo_path);
+            $this->assertSame([], model(ComplaintPhotoModel::class, false)->forComplaint($first->id));
+
+            // An older form (or an override) that still posts one plain `photo`
+            $uploads->send(['photo' => $images->jpeg(40, 30, 'legacy.jpg')]);
+            $this->postForm('complaint/' . $order->public_id, $form)->assertRedirect();
+
+            $second = model(ComplaintModel::class, false)->where('order_id', $order->id)->orderBy('id', 'DESC')->first();
+            $this->assertInstanceOf(Complaint::class, $second);
+            $this->assertNotSame($first->id, $second->id);
+            $this->assertCount(1, model(ComplaintPhotoModel::class, false)->forComplaint($second->id));
+        } finally {
+            $config->photoPath = $path;
+            $uploads->cleanUp();
+            $images->cleanUp();
+        }
     }
 
     public function testTheSentPagesLinkBackToTheOrder(): void
