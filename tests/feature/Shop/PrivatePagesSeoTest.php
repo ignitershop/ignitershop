@@ -42,7 +42,10 @@ final class PrivatePagesSeoTest extends DatabaseTestCase
 
     public function testPublicPagesAreLeftAlone(): void
     {
-        foreach (['/', 'sitemap.xml', 'robots.txt'] as $path) {
+        // The prefixed home page has no path segment left after its language
+        setting('Languages.enabled', [Locales::second()]);
+
+        foreach (['/', Locales::second(), 'sitemap.xml', 'robots.txt'] as $path) {
             service('response')->removeHeader(NoIndex::HEADER);
             $this->assertFalse($this->get($path)->response()->hasHeader(NoIndex::HEADER), $path);
         }

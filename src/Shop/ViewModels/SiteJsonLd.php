@@ -16,13 +16,17 @@ final class SiteJsonLd
 {
     /**
      * @param array<string, string|null> $seller    SellerSettings::all()
-     * @param list<string>               $sameAs    the shop's profiles on other sites (absolute URLs)
+     * @param list<string>               $sameAs    the shop's profiles on other sites (absolute https URLs, others are dropped)
      * @param string                     $searchUrl the search page, without a query
      *
-     * @return list<string> the blocks, each encoded to be safe inside <script>
+     * @return list<string> the blocks, each encoded to be safe inside <script>; none while the shop has no name
      */
     public static function blocks(string $name, string $url, array $seller, array $sameAs, string $searchUrl): array
     {
+        if (trim($name) === '') {
+            return [];
+        }
+
         return [
             json_encode(self::organization($name, $url, $seller, $sameAs), ProductJsonLd::FLAGS),
             json_encode(self::website($name, $url, $searchUrl), ProductJsonLd::FLAGS),
@@ -69,7 +73,7 @@ final class SiteJsonLd
             $data['telephone'] = $field('phone');
         }
 
-        $profiles = array_values(array_filter($sameAs, static fn (string $profile): bool => preg_match('#\Ahttps?://#i', $profile) === 1));
+        $profiles = array_values(array_filter($sameAs, static fn (string $profile): bool => str_starts_with(strtolower($profile), 'https://') && filter_var($profile, FILTER_VALIDATE_URL) !== false));
 
         if ($profiles !== []) {
             $data['sameAs'] = $profiles;

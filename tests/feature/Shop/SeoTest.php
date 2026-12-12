@@ -174,10 +174,12 @@ final class SeoTest extends DatabaseTestCase
         $body = (string) $result->response()->getBody();
         $this->assertStringStartsWith("User-agent: *\n", $body);
 
-        foreach (['/admin', '/cart', '/checkout', '/login', '/register', '/auth', '/account', '/orders', '/wishlist', '/withdrawal', '/complaint'] as $path) {
-            $this->assertStringContainsString("\nDisallow: " . $path . "\n", $body);
-            // And in every other language
-            $this->assertStringContainsString("\nDisallow: /" . Locales::second() . $path . "\n", $body);
+        // Only what a crawler has no use for is forbidden; the other private pages
+        // stay crawlable so that their noindex header is seen
+        $this->assertStringContainsString("\nDisallow: /admin\n", $body);
+
+        foreach (['/cart', '/checkout', '/login', '/account', '/orders', '/' . Locales::second() . '/admin'] as $path) {
+            $this->assertStringNotContainsString("\nDisallow: " . $path . "\n", $body);
         }
 
         $this->assertStringContainsString("\nSitemap: " . url_to('sitemap') . "\n", $body);

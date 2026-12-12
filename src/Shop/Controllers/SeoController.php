@@ -7,7 +7,6 @@ namespace IgniterShop\Shop\Controllers;
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\ResponseInterface;
 use IgniterShop\Core\Config\PrivatePaths;
-use IgniterShop\Core\Libraries\ShopLocales;
 use IgniterShop\Shop\Libraries\Sitemap;
 
 /**
@@ -16,6 +15,13 @@ use IgniterShop\Shop\Libraries\Sitemap;
  */
 class SeoController extends Controller
 {
+    /**
+     * @deprecated since the private pages moved to Config\PrivatePaths: robots.txt now
+     *             disallows PrivatePaths::$disallow only, and the other private pages
+     *             are kept out of the index with a noindex header. Nothing reads this.
+     */
+    public const array DISALLOWED_PATHS = ['admin', 'cart', 'checkout', 'login', 'register', 'auth'];
+
     public function sitemap(): ResponseInterface
     {
         return $this->response
@@ -25,18 +31,17 @@ class SeoController extends Controller
 
     /**
      * A route rather than a static file, so the sitemap line carries the
-     * absolute URL of this deployment. The private pages (PrivatePaths) are
-     * disallowed in the default language and under every language prefix.
+     * absolute URL of this deployment. Only PrivatePaths::$disallow is
+     * forbidden here; the other private pages stay crawlable so a crawler
+     * can read their noindex header (see PrivatePaths).
      */
     public function robots(): ResponseInterface
     {
         $base  = rtrim((string) parse_url(site_url('/'), PHP_URL_PATH), '/');
         $lines = ['User-agent: *'];
 
-        foreach (config(PrivatePaths::class)->paths as $path) {
-            foreach (['', ...array_map(static fn (string $locale): string => $locale . '/', ShopLocales::prefixed())] as $prefix) {
-                $lines[] = 'Disallow: ' . $base . '/' . $prefix . $path;
-            }
+        foreach (config(PrivatePaths::class)->disallow as $path) {
+            $lines[] = 'Disallow: ' . $base . '/' . ltrim($path, '/');
         }
 
         $lines[] = '';

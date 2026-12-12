@@ -47,11 +47,11 @@ final class NoIndex implements FilterInterface
         $segments = explode('/', ltrim($request->getPath(), '/'));
 
         // `/en/cart` is the cart in English
-        if (in_array($segments[0], ShopLocales::prefixed(), true)) {
+        if (in_array($segments[0] ?? '', ShopLocales::prefixed(), true)) {
             array_shift($segments);
         }
 
-        if (in_array($segments[0], config(PrivatePaths::class)->paths, true)) {
+        if (in_array($segments[0] ?? '', config(PrivatePaths::class)->paths, true)) {
             $response->setHeader(self::HEADER, self::VALUE);
         }
 

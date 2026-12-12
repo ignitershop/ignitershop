@@ -7,12 +7,16 @@ namespace IgniterShop\Core\Config;
 use CodeIgniter\Config\BaseConfig;
 
 /**
- * The first path segments of pages that are not content: per-visitor or
- * private pages that search engines should neither index nor crawl. One
- * list drives both signals: the `X-Robots-Tag: noindex, nofollow` header
- * the `noindex` filter adds to a response that sets no robots header of its
- * own, and the `Disallow` lines of robots.txt (each also under every
- * language prefix, `/en/cart`).
+ * Private or per-visitor pages that search engines should not index.
+ *
+ * - `$paths`: first path segments (also under a language prefix, `/en/cart`)
+ *   that get `X-Robots-Tag: noindex, nofollow` from the `noindex` filter,
+ *   unless the response sets a robots header of its own. The pages stay
+ *   crawlable on purpose: a crawler never sees a noindex on a URL robots.txt
+ *   forbids, so a page that is already indexed would stay in the results.
+ * - `$disallow`: paths robots.txt forbids outright, as written (no language
+ *   prefixes). Only what has no use for a crawler, such as the admin, which
+ *   is not localised. Add a path here only once it is out of the index.
  *
  * A domain or package adds its own from its Registrar:
  *
@@ -21,8 +25,8 @@ use CodeIgniter\Config\BaseConfig;
  *         return ['paths' => ['my-private-area']];
  *     }
  *
- * (a list is appended to this one). A page that wants to be indexed
- * regardless, or to say something else, sets its own `X-Robots-Tag`.
+ * (lists are appended to these). A page that wants to be indexed regardless,
+ * or to say something else, sets its own `X-Robots-Tag`.
  */
 class PrivatePaths extends BaseConfig
 {
@@ -44,4 +48,9 @@ class PrivatePaths extends BaseConfig
         'withdrawal',
         'complaint',
     ];
+
+    /**
+     * @var list<string>
+     */
+    public array $disallow = ['admin'];
 }

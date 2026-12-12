@@ -49,10 +49,11 @@ class HomeController extends ShopController
 
         return SiteJsonLd::blocks(
             (string) setting('Shop.name'),
-            url_to('home'),
+            // The default language's URLs: one organization, whatever language the page is in
+            site_url('/'),
             (new SellerSettings())->all(),
             $instagram === null ? [] : [$instagram],
-            url_to('search'),
+            site_url('search'),
         );
     }
 
