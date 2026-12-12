@@ -22,9 +22,9 @@ use IgniterShop\Users\Models\UserModel;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * Opening a login link: customers are logged in, staff and accounts not
- * activated yet wait on their action page, in a session that lasts to
- * the next request.
+ * Opening a login link: customers are logged in (an account not activated
+ * yet is activated and asked for a new password), staff wait for their
+ * e-mailed code in a new session that lasts to the next request.
  *
  * @internal
  */
@@ -132,17 +132,51 @@ final class LoginLinkSessionTest extends DatabaseTestCase
         $this->assertTrue($this->auth()->isPending());
     }
 
-    public function testAnAccountNotActivatedYetWaitsOnTheActivationPage(): void
+    public function testALoginLinkActivatesAnAccountAndAsksForAPassword(): void
     {
         $customer = $this->user('customer', false);
         (new ExpiringEmailActivator())->createIdentity($customer);
+        $session = $this->freshSessionFlag();
 
-        $this->open($customer)->assertRedirectTo(url_to('auth-action-show'));
+        $result = $this->open($customer);
 
+        $result->assertRedirect();
+        $this->assertStringNotContainsString('auth/a/', $result->getRedirectUrl() ?? '');
+        $this->assertTrue($session->didRegenerate);
+        $this->assertTrue($this->auth()->loggedIn());
+        $this->assertTrue($this->reload($customer)->active);
+        $this->assertTrue($this->reload($customer)->requiresPasswordReset());
+
+        $this->withSession($_SESSION)->get('account')->assertRedirectTo(site_url('password/set'));
+    }
+
+    public function testAStaffAccountActivatedByALoginLinkStillConfirmsTheCode(): void
+    {
+        $admin = $this->user('admin', false);
+        (new ExpiringEmailActivator())->createIdentity($admin);
+        $field = setting('Auth.sessionConfig')['field'];
+
+        // Something left in the browser from an earlier visit
+        $_SESSION[$field] = ['auth_action_message' => 'earlier'];
+        $session          = $this->freshSessionFlag();
+
+        $this->open($admin)->assertRedirectTo(url_to('auth-action-show'));
+
+        $this->assertTrue($session->didRegenerate);
+        $this->assertNotSame('earlier', $_SESSION[$field]['auth_action_message'] ?? null);
         $this->assertTrue($this->auth()->isPending());
+        $this->assertTrue($this->reload($admin)->active);
+        $this->assertTrue($this->reload($admin)->requiresPasswordReset());
+
+        // The pending login lasts, and the code completes it
         $this->withSession($_SESSION)->get('auth/a/show')->assertOK();
-        $this->assertTrue($this->auth()->isPending());
-        $this->assertFalse($this->auth()->loggedIn());
+        $this->postForm('auth/a/handle', ['email' => $admin->email])->assertOK();
+        $code = model(UserIdentityModel::class)->getIdentityByType($admin, Session::ID_TYPE_EMAIL_2FA)?->secret;
+        $this->assertIsString($code);
+
+        $this->postForm('auth/a/verify', ['token' => $code])->assertRedirect();
+        $this->assertTrue($this->auth()->loggedIn());
+        $this->assertSame((int) $admin->id, (int) $this->auth()->getUser()?->id);
     }
 
     private function open(User $user): TestResponse
@@ -158,6 +192,39 @@ final class LoginLinkSessionTest extends DatabaseTestCase
         Services::resetSingle('auth');
 
         return $this->withSession($_SESSION)->get('login/verify-magic-link?token=' . $token);
+    }
+
+    private function freshSessionFlag(): MockSession
+    {
+        $session = session();
+        $this->assertInstanceOf(MockSession::class, $session);
+        $session->didRegenerate = false;
+
+        return $session;
+    }
+
+    private function reload(User $user): User
+    {
+        $fresh = model(UserModel::class)->findById($user->id);
+        $this->assertInstanceOf(User::class, $fresh);
+
+        return $fresh;
+    }
+
+    /**
+     * Posts a form with the CSRF token it would carry, keeping the session.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function postForm(string $uri, array $data): TestResponse
+    {
+        $tokenName = config('Security')->tokenName;
+        $hash      = bin2hex(random_bytes(16));
+
+        Services::resetSingle('security');
+        Services::resetSingle('auth');
+
+        return $this->withSession([...$_SESSION, $tokenName => $hash])->post($uri, [...$data, $tokenName => $hash]);
     }
 
     private function auth(): Session
