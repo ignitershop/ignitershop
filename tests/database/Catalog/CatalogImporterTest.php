@@ -222,6 +222,14 @@ final class CatalogImporterTest extends DatabaseTestCase
         ], $importer->log);
     }
 
+    public function testACategoryPositionIsNotReportedAsAnUnknownKey(): void
+    {
+        $importer = new CatalogImporter();
+        $importer->import(['categories' => [['key' => 'pens', 'name' => [Locales::default() => 'Pens'], 'position' => 3]]], withSections: false);
+
+        $this->assertSame([], $importer->log);
+    }
+
     public function testAProductImportedWithoutVariantsTakesItsFirstVariant(): void
     {
         $old     = $this->fixtures->jpeg(600, 600, 'old.jpg');

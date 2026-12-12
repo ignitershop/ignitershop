@@ -17,21 +17,34 @@ A property starts with the default written in the class. Three things can change
 
     Values are merged with `array_merge()`: a scalar or a string key replaces the value, a list is appended to. Check the result with `php spark config:check SalesStats`.
 
-    **A scalar the platform sets cannot be changed from the installation's Registrar.** CodeIgniter applies the discovered Registrars in turn, the installation's `app/Config/Registrar.php` first (the application's namespace is searched first) and the platform's `IgniterShop\Core\Config\Registrar` after it, and each one is merged over the result of the previous ones. Where the platform returns a scalar (or a string key of an array, such as `globals.before`) it is the last to assign it, so the platform's value wins and the installation's is dropped without a message. Where the platform returns a list or a map, the installation's entries and the platform's are merged by `array_merge()`: list items are appended, a string key is replaced. Keys the platform does not return are the installation's to set. The platform's Registrar sets these keys:
+    **A scalar the platform sets cannot be changed from the installation's Registrar.** CodeIgniter applies the discovered Registrars in turn, each one merged over the result of the previous ones. The installation's `app/Config/Registrar.php` runs first, because the `Config\Autoload` PSR-4 entries (the `App` and `Config` namespaces) are registered before Composer's namespaces and the namespaces are searched in that order; the platform's `IgniterShop\Core\Config\Registrar` runs after it. Where the platform returns a scalar it is the last to assign it, so its value wins and the installation's is dropped without a message. Where it returns a list or a map, the two are merged by `array_merge()`: list items are appended, a string key is replaced as a whole. Keys the platform does not return are the installation's to set. The platform's Registrar sets:
 
-    | Class | Keys |
-    |---|---|
-    | `App` | `indexPage`, `forceGlobalSecureRequests`, `CSPEnabled`, `allowedHostnames`, `proxyIPs` |
-    | `Filters` | `aliases`, `globals` (`before`, `after`) and `filters` |
-    | `ContentSecurityPolicy` | the source directives (`defaultSrc`, `scriptSrc`, `styleSrc`, `imageSrc`, `fontSrc`, `connectSrc`, `frameSrc`, `formAction`, …), `frameAncestors`, `baseURI`, `objectSrc`, `upgradeInsecureRequests` |
-    | `Exceptions` | `errorViewPath` |
-    | `Honeypot` | `container` |
-    | `Session` | `driver`, `savePath` |
-    | `Email` | `mailType`, and in development the SMTP settings and the sender |
-    | `Cookie` | `secure` |
-    | `Security` | `csrfProtection` |
+    | Class | Key | Kind | The installation's Registrar |
+    |---|---|---|---|
+    | `App` | `indexPage`, `forceGlobalSecureRequests`, `CSPEnabled` | scalar | platform wins |
+    | `App` | `allowedHostnames`, `proxyIPs` | list, map | merged (also `app.allowedHostnames`, `app.proxyIPs` in `.env`, comma-separated: the platform reads them itself) |
+    | `Filters` | `aliases` | map | merged by key |
+    | `Filters` | `globals.before`, `globals.after` | list under a string key | the platform's list replaces the shop's whole list |
+    | `Filters` | `filters` | map | merged by key, but `auth-throttle`, `session`, `permission:admin.access` and `password-reset` are replaced as a whole |
+    | `ContentSecurityPolicy` | `defaultSrc`, `styleSrc`, `fontSrc`, `frameAncestors`, `baseURI`, `objectSrc`, `upgradeInsecureRequests` | scalar | platform wins |
+    | `ContentSecurityPolicy` | `scriptSrc`, `imageSrc`, `connectSrc`, `frameSrc`, `formAction` | list | merged: the shop's sources are kept and appended to |
+    | `ContentSecurityPolicy` | `scriptSrcElem`, `scriptSrcAttr`, `styleSrcElem`, `styleSrcAttr`, `childSrc` | empty list | merged |
+    | `Exceptions` | `errorViewPath` | scalar | platform wins |
+    | `Honeypot` | `container` | scalar | platform wins |
+    | `Session` | `driver`, `savePath` | scalar | platform wins |
+    | `Email` | `mailType`, and in development the SMTP settings and the sender | scalar | platform wins |
+    | `Cookie` | `secure` | scalar | platform wins |
+    | `Security` | `csrfProtection` | scalar | platform wins |
 
-    To change one of these, set it in `.env` (point 2), which is applied after every Registrar: `exceptions.errorViewPath = …`. A default written in the property of a config class does not help, because the Registrars run after the property defaults. Services are not touched by any of this: `app/Config/Services.php` overrides a service. Relying on a Registrar of another package to run later is not an option either, as the order of the namespaces is Composer's and not part of any contract ([Architecture](architecture.md)). Weakening `Security`, `Cookie` or the CSP is a decision the platform keeps for itself; a way for the shop to override a short list of keys from its Registrar may come later ([#50](https://github.com/ignitershop/ignitershop/issues/50)).
+    How to change what the platform sets:
+
+    - **A scalar:** `.env`, which is applied after every Registrar: `exceptions.errorViewPath = …`, `session.savePath = …`. A default written in the property of a config class does not help, because the Registrars run after the property defaults.
+    - **A list** (the CSP lists, `allowedHostnames`, `proxyIPs`): the shop's Registrar already works, the platform appends to it. `.env` cannot do it: it only sets array elements that already exist and cannot add items.
+    - **A CSP scalar with one or more sources** (`styleSrc`, `fontSrc`, `defaultSrc`): `.env` cannot hold several sources and trims the quotes around `'self'`. Add sources at runtime with `service('csp')->addStyleSrc(…)` (`addFontSrc()`, `addDefaultSrc()`), or assign the property in a constructor of `app/Config/ContentSecurityPolicy.php` after `parent::__construct()`, which runs the Registrars and `.env`.
+    - **`globals.before` and `globals.after` of the filters:** neither a Registrar nor `.env` can change them. CSRF exemptions have their own list (`CsrfExempt()` returning `paths`, see `Config\CsrfExempt`). Other filters go on a path through `filters` with a key of your own, through `Filters::$required`, or through route filters. As a last resort, assign the property in a constructor of `app/Config/Filters.php` after `parent::__construct()`.
+    - **Services:** `app/Config/Services.php` overrides a service; none of this applies to it.
+
+    Do not rely on a Registrar of another package to run later: the order of the namespaces after the application's is Composer's and not part of any contract ([Architecture](architecture.md)). Weakening `Security`, `Cookie` or the CSP is a decision the platform keeps for itself; a way for the shop to override a short list of keys from its Registrar may come later ([#50](https://github.com/ignitershop/ignitershop/issues/50)).
 
 2. **`.env`.** The key is the short class name **in lower case**, a dot and the property: `salesstats.chartDays = 14`, `cartreminders.enabled = true`. CodeIgniter lowercases the whole class name, so `salesStats.chartDays` is silently ignored. The fully qualified class name works as a prefix too (`IgniterShop\Orders\Config\SalesStats.chartDays`). Array elements are addressed by key (`feeds.feeds.google.token = …`), but only keys that already exist: `.env` cannot add entries to a list. `true` and `false` become booleans. `.env` is applied after the Registrars, so it wins.
 
