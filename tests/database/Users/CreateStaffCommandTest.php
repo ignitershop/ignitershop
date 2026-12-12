@@ -31,9 +31,9 @@ final class CreateStaffCommandTest extends DatabaseTestCase
         $this->assertTrue($user->active);
         $this->assertTrue($user->requiresPasswordReset());
         $this->assertStringContainsString(lang('Users.staff.cli.created', ['owner@example.com', 'superadmin']), $output);
-        $this->assertMatchesRegularExpression('/: ([A-Za-z0-9_-]{24})\b/', $output);
+        $this->assertMatchesRegularExpression('/: ([A-Za-z0-9_-]{24})(?![A-Za-z0-9_-])/', $output);
 
-        preg_match('/: ([A-Za-z0-9_-]{24})\b/', $output, $match);
+        preg_match('/: ([A-Za-z0-9_-]{24})(?![A-Za-z0-9_-])/', $output, $match);
         $this->assertTrue(auth()->check(['email' => 'owner@example.com', 'password' => $match[1]])->isOK());
 
         $this->seeInDatabase('audit_logs', ['action' => 'user.created', 'subject_id' => $user->id]);
