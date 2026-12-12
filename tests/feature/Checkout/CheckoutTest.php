@@ -22,8 +22,10 @@ use IgniterShop\Testing\Locales;
 use IgniterShop\Testing\Orders\OrderFixtures;
 use IgniterShop\Testing\Orders\SignsUrls;
 use IgniterShop\Testing\Payments\OnlineGatewayFixtures;
+use IgniterShop\Testing\SampleIban;
 use Locale;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\Payments\BankAccountFixtures;
 use Tests\Support\Settings\VatModeFixtures;
 
 /**
@@ -32,6 +34,7 @@ use Tests\Support\Settings\VatModeFixtures;
 final class CheckoutTest extends DatabaseTestCase
 {
     use AuthenticationTesting;
+    use BankAccountFixtures;
     use CartFixtures;
     use OnlineGatewayFixtures;
     use FeatureTestTrait {
@@ -69,6 +72,7 @@ final class CheckoutTest extends DatabaseTestCase
         auth()->logout();
         $this->restoreSigningKey();
         $this->forgetVatMode();
+        $this->forgetBankAccount();
         service('settings')->forget('Seller.countryCode');
         Services::resetSingle('cache');
         Services::resetSingle('throttler');
@@ -269,6 +273,62 @@ final class CheckoutTest extends DatabaseTestCase
         $result->assertSee('id="checkout-methods"');
         $result->assertSee('value="bank_transfer"');
         $result->assertDontSee('value="cash_on_delivery"');
+    }
+
+    public function testBankTransferIsNotOfferedWithoutAnAccount(): void
+    {
+        $this->withoutBankAccount();
+        $this->useCart($this->cart());
+
+        $checkout = $this->get('checkout');
+        $checkout->assertOK();
+        $checkout->assertDontSee('value="bank_transfer"');
+        $checkout->assertSee('value="cash_on_delivery"');
+
+        $cart = $this->get('cart');
+        $cart->assertOK();
+        $cart->assertDontSee('value="bank_transfer"');
+    }
+
+    public function testBankTransferIsOfferedWithAnAccount(): void
+    {
+        $this->useBankIban(SampleIban::generate());
+        $this->useCart($this->cart());
+
+        $this->get('checkout')->assertSee('value="bank_transfer"');
+        $this->get('cart')->assertSee('value="bank_transfer"');
+    }
+
+    public function testACartThatStillHoldsBankTransferFallsBackToAnotherMethod(): void
+    {
+        $cart = $this->cart();
+        $this->db->table('carts')->where('id', $cart->id)->update(['shipping_method_code' => 'courier', 'payment_method_code' => 'bank_transfer']);
+        $this->withoutBankAccount();
+        $this->useCart($cart);
+
+        // The page renders: no radio is offered for it, none is checked, no fee.
+        $page = $this->get('checkout');
+        $page->assertOK();
+        $page->assertDontSee('value="bank_transfer"');
+        $this->assertStringNotContainsString('value="cash_on_delivery" checked', (string) $page->response()->getBody());
+
+        // Sending it anyway places no order; the customer is sent back to pick another.
+        $refused = $this->post('checkout', $this->csrf($this->validInput()));
+        $refused->assertRedirectTo(url_to('checkout'));
+        $this->assertIsArray(session()->getFlashdata('errors'));
+        $this->seeNumRecords(0, 'orders', []);
+
+        // The methods step drops it with the usual message.
+        $methods = $this->withHeaders(['HX-Request' => 'true'])
+            ->post('checkout/methods', $this->csrf(['shipping_method_code' => 'courier', 'payment_method_code' => 'bank_transfer']));
+        $methods->assertOK();
+        $methods->assertSee(lang('Checkout.paymentCleared'));
+        $this->seeInDatabase('carts', ['id' => $cart->id, 'payment_method_code' => 'bank_transfer']);
+
+        // Another method goes through.
+        $placed = $this->withHeaders([])->post('checkout', $this->csrf([...$this->validInput(), 'payment_method_code' => 'cash_on_delivery']));
+        $placed->assertRedirect();
+        $this->seeInDatabase('orders', ['email' => 'jana@example.com', 'payment_method_code' => 'cash_on_delivery']);
     }
 
     public function testChangingTheShippingDropsAPaymentNotAllowedWithIt(): void

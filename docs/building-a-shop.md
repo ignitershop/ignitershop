@@ -144,7 +144,7 @@ composer assets          # publish libraries and platform assets, build the CSS
 php spark app:init       # publish, migrate --all, seed base data
 ```
 
-`app:init` is safe to run on every deploy. Create the first superadmin with `php spark staff:create you@example.com` (it prints a one-time password, replaced at the first login; staff logins need working e-mail for their code). Then sign in to `/admin`, fill in Settings (seller, address, bank account, logo, menu, home page) and replace the placeholder legal pages. Without a country pack the shop starts with one tax class at 0 %; set the real rates in the admin under Settings → VAT rates (see [Tax classes and rates](tax.md)).
+`app:init` is safe to run on every deploy. Create the first superadmin with `php spark staff:create you@example.com` (it prints a one-time password, replaced at the first login; staff logins need working e-mail for their code). Then sign in to `/admin`, fill in Settings (seller, address, bank account, logo, menu, home page; without an IBAN there or in `payments.bankIban` bank transfer is not offered) and replace the placeholder legal pages. Without a country pack the shop starts with one tax class at 0 %; set the real rates in the admin under Settings → VAT rates (see [Tax classes and rates](tax.md)).
 
 ## 6. Catalogue
 

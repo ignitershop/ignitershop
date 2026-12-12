@@ -15,6 +15,7 @@ use IgniterShop\Payments\Libraries\OrderNumberReference;
 use IgniterShop\Payments\Libraries\PaymentReference;
 use IgniterShop\Testing\SampleIban;
 use InvalidArgumentException;
+use ReflectionClass;
 use Tests\Support\Payments\DigitsPaymentReference;
 
 /**
@@ -92,9 +93,23 @@ final class BankTransferTest extends CIUnitTestCase
         $this->assertSame('Config Ltd', $details['beneficiary']);
     }
 
-    public function testDefaultConfigHoldsOnlyAPlaceholderIban(): void
+    public function testTheDefaultConfigHasNoIban(): void
     {
-        $this->assertSame('XX00 0000 0000 0000 0000 0000', (new Payments())->bankIban);
+        // The test environment sets payments.bankIban; the declared default is what a shop gets
+        $this->assertSame('', (new ReflectionClass(Payments::class))->getDefaultProperties()['bankIban']);
+    }
+
+    public function testIsConfiguredOnlyWithAnIbanInTheSettingsOrTheConfig(): void
+    {
+        $empty           = new Payments();
+        $empty->bankIban = '';
+        $env             = new Payments();
+        $env->bankIban   = SampleIban::generate();
+
+        $this->assertFalse((new BankTransfer($empty, $this->settings([])))->isConfigured());
+        $this->assertFalse((new BankTransfer($empty, $this->settings(['Seller.iban' => '  ', 'Seller.bic' => 'DEMODEFF'])))->isConfigured());
+        $this->assertTrue((new BankTransfer($empty, $this->settings(['Seller.iban' => SampleIban::generate()])))->isConfigured());
+        $this->assertTrue((new BankTransfer($env, $this->settings([])))->isConfigured());
     }
 
     public function testThePaymentReferenceIsTheOrderNumberByDefault(): void

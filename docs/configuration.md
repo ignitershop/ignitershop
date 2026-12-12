@@ -579,7 +579,7 @@ CodeIgniter's own `Config\Email` (`.env`: `email.*`) is where the default `env` 
 
 | Property | Type | Default | Kind | Meaning |
 |---|---|---|---|---|
-| `bankIban` | `string` | `"XX00 0000 0000 0000 0000 0000"` |  | IBAN shown for bank transfers. A placeholder: the real account is set in `.env`, never in code. |
+| `bankIban` | `string` | `''` |  | IBAN shown for bank transfers when Settings › Company details has none, set in `.env`, never in code. While both are empty, bank transfer is not offered and the dashboard says so. |
 | `bankBic` | `string` | `''` |  | BIC of the bank account, set in `.env`. |
 | `bankBeneficiary` | `string` | `''` |  | Account holder name, set in `.env`. |
 | `bankTransferDueDays` | `int` | `7` |  | Days the customer has to pay a bank transfer. |

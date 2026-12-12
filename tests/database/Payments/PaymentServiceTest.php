@@ -16,13 +16,54 @@ use IgniterShop\Payments\Services\PaymentService;
 use IgniterShop\Shipping\Drivers\Pickup;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Testing\Locales;
+use IgniterShop\Testing\SampleIban;
+use Tests\Support\Payments\BankAccountFixtures;
 
 /**
  * @internal
  */
 final class PaymentServiceTest extends DatabaseTestCase
 {
+    use BankAccountFixtures;
+
     protected $seed = PaymentMethodSeeder::class;
+
+    protected function tearDown(): void
+    {
+        $this->forgetBankAccount();
+
+        parent::tearDown();
+    }
+
+    public function testBankTransferIsOfferedWithAnAccount(): void
+    {
+        $this->useBankIban(SampleIban::generate());
+        $service = new PaymentService();
+
+        $this->assertSame(['bank_transfer', 'cash_on_delivery'], array_map(static fn (PaymentOption $o): string => $o->code, $service->available()));
+        $this->assertInstanceOf(PaymentOption::class, $service->find('bank_transfer'));
+        $this->assertSame(PaymentInstruction::TYPE_OFFLINE, $service->start('bank_transfer', $this->context())->type);
+    }
+
+    public function testBankTransferIsOfferedWithTheIbanOfTheSettings(): void
+    {
+        $this->withoutBankAccount();
+        setting('Seller.iban', SampleIban::generate());
+
+        $this->assertInstanceOf(PaymentOption::class, (new PaymentService())->find('bank_transfer'));
+    }
+
+    public function testBankTransferIsHiddenAndRefusedWithoutAnAccount(): void
+    {
+        $this->withoutBankAccount();
+        $service = new PaymentService();
+
+        $this->assertSame(['cash_on_delivery'], array_map(static fn (PaymentOption $o): string => $o->code, $service->available()));
+        $this->assertNull($service->find('bank_transfer'));
+
+        $this->expectException(UnknownPaymentMethodException::class);
+        $service->start('bank_transfer', $this->context());
+    }
 
     public function testSeederCreatesBankTransferAndCashOnDelivery(): void
     {

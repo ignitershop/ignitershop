@@ -68,7 +68,7 @@ final class OrderMailerTest extends DatabaseTestCase
         $body = (string) ($this->email->archive['body'] ?? '');
         $this->assertStringContainsString(lang('Orders.payment.details.reference'), $body);
         $this->assertStringContainsString($order->number, $body);
-        $this->assertStringContainsString('XX00 0000 0000 0000 0000 0000', $body);
+        $this->assertStringContainsString(config(Payments::class)->bankIban, $body);
         $this->assertStringContainsString('Produkt A-1', $body);
         $this->assertStringContainsString(format_money(2490), $body);
         $this->assertStringContainsString('orders/' . $order->public_id . '?expires=', html_entity_decode($body));
@@ -110,7 +110,7 @@ final class OrderMailerTest extends DatabaseTestCase
         (new OrderMailer())->send($order->id, OrderMailer::CONFIRMATION);
 
         $body = (string) ($this->email->archive['body'] ?? '');
-        $this->assertStringContainsString('XX00 0000 0000 0000 0000 0000', $body);
+        $this->assertStringContainsString(config(Payments::class)->bankIban, $body);
         $this->assertStringNotContainsString('data-payment-qr', $body);
         $this->assertStringNotContainsString('cid:', $body);
         $this->assertSame([], $this->email->archive['attachments'] ?? null);
