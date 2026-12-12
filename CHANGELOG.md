@@ -67,6 +67,7 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ### Fixed
 
+- A staff login started from a login link keeps its pending state until the e-mailed code is entered; before, the next request lost it.
 - A staff login gets a new session id and CSRF token once the e-mailed code is confirmed.
 - Staff login codes: a new code and its attempt counter are only issued when a code is mailed (rate limited per address like the other sign-in mails), opening the code page keeps the current code, and wrong codes are also capped per user across codes (`Auth::$email2FAUserMaxAttempts`, `$email2FAUserAttemptsWindow`); once that cap is reached the pending login ends and the password is asked again (language keys `Users.twoFactor.wait`, `Users.twoFactor.loginAgain`).
 - The order confirmation e-mail, the order page and the checkout totals show "Free" (language keys `Orders.fields.free` and `Checkout.free`) on the shipping row when the shipping costs nothing, as the cart and the checkout do, instead of "0,00 €". A shop that overrides `Orders\Views\Email\confirmation`, `Orders\Views\Shop\_summary` or `Checkout\Views\Shop\_summary` should copy the new shipping cell ([#13](https://github.com/ignitershop/ignitershop/issues/13)).

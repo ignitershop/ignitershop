@@ -98,6 +98,36 @@ final class Session extends ShieldSession
         return $info;
     }
 
+    /**
+     * Shield's login link puts the user in the session here, not through
+     * startLogin(), when a login action (the staff e-mail code) follows.
+     * The session then gets the same fingerprint as a password login, or
+     * the next request would drop the pending login.
+     *
+     * @param int|string|null $userId
+     */
+    #[Override]
+    public function hasAction($userId = null): bool
+    {
+        if ($userId === null) {
+            return parent::hasAction();
+        }
+
+        $checked             = $this->checkedUserId;
+        $this->checkedUserId = $userId;
+
+        $has  = parent::hasAction($userId);
+        $info = parent::getSessionUserInfo();
+
+        if ($has && isset($info['id']) && (string) $info['id'] === (string) $userId) {
+            $this->storeCredentials($userId);
+        } else {
+            $this->checkedUserId = $checked;
+        }
+
+        return $has;
+    }
+
     #[Override]
     protected function rememberUser(User $user): void
     {
