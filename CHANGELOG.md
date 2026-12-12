@@ -51,6 +51,7 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ### Fixed
 
+- The status code on the 404 and 500 page is drawn in the muted colour as it is, without the 60 % opacity that took it below the 3:1 contrast of large text, and it is marked `aria-hidden` because the title says the same. Markup change: `p.code` gains `aria-hidden="true"`; a shop that overrides `Core\Views\errors\html\_page` should drop its `opacity` on `.code` and may add the attribute ([#104](https://github.com/ignitershop/ignitershop/issues/104)).
 - The logo on the 404 and 500 page is shown at the header's height (at most 4 rem, 3 rem on phones, never above `Shop::$logoWidth` and `$logoHeight`) instead of its intrinsic size; the `width` and `height` attributes stay for the layout. Only the inline CSS of `Core\Views\errors\html\_page` changed, the markup is the same ([#94](https://github.com/ignitershop/ignitershop/issues/94)).
 - The radio (or tick) of a choice card is centred on the first line of the card instead of sitting about 2 px above it, whatever the line-height or the font of the title. CSS only, no markup change ([#95](https://github.com/ignitershop/ignitershop/issues/95)).
 - The admin pages no longer log two Content-Security-Policy errors per page in development (blocked inline style attributes, seen with the debug toolbar on): `style-src-attr` allows `'unsafe-inline'` when `ENVIRONMENT` is `development`. Production and testing send the same policy as before ([#3](https://github.com/ignitershop/ignitershop/issues/3)).
