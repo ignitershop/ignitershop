@@ -21,16 +21,19 @@ $routes->post('reviews/unsubscribe/([0-9]+)', '\IgniterShop\Reviews\Controllers\
 /*
  * Marketing › Reviews. session and permission:admin.access already guard
  * admin* (app Registrar); moderation needs reviews.manage, the settings
- * admin.settings.
+ * admin.settings. Each group carries its permission, so a route added to
+ * it later is guarded too.
  */
-$routes->group('admin/reviews', ['namespace' => 'IgniterShop\Reviews\Controllers\Admin'], static function (RouteCollection $routes): void {
-    $routes->get('/', 'ReviewController::index', ['as' => 'admin-reviews', 'filter' => 'permission:reviews.manage']);
-    $routes->post('(:num)/approve', 'ReviewController::approve/$1', ['as' => 'admin-review-approve', 'filter' => 'permission:reviews.manage']);
-    $routes->post('(:num)/reject', 'ReviewController::reject/$1', ['as' => 'admin-review-reject', 'filter' => 'permission:reviews.manage']);
-    $routes->post('(:num)/reply', 'ReviewController::reply/$1', ['as' => 'admin-review-reply', 'filter' => 'permission:reviews.manage']);
-    $routes->post('(:num)/delete', 'ReviewController::delete/$1', ['as' => 'admin-review-delete', 'filter' => 'permission:reviews.manage']);
+$routes->group('admin/reviews', ['filter' => 'permission:reviews.manage', 'namespace' => 'IgniterShop\Reviews\Controllers\Admin'], static function (RouteCollection $routes): void {
+    $routes->get('/', 'ReviewController::index', ['as' => 'admin-reviews']);
+    $routes->post('(:num)/approve', 'ReviewController::approve/$1', ['as' => 'admin-review-approve']);
+    $routes->post('(:num)/reject', 'ReviewController::reject/$1', ['as' => 'admin-review-reject']);
+    $routes->post('(:num)/reply', 'ReviewController::reply/$1', ['as' => 'admin-review-reply']);
+    $routes->post('(:num)/delete', 'ReviewController::delete/$1', ['as' => 'admin-review-delete']);
     // A photo of any review, also pending or rejected ones (not public)
-    $routes->get('photos/(:num)/(:num)', 'ReviewController::photo/$1/$2', ['as' => 'admin-review-photo', 'filter' => 'permission:reviews.manage']);
-    $routes->get('settings', 'ReviewSettingsController::edit', ['as' => 'admin-review-settings', 'filter' => 'permission:admin.settings']);
-    $routes->post('settings', 'ReviewSettingsController::update', ['as' => 'admin-review-settings-update', 'filter' => 'permission:admin.settings']);
+    $routes->get('photos/(:num)/(:num)', 'ReviewController::photo/$1/$2', ['as' => 'admin-review-photo']);
+});
+$routes->group('admin/reviews', ['filter' => 'permission:admin.settings', 'namespace' => 'IgniterShop\Reviews\Controllers\Admin'], static function (RouteCollection $routes): void {
+    $routes->get('settings', 'ReviewSettingsController::edit', ['as' => 'admin-review-settings']);
+    $routes->post('settings', 'ReviewSettingsController::update', ['as' => 'admin-review-settings-update']);
 });

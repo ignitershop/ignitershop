@@ -178,4 +178,17 @@ final class PaymentServiceTest extends DatabaseTestCase
     {
         return new PaymentContext('01JD0000000000000000000000', '2026000042', 7350, 'customer@example.com');
     }
+
+    public function testPrepaymentCodesListsTheMethodsThatMustBePaidFirst(): void
+    {
+        $db = db_connect();
+        $db->table('payment_methods')->insert(['code' => 'broken', 'driver' => 'not-registered', 'fee_gross' => 0, 'is_active' => 1, 'position' => 8]);
+        $db->table('payment_methods')->insert(['code' => 'old_transfer', 'driver' => 'bank_transfer', 'fee_gross' => 0, 'is_active' => 0, 'position' => 9]);
+
+        $codes = (new PaymentService())->prepaymentCodes();
+        sort($codes);
+
+        // Bank transfers, active or not; not cash on delivery, not a broken driver
+        $this->assertSame(['bank_transfer', 'old_transfer'], $codes);
+    }
 }

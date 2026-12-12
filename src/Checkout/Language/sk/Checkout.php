@@ -10,6 +10,7 @@ return [
     'free'            => 'Zadarmo',
     'noPayment'       => 'So zvolenou dopravou nie je možný žiadny spôsob platby.',
     'paymentCleared'  => 'Zvolený spôsob platby nie je možný s touto dopravou. Vyberte si prosím iný.',
+    'paymentReplaced' => 'Zvolený spôsob platby nie je možný s touto dopravou, preto sme vybrali platbu: {0}.',
     'subtotal'        => 'Tovar',
     'shipping'        => 'Doprava',
     'paymentFee'      => 'Poplatok za platbu',
