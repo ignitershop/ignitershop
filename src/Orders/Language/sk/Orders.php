@@ -125,7 +125,7 @@ return [
         'stepTodo'   => 'zatiaľ nie',
         'thanksBody' => 'Potvrdenie sme poslali na {0}. Odkaz z e-mailu si uschovajte, aby ste sa k objednávke mohli vrátiť.',
     ],
-    // „Čo bude nasledovať" na stránke objednávky, kým nie je odoslaná
+    // „Čo bude nasledovať“ na stránke objednávky, kým nie je odoslaná
     'nextSteps' => [
         'title'           => 'Čo bude nasledovať',
         'preparing'       => 'Vašu objednávku pripravujeme.',
@@ -443,7 +443,7 @@ return [
         'hints' => [
             'linkLifetimeDays'      => 'Odkazy na objednávku v e-mailoch a na jej stránke (objednávka, faktúry, platba, odstúpenie a reklamácia) prestanú fungovať po toľkých dňoch od odoslania. Pri neplatnom odkaze si zákazník môže vyžiadať nový e-mailom; prihlásení zákazníci otvoria objednávky zo svojho účtu. Prázdne alebo 0: odkazy neexpirujú.',
             'unpaidOrderLifetime'   => 'Objednávky, ktoré po toľkých dňoch od vytvorenia stále čakajú a nie sú zaplatené spôsobom platby vopred (prevod, online platba), sa raz denne zrušia a ich tovar sa vráti na sklad; zákazník dostane bežný e-mail o zrušení. Dobierka sa nezruší nikdy. Prázdne alebo 0 to vypne.',
-            'shipWithinWorkingDays' => 'Pracovné dni od vytvorenia objednávky (víkendy a s balíčkom krajiny aj štátne sviatky sa nepočítajú). Stránka objednávky ukazuje predpokladaný dátum odoslania, kým objednávka nie je odoslaná; pri objednávke s platbou vopred sa počíta od prijatia platby a dátum sa neukáže. Prázdne alebo 0: bez dátumu.',
+            'shipWithinWorkingDays' => 'Pracovné dni, počítané od nasledujúceho pracovného dňa po vytvorení objednávky, bez hraničnej hodiny (víkendy a s balíčkom krajiny aj štátne sviatky sa nepočítajú). Stránka objednávky ukazuje predpokladaný dátum odoslania, kým objednávka nie je odoslaná; pri objednávke s platbou vopred sa počíta od prijatia platby a dovtedy sa dátum neukáže. Prázdne alebo 0 (predvolené): bez dátumu.',
             'madeToOrderNote'       => 'Zobrazí sa na stránke objednávky pod dátumom odoslania, napríklad o koľko dlhšie trvá tovar na zákazku. Čistý text, prázdne: nezobrazí sa nič.',
         ],
     ],

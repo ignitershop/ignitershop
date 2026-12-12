@@ -120,11 +120,12 @@ class Orders extends BaseConfig
 
     /**
      * Working days (WorkingDayCalendarInterface) within which the shop
-     * dispatches an order, from the day it was placed. The order page counts
-     * the expected dispatch date from it while the order is not shipped.
-     * Null or 0: no date is shown. Editable in Orders › Settings.
+     * dispatches an order, counted from the next working day after it was
+     * placed (after the payment arrived, for a method paid in advance), with
+     * no cutoff time. The order page shows the expected dispatch date while
+     * the order is not shipped. Opt-in: null or 0 (the default) shows no date. Editable in Orders › Settings.
      */
-    public ?int $shipWithinWorkingDays = 2;
+    public ?int $shipWithinWorkingDays = null;
 
     /**
      * A line for made-to-order goods on the order page, below the dispatch

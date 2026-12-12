@@ -88,7 +88,7 @@ final class AdminOrderSettingsTest extends AdminFeatureTestCase
 
     public function testSuperadminSetsTheDispatchTimeAndTheMadeToOrderText(): void
     {
-        $this->assertSame(2, OrdersConfig::current()->shipWithinWorkingDays);
+        $this->assertNull(OrdersConfig::current()->shipWithinWorkingDays);
         $this->assertStringContainsString('name="shipWithinWorkingDays"', (string) $this->actingAs($this->userInGroup('superadmin'))->get('admin/orders/settings')->response()->getBody());
 
         $result = $this->postAs($this->userInGroup('superadmin'), 'admin/orders/settings', ['unpaidOrderLifetime' => '14', 'shipWithinWorkingDays' => '4', 'madeToOrderNote' => ' Made to order: +10 days. ']);
@@ -109,8 +109,23 @@ final class AdminOrderSettingsTest extends AdminFeatureTestCase
 
             $result->assertOK();
             $result->assertSee(lang('Orders.settings.formHasErrors'));
-            $this->assertSame(2, OrdersConfig::current()->shipWithinWorkingDays);
+            $this->assertNull(OrdersConfig::current()->shipWithinWorkingDays);
             $this->assertSame('', OrdersConfig::current()->madeToOrderNote);
         }
+    }
+
+    public function testAFormWithoutAFieldLeavesItAsItIs(): void
+    {
+        $admin = $this->userInGroup('superadmin');
+        $this->postAs($admin, 'admin/orders/settings', ['unpaidOrderLifetime' => '14', 'linkLifetimeDays' => '7', 'shipWithinWorkingDays' => '3', 'madeToOrderNote' => 'Slow.']);
+
+        // An override form that predates the dispatch fields and the link field
+        $result = $this->postAs($admin, 'admin/orders/settings', ['unpaidOrderLifetime' => '10']);
+
+        $result->assertRedirectTo(url_to('admin-order-settings'));
+        $this->assertSame(10, OrdersConfig::current()->unpaidOrderLifetime);
+        $this->assertSame(7, OrdersConfig::current()->linkLifetimeDays);
+        $this->assertSame(3, OrdersConfig::current()->shipWithinWorkingDays);
+        $this->assertSame('Slow.', OrdersConfig::current()->madeToOrderNote);
     }
 }

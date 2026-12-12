@@ -9,8 +9,8 @@
  * @var bool                                                                                       $owner
  */
 ?>
-<section class="mt-6 <?= $owner ? 'panel px-5 py-4' : 'rounded-md bg-stone-50 px-4 py-3'; ?>" data-next-steps>
-    <h2 class="font-semibold"><?= esc(lang('Orders.nextSteps.title')); ?></h2>
+<section class="mt-6 <?= $owner ? 'panel px-5 py-4' : 'rounded-md bg-stone-50 px-4 py-3'; ?>" data-next-steps aria-labelledby="next-steps-title">
+    <h2 class="font-semibold" id="next-steps-title"><?= esc(lang('Orders.nextSteps.title')); ?></h2>
     <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
         <?php if ($nextSteps['awaitingPayment']) : ?>
             <li data-next-step="payment"><?= esc(lang('Orders.nextSteps.awaitingPayment')); ?></li>
@@ -24,7 +24,7 @@
             <?php endif; ?>
         <?php endif; ?>
         <?php if ($nextSteps['note'] !== '') : ?>
-            <li data-next-step="note"><?= esc($nextSteps['note']); ?></li>
+            <li data-next-step="note" class="whitespace-pre-line"><?= esc($nextSteps['note']); ?></li>
         <?php endif; ?>
         <li data-next-step="email"><?= esc(lang('Orders.nextSteps.email')); ?></li>
     </ul>

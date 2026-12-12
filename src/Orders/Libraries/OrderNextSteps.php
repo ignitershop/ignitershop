@@ -8,6 +8,8 @@ use CodeIgniter\I18n\Time;
 use IgniterShop\Core\Contracts\WorkingDayCalendarInterface;
 use IgniterShop\Orders\Config\Orders as OrdersConfig;
 use IgniterShop\Orders\Entities\Order;
+use IgniterShop\Orders\Entities\OrderHistoryEntry;
+use IgniterShop\Orders\Enums\PaymentStatus;
 use IgniterShop\Orders\Enums\Status;
 use IgniterShop\Payments\Services\PaymentService;
 
@@ -49,7 +51,7 @@ final readonly class OrderNextSteps
         $date            = null;
 
         if ($days !== null && ! $awaitingPayment) {
-            $date = $this->calendar->addWorkingDays($order->placed_at, $days);
+            $date = $this->calendar->addWorkingDays($this->countedFrom($order), $days);
             $now ??= Time::now($date->getTimezone());
 
             if ($date->toDateString() < $now->toDateString()) {
@@ -58,5 +60,30 @@ final readonly class OrderNextSteps
         }
 
         return ['awaitingPayment' => $awaitingPayment, 'days' => $days, 'date' => $date, 'note' => trim($config->madeToOrderNote)];
+    }
+
+    /**
+     * The day the working days are counted from: the day of the order, and
+     * for a method paid in advance the moment the payment arrived (the
+     * latest "paid" entry of the order's history; the order's day when
+     * there is none). Counting starts on the next working day, with no
+     * cutoff time: an order placed on a Friday evening counts from Monday.
+     */
+    private function countedFrom(Order $order): Time
+    {
+        if (! ($this->payments ?? new PaymentService())->requiresPrepayment($order->payment_method_code)) {
+            return $order->placed_at;
+        }
+
+        $row = db_connect()->table('order_status_history')
+            ->select('created_at')
+            ->where('order_id', $order->id)
+            ->where('field', OrderHistoryEntry::FIELD_PAYMENT_STATUS)
+            ->where('to_status', PaymentStatus::Paid->value)
+            ->orderBy('id', 'DESC')
+            ->get(1)
+            ->getRowArray();
+
+        return is_array($row) && $row['created_at'] !== null ? Time::parse((string) $row['created_at']) : $order->placed_at;
     }
 }

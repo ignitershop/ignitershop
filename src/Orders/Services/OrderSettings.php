@@ -81,7 +81,8 @@ final readonly class OrderSettings
     }
 
     /**
-     * Posted values, trimmed.
+     * Posted values, trimmed. Only the fields that were posted: a form
+     * without a field (an override that predates it) leaves it as it is.
      *
      * @param array<string, mixed> $input
      *
@@ -92,7 +93,11 @@ final readonly class OrderSettings
         $values = [];
 
         foreach (array_keys(self::FIELDS + self::TEXT_FIELDS) as $field) {
-            $value          = $input[$field] ?? '';
+            if (! array_key_exists($field, $input)) {
+                continue;
+            }
+
+            $value          = $input[$field];
             $values[$field] = trim(is_scalar($value) ? (string) $value : '');
         }
 
@@ -103,18 +108,22 @@ final readonly class OrderSettings
      * Stores the values, an empty one as null (off). Triggers
      * `settings.saved` ('Orders', before, after) for the audit log.
      *
-     * @param array<string, string> $values normalize()d and validated
+     * @param array<string, string> $values normalize()d and validated; absent fields are kept
      */
     public function save(array $values): void
     {
         $before = $this->all();
 
         foreach (array_keys(self::FIELDS) as $field) {
-            $this->settings->set('Orders.' . $field, $values[$field] === '' ? null : (int) $values[$field]);
+            if (array_key_exists($field, $values)) {
+                $this->settings->set('Orders.' . $field, $values[$field] === '' ? null : (int) $values[$field]);
+            }
         }
 
         foreach (array_keys(self::TEXT_FIELDS) as $field) {
-            $this->settings->set('Orders.' . $field, $values[$field]);
+            if (array_key_exists($field, $values)) {
+                $this->settings->set('Orders.' . $field, $values[$field]);
+            }
         }
 
         Events::trigger('settings.saved', 'Orders', $before, $this->all());
