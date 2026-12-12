@@ -298,6 +298,48 @@ final class ErrorPagesTest extends CIUnitTestCase
         }
     }
 
+    public function testTheStatusCodeIsDrawnInTheMutedColourAsIsAndKeepsContrast(): void
+    {
+        $html = self::render('error_404', ['message' => 'x', 'code' => 404]);
+
+        $this->assertMatchesRegularExpression('/\.code \{[^}]*color: ' . preg_quote(ErrorPages::DEFAULTS['muted'], '/') . ';/', $html);
+        $this->assertDoesNotMatchRegularExpression('/\.code \{[^}]*opacity/', $html);
+        $this->assertStringContainsString('<p class="code" aria-hidden="true">404</p>', $html);
+
+        // Large text needs 3:1 (WCAG 2.2 AA); the default muted colour clears even 4.5:1 for the message
+        $this->assertGreaterThanOrEqual(4.5, self::contrast(ErrorPages::DEFAULTS['muted'], ErrorPages::DEFAULTS['background']));
+        // A themed card (muted #6e5a48 on #fffbf5, as in the report of #104)
+        $this->assertGreaterThanOrEqual(3.0, self::contrast('#6e5a48', '#fffbf5'));
+    }
+
+    /**
+     * WCAG contrast ratio of two #rgb or #rrggbb colours.
+     */
+    private static function contrast(string $a, string $b): float
+    {
+        $luminance = static function (string $hex): float {
+            $hex = ltrim($hex, '#');
+
+            if (strlen($hex) === 3) {
+                $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+            }
+
+            $sum = 0.0;
+
+            foreach ([0.2126, 0.7152, 0.0722] as $i => $weight) {
+                $c = hexdec(substr($hex, $i * 2, 2)) / 255;
+                $sum += $weight * ($c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4);
+            }
+
+            return $sum;
+        };
+
+        $l1 = $luminance($a);
+        $l2 = $luminance($b);
+
+        return (max($l1, $l2) + 0.05) / (min($l1, $l2) + 0.05);
+    }
+
     /**
      * @param array<string, mixed> $vars
      */

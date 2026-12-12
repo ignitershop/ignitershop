@@ -114,7 +114,7 @@ try {
         .brand { margin: 0 0 2rem; font-weight: 600; letter-spacing: .02em; }
         .logo { display: block; width: auto; height: auto; max-width: min(100%, <?= $logoWidth; ?>px); max-height: min(<?= $logoHeight; ?>px, 3rem); margin: 0 auto 2rem; }
         @media (min-width: 40rem) { .logo { max-height: min(<?= $logoHeight; ?>px, 4rem); } }
-        .code { margin: 0; font-size: 4rem; font-weight: <?= $headingWeight; ?>; line-height: 1; color: <?= $theme['muted']; ?>; opacity: .6; font-family: <?= $headingFont; ?>; text-transform: <?= $theme['headingCase']; ?>; }
+        .code { margin: 0; font-size: 4rem; font-weight: <?= $headingWeight; ?>; line-height: 1; color: <?= $theme['muted']; ?>; font-family: <?= $headingFont; ?>; text-transform: <?= $theme['headingCase']; ?>; }
         h1 { margin: 1rem 0 .5rem; font-size: 1.5rem; font-weight: <?= $headingWeight; ?>; font-family: <?= $headingFont; ?>; text-transform: <?= $theme['headingCase']; ?>; }
         p { margin: 0; color: <?= $theme['muted']; ?>; }
         a.button { display: inline-block; margin-top: 2rem; padding: .5rem 1rem; border-radius: <?= $theme['radius']; ?>;<?= $theme['shadow'] !== '' ? ' box-shadow: 4px 4px 0 ' . $theme['shadow'] . ';' : ''; ?> background: <?= $theme['accent']; ?>; color: <?= $theme['buttonText']; ?>; font-weight: 500; text-decoration: none; }
@@ -129,7 +129,7 @@ try {
             <p class="brand"><?= esc($shopName); ?></p>
         <?php endif; ?>
         <div class="card">
-            <p class="code"><?= esc((string) $statusCode); ?></p>
+            <p class="code" aria-hidden="true"><?= esc((string) $statusCode); ?></p>
             <h1><?= esc($statusTitle); ?></h1>
             <p><?= nl2br(esc($statusMessage)); ?></p>
             <a class="button" href="<?= esc($homeUrl); ?>"><?= esc(lang('ErrorPages.backHome')); ?></a>
