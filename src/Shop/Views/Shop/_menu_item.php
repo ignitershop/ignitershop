@@ -12,13 +12,14 @@
  */
 $panelId  = 'site-nav-' . $index;
 $hasPanel = $item->children !== [];
+$ariaOf   = static fn (bool $current, bool $active): string => $current ? ' aria-current="page"' : ($active ? ' aria-current="true"' : '');
 ?>
 <li class="group/navitem relative<?= $mobileOnly ? ' lg:hidden' : ''; ?>" x-data="navItem" x-bind:data-open="openState"
     x-on:mouseenter="hover(true)" x-on:mouseleave="hover(false)" x-on:click.outside="close()" x-on:keydown.escape.stop="close(true)">
     <div class="flex items-center gap-1">
         <?php if ($item->url !== null): ?>
             <a href="<?= esc($item->url); ?>"
-               class="<?= $navLink; ?> flex-1 <?= $item->current ? 'lg:border-b-[3px] lg:border-sticker' : ''; ?>"<?= $item->current ? ' aria-current="page"' : ''; ?>><?= esc($item->label); ?></a>
+               class="<?= $navLink; ?> flex-1 <?= $item->active || $item->current ? 'lg:border-b-[3px] lg:border-sticker' : ''; ?>"<?= $ariaOf($item->current, $item->active); ?>><?= esc($item->label); ?></a>
         <?php else: ?>
             <span class="<?= $navLink; ?> flex-1 lg:hidden"><?= esc($item->label); ?></span>
         <?php endif; ?>
@@ -37,7 +38,7 @@ $hasPanel = $item->children !== [];
             class="ml-3 border-l-2 border-line pl-2 lg:absolute lg:top-full lg:left-0 lg:z-50 lg:mt-3 lg:ml-0 lg:hidden lg:min-w-56 lg:rounded-card lg:border-2 lg:bg-surface lg:p-2 lg:shadow-[4px_4px_0_var(--color-offset)] lg:group-data-[open=true]/navitem:block lg:before:absolute lg:before:inset-x-0 lg:before:-top-3.5 lg:before:h-3.5 lg:before:content-['']">
             <?php foreach ($item->children as $child): ?>
                 <li>
-                    <a href="<?= esc($child['url']); ?>" class="block rounded-control px-3 py-2 transition-colors hover:bg-surface-muted <?= $child['current'] ? 'font-bold' : ''; ?>"<?= $child['current'] ? ' aria-current="page"' : ''; ?>><?= esc($child['label']); ?></a>
+                    <a href="<?= esc($child['url']); ?>" class="block rounded-control px-3 py-2 transition-colors hover:bg-surface-muted <?= $child['current'] || ($child['active'] ?? false) ? 'font-bold' : ''; ?>"<?= $ariaOf($child['current'], $child['active'] ?? false); ?>><?= esc($child['label']); ?></a>
                 </li>
             <?php endforeach; ?>
             <?php if ($item->allLabel !== null && $item->url !== null): ?>

@@ -19,7 +19,10 @@ use IgniterShop\Shop\ViewModels\MenuItem;
  */
 final class Header
 {
-    public function render(): string
+    /**
+     * @param array{categoryId?: int|string|null} $params the category of the page being shown: its own, or a product's main one
+     */
+    public function render(array $params = []): string
     {
         $cartService = new CartService();
         $cart        = $cartService->current(); // never creates a cart
@@ -37,7 +40,13 @@ final class Header
         $logo = ltrim(trim((string) setting('Shop.logo')), '/');
         $size = $logo !== '' && is_file(FCPATH . $logo) ? self::imageSize(FCPATH . $logo) : [];
 
-        $menu = (new MenuSettings())->items((new StorefrontCatalog())->navigation(service('request')->getLocale()), current_url());
+        $catalog    = new StorefrontCatalog();
+        $categoryId = (int) ($params['categoryId'] ?? 0);
+        $menu       = (new MenuSettings())->items(
+            $catalog->navigation(service('request')->getLocale()),
+            current_url(),
+            $categoryId > 0 ? $catalog->categoryTrailIds($categoryId) : [],
+        );
 
         $accountLinks = [];
 
