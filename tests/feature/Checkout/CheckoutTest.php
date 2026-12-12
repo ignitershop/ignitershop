@@ -404,6 +404,7 @@ final class CheckoutTest extends DatabaseTestCase
 
     public function testTheOrderPageShowsNoStepsWhenItIsNotTheThankYouPage(): void
     {
+        // No `orderPlaced` flash is set for this request, so it is a later visit to the order page.
         $this->useCart($this->cart());
         $result = $this->post('checkout', $this->csrf($this->validInput()));
 
@@ -699,7 +700,7 @@ final class CheckoutTest extends DatabaseTestCase
         $start = (int) strpos($body, 'data-order-steps');
         $html  = substr($body, $start, (int) strpos($body, '</nav>', $start) - $start);
         preg_match_all('/<li[^>]*>(.*?)<\/li>/s', $html, $items);
-        $labels = array_map(static fn (string $item): string => trim(html_entity_decode(str_replace('✓', '', strip_tags($item)))), $items[1]);
+        $labels = array_map(static fn (string $item): string => trim(html_entity_decode(str_replace(['✓', '(' . lang('Cart.steps.done') . ')', '(' . lang('Cart.steps.todo') . ')'], '', strip_tags($item)))), $items[1]);
 
         return ['labels' => $labels, 'done' => substr_count($html, '✓'), 'html' => $html];
     }

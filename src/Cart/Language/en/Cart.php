@@ -61,6 +61,8 @@ return [
         'delivery'     => 'Delivery',
         'checkout'     => 'Checkout',
         'confirmation' => 'Confirmation',
+        'done'         => 'done',
+        'todo'         => 'not yet',
         'payment'      => 'Payment',
     ],
     'coupon' => [

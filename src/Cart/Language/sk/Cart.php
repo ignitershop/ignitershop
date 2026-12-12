@@ -61,6 +61,8 @@ return [
         'delivery'     => 'Doručenie',
         'checkout'     => 'Pokladňa',
         'confirmation' => 'Potvrdenie',
+        'done'         => 'hotovo',
+        'todo'         => 'ešte nie',
         'payment'      => 'Platba',
     ],
     'coupon' => [
