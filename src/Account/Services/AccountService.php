@@ -74,8 +74,10 @@ final readonly class AccountService
         if (! $customer instanceof Customer && $user->isActivated() && $email !== '') {
             try {
                 $this->customerService->findOrCreateForEmail($email);
-            } catch (CustomerException) {
+            } catch (CustomerException $e) {
                 // An address the customer records do not accept
+                log_message('warning', 'Account: no customer for user {id}: {message}', ['id' => $user->id, 'message' => $e->getMessage()]);
+
                 throw AccountException::forNoCustomer();
             }
 

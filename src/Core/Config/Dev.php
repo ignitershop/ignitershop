@@ -27,7 +27,8 @@ class Dev extends BaseConfig
 
     /**
      * The dev users, user name => their groups. Each signs in as
-     * `<name>@<host>` (email()). The seeder creates the missing ones and never
+     * `<name>@<host>`, or `<name>@<host>.test` when that is not a valid
+     * address (`Dev::email()`). The seeder creates the missing ones and never
      * touches an existing account with such an address, and only an
      * account in its listed groups is offered for one-click login.
      *
@@ -41,12 +42,12 @@ class Dev extends BaseConfig
 
     /**
      * The e-mail address of a dev user: the host as the domain, or
-     * `<host>.test` for a host without a dot such as `localhost`, as the
-     * customer records need an address with a top-level domain.
+     * `<host>.test` when that makes no valid address (a host without a dot
+     * such as `localhost`, or an IP), as the customer records need one.
      */
     public function email(string $username): string
     {
-        $domain = str_contains($this->host, '.') ? $this->host : $this->host . '.test';
+        $domain = filter_var($username . '@' . $this->host, FILTER_VALIDATE_EMAIL) !== false ? $this->host : $this->host . '.test';
 
         return $username . '@' . $domain;
     }

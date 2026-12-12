@@ -17,8 +17,9 @@ use Override;
  * `php spark db:seed "IgniterShop\Users\Database\Seeds\DevUsersSeeder"`.
  * Idempotent: creates the missing ones and leaves an existing account with
  * a dev address alone, except that a dev account from before the address got
- * a top-level domain (`customer@localhost`) is renamed (`customer@localhost.test`). It never grants groups to an account it did not
- * create: someone who registered `superadmin@<dev host>` first stays a
+ * a top-level domain (`customer@localhost`) is renamed
+ * (`customer@localhost.test`). It never grants groups to an account it did
+ * not create: someone who registered `superadmin@<dev host>` first stays a
  * customer, with a warning in the log. All accounts share one password.
  * Seeds nothing unless dev login is enabled (development on the Dev::$host
  * base URL).

@@ -9,8 +9,9 @@ use RuntimeException;
 
 /**
  * What the signed-in user cannot do in their account: get a customer
- * record (the account is not activated, or its e-mail belongs to another
- * account's customer), or delete a staff account. Answered with 403.
+ * record (the account is not activated, its e-mail is not a valid customer
+ * address, or it belongs to another account's customer), or delete a staff
+ * account. Answered with 403.
  */
 class AccountException extends RuntimeException implements HTTPExceptionInterface
 {

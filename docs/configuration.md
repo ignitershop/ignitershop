@@ -328,7 +328,7 @@ Paths shown as `WRITEPATH/…` and `FCPATH/…` are relative to CodeIgniter's `w
 | Property | Type | Default | Kind | Meaning |
 |---|---|---|---|---|
 | `host` | `string` | `"shop.test"` |  | Host name of the local development site, without scheme or port (`.env`: `dev.host = myshop.test`, or the installation's Registrar). |
-| `users` | `array<string, list<string>>` | `["superadmin" => ["superadmin"], "admin" => ["admin"], "customer" => ["customer"]]` |  | The dev users, user name => their groups, each signing in as `<name>@<host>`. The seeder creates the missing ones and never touches an existing account with such an address; only an account in its listed groups is offered for one-click login. |
+| `users` | `array<string, list<string>>` | `["superadmin" => ["superadmin"], "admin" => ["admin"], "customer" => ["customer"]]` |  | The dev users, user name => their groups, each signing in as `<name>@<host>`, or `<name>@<host>.test` when that is not a valid address (`Dev::email()`). The seeder creates the missing ones and never touches an existing account with such an address; only an account in its listed groups is offered for one-click login. |
 
 ### ErrorPages
 

@@ -155,42 +155,42 @@ final class DevUsersTest extends DatabaseTestCase
 
     public function testOnlyTheSeededAccountsAreDevUsers(): void
     {
-        $host = config(Dev::class)->host;
+        $dev = config(Dev::class);
 
         $this->devUsersSeeder()->run();
 
         $userModel = model(UserModel::class);
-        $userModel->save(new User(['username' => 'technik', 'email' => 'technik@' . $host, 'password' => 'secret-password-123']));
-        $userModel->save(new User(['username' => 'lookalike', 'email' => 'lookalike@my' . $host, 'password' => 'secret-password-123']));
+        $userModel->save(new User(['username' => 'technik', 'email' => $dev->email('technik'), 'password' => 'secret-password-123']));
+        $userModel->save(new User(['username' => 'lookalike', 'email' => 'lookalike@my' . $dev->host, 'password' => 'secret-password-123']));
         $userModel->save(new User(['username' => 'real', 'email' => 'real@example.com', 'password' => 'secret-password-123']));
 
         $emails = array_map(static fn (User $user): ?string => $user->email, $userModel->findDevUsers());
 
-        $this->assertSame(['superadmin@' . $host, 'admin@' . $host, 'customer@' . $host], $emails);
+        $this->assertSame([$dev->email('superadmin'), $dev->email('admin'), $dev->email('customer')], $emails);
     }
 
     public function testTheSeederGrantsNothingToAnAccountItDidNotCreate(): void
     {
-        $host      = config(Dev::class)->host;
+        $dev       = config(Dev::class);
         $userModel = model(UserModel::class);
 
         // Registered on the dev host before the seeder ran
-        $userModel->save(new User(['username' => 'someone', 'email' => 'superadmin@' . $host, 'password' => 'secret-password-123']));
+        $userModel->save(new User(['username' => 'someone', 'email' => $dev->email('superadmin'), 'password' => 'secret-password-123']));
         $registered = $userModel->findById($userModel->getInsertID());
         $this->assertInstanceOf(User::class, $registered);
         $registered->addGroup('customer');
 
         $this->devUsersSeeder()->run();
 
-        $account = $userModel->findByCredentials(['email' => 'superadmin@' . $host]);
+        $account = $userModel->findByCredentials(['email' => $dev->email('superadmin')]);
         $this->assertInstanceOf(User::class, $account);
         $this->assertSame((int) $registered->id, (int) $account->id);
         $this->assertSame(['customer'], $account->getGroups());
 
         // Nor is it offered for one-click login
         $emails = array_map(static fn (User $user): ?string => $user->email, $userModel->findDevUsers());
-        $this->assertNotContains('superadmin@' . $host, $emails);
-        $this->assertContains('admin@' . $host, $emails);
+        $this->assertNotContains($dev->email('superadmin'), $emails);
+        $this->assertContains($dev->email('admin'), $emails);
     }
 
     public function testADevUserHasAnAddressWithATopLevelDomain(): void
@@ -202,6 +202,9 @@ final class DevUsersTest extends DatabaseTestCase
 
         $dev->host = 'myshop.test';
         $this->assertSame('customer@myshop.test', $dev->email('customer'));
+
+        $dev->host = '127.0.0.1';
+        $this->assertSame('customer@127.0.0.1.test', $dev->email('customer'));
     }
 
     public function testTheDevCustomerCanOpenTheAccount(): void
@@ -223,12 +226,10 @@ final class DevUsersTest extends DatabaseTestCase
         $this->assertInstanceOf(User::class, $user);
         $user->addGroup('customer');
 
-        try {
-            $this->actingAs($user)->get('account');
-            $this->fail('The account should have been refused');
-        } catch (AccountException $e) {
-            $this->assertSame(403, $e->getCode());
-        }
+        $this->expectException(AccountException::class);
+        $this->expectExceptionCode(403);
+
+        $this->actingAs($user)->get('account');
     }
 
     public function testTheSeederRenamesTheOldDotlessDevUsers(): void
@@ -249,6 +250,7 @@ final class DevUsersTest extends DatabaseTestCase
 
         $renamed = $this->devUser('customer@localhost.test');
         $this->assertSame((int) $old->id, (int) $renamed->id);
+        $this->assertContains('customer@localhost.test', array_map(static fn (User $user): ?string => $user->email, $userModel->findDevUsers()));
         $this->assertNull($userModel->findByCredentials(['email' => 'customer@localhost']));
         $this->assertInstanceOf(User::class, $userModel->findByCredentials(['email' => 'admin@localhost']));
         $this->assertInstanceOf(User::class, $userModel->findByCredentials(['email' => 'admin@localhost.test']));
