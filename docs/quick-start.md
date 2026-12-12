@@ -3,7 +3,7 @@
 The fastest way to a running shop is the skeleton, `ignitershop/skeleton`: a CodeIgniter 4.7 application with IgniterShop wired in (config, layouts, scheduled jobs, `route_to()`, the Tailwind entry and an empty theme), in the platform's neutral default theme.
 
 !!! note
-    The skeleton requires `ignitershop/ignitershop` `^0.1` from Packagist, so `create-project` works from the first release on. Until then, follow [Building a shop](building-a-shop.md).
+    The skeleton requires `ignitershop/ignitershop` `^0.2` from Packagist, so `create-project` works from the first release on. Until then, follow [Building a shop](building-a-shop.md).
 
 You need PHP 8.4 with the extensions listed in [Requirements](requirements.md), Composer 2 and an empty MariaDB or MySQL database. No Node.
 

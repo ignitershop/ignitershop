@@ -53,6 +53,7 @@ nav:
       - index.md
       - quick-start.md
       - requirements.md
+      - upgrading.md
       - architecture.md
       - building-a-shop.md
       - install-data.md
