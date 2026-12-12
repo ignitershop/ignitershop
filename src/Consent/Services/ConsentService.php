@@ -30,13 +30,20 @@ final readonly class ConsentService
     }
 
     /**
-     * The choice that still applies, or null: the banner should ask.
+     * The choice that still applies, or null: the banner should ask (no choice,
+     * an older version, or a category on offer that the choice never saw).
      */
     public function current(RequestInterface $request): ?ConsentChoice
     {
         $choice = $this->cookie->read($request);
 
         if ($choice === null || $choice->version !== $this->tools->version()) {
+            return null;
+        }
+
+        // A category that was not on offer when the visitor chose (a tool added
+        // since) has not been asked about: ask again
+        if (array_diff(array_keys($this->tools->offer()), $choice->offered) !== []) {
             return null;
         }
 
@@ -55,6 +62,7 @@ final readonly class ConsentService
             $analytics,
             $marketing,
             $now->getTimestamp(),
+            array_keys($this->tools->offer()),
         );
 
         db_connect()->table('consent_records')->insert([

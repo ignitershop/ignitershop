@@ -43,6 +43,12 @@ class ConsentController extends BaseController
     {
         $choice     = (string) $this->request->getPost('choice');
         $categories = array_keys((new Tools())->offer());
+
+        // Nothing optional is used, so there is nothing to record
+        if ($categories === []) {
+            return redirect()->to($this->back());
+        }
+
         // Only a category the shop asks about can be granted, so "accept all"
         // never covers a tool the visitor was not told about
         $analytics = in_array('analytics', $categories, true) && ($choice === 'all' || ($choice === 'custom' && $this->request->getPost('analytics') === '1'));

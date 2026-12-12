@@ -36,7 +36,7 @@ final class AdminConsentTest extends AdminFeatureTestCase
         $this->assertSame('AW-123456789', $tools->googleAdsId());
         $this->assertSame('123456789012345', $tools->metaPixelId());
         $this->assertSame('1a2b3c4d-1234-5678-9abc-123456789abc', $tools->umami()['websiteId'] ?? null);
-        $this->assertSame(1, $tools->version());
+        $this->assertSame(2, $tools->version()); // categories were newly offered: everyone is asked
         $this->seeInDatabase('audit_logs', ['action' => 'settings.updated']);
     }
 

@@ -40,12 +40,19 @@ final readonly class ConsentCookie
             return null;
         }
 
+        $offered = ['analytics', 'marketing'];
+
+        if (is_array($data['o'] ?? null)) {
+            $offered = array_values(array_intersect($offered, $data['o']));
+        }
+
         return new ConsentChoice(
             $data['id'],
             (int) ($data['v'] ?? 0),
             ($data['a'] ?? false) === true,
             ($data['m'] ?? false) === true,
             (int) ($data['t'] ?? 0),
+            $offered,
         );
     }
 
@@ -57,6 +64,7 @@ final readonly class ConsentCookie
             'a'  => $choice->analytics,
             'm'  => $choice->marketing,
             't'  => $choice->decidedAt,
+            'o'  => $choice->offered,
         ]));
 
         $response->setCookie([
