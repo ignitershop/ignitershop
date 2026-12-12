@@ -24,7 +24,7 @@ final readonly class StorefrontSitemap
     /**
      * @param BaseConnection<object|resource, object|resource>|null $db
      */
-    public function __construct(private CatalogTexts $texts, private VisibleCategoryTree $categories, ?BaseConnection $db = null)
+    public function __construct(private CatalogTexts $texts, private VisibleCategoryTree $categories, private CategoryPaths $paths, ?BaseConnection $db = null)
     {
         $this->db = $db ?? Database::connect();
     }
@@ -72,7 +72,7 @@ final readonly class StorefrontSitemap
     }
 
     /**
-     * Every visible category with products, in the same shape as products().
+     * Every visible category with products, in the same shape as products(); the "slugs" are the paths of the category's URL.
      *
      * @return list<array{slugs: array<string, string>, updatedAt: string|null}>
      */
@@ -100,8 +100,14 @@ final readonly class StorefrontSitemap
                 continue;
             }
 
+            $paths = $this->paths->pathsIn($id, array_map(static fn (array $entry): string => $entry['slug'], $texts));
+
+            if ($paths === []) {
+                continue;
+            }
+
             $entries[] = [
-                'slugs'     => array_map(static fn (array $entry): string => $entry['slug'], $texts),
+                'slugs'     => $paths,
                 'updatedAt' => self::latest($updated[$id] ?? null, ...array_column($texts, 'updatedAt')),
             ];
         }

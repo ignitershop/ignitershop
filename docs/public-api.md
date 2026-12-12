@@ -55,6 +55,7 @@ Most of `Services/` and `Libraries/` is internal. These are public, because pack
 | `Search\Libraries\Highlight`, `IndexerRegistry` | highlighted search snippets; what `service('searchIndexers')` returns |
 | `Settings\Services\SellerSettings`, `VatMode` | the seller's details and home country; whether VAT is charged |
 | `Shipping\Libraries\CarrierRegistry` | the carriers, by code |
+| `Shop\Libraries\CategoryUrl` | the storefront URL of a category, `CategoryUrl::for($categoryViewOrId, $locale = null)`: the path of its slugs, `/c/home/kitchen`; use it instead of `url_to('shop-category', …)` |
 | `Shop\Libraries\PageAlternates` | what `service('pageAlternates')` returns |
 | `Tax\Libraries\RateSchedule` | the dated rates of a tax class (part of `TaxClassSummary`) |
 

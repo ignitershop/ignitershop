@@ -6,6 +6,7 @@ namespace IgniterShop\Shop\Services;
 
 use CodeIgniter\Events\Events;
 use CodeIgniter\Settings\Settings;
+use IgniterShop\Shop\Libraries\CategoryUrl;
 use IgniterShop\Shop\ViewModels\CategoryView;
 use IgniterShop\Shop\ViewModels\MenuItem;
 use JsonException;
@@ -151,9 +152,9 @@ final readonly class MenuSettings
 
         if ($entries === []) {
             return array_map(static function (array $item) use ($current): MenuItem {
-                $url      = url_to('shop-category', $item['category']->slug);
+                $url      = CategoryUrl::for($item['category']);
                 $children = array_map(static function (CategoryView $child) use ($current): array {
-                    $childUrl = url_to('shop-category', $child->slug);
+                    $childUrl = CategoryUrl::for($child);
 
                     return ['label' => $child->name, 'url' => $childUrl, 'current' => $childUrl === $current];
                 }, $item['children']);
@@ -163,7 +164,7 @@ final readonly class MenuSettings
         }
 
         $categories = array_map(static function (array $item) use ($current): array {
-            $url = url_to('shop-category', $item['category']->slug);
+            $url = CategoryUrl::for($item['category']);
 
             return ['label' => $item['category']->name, 'url' => $url, 'current' => $url === $current];
         }, $navigation);

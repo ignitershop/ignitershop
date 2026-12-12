@@ -163,11 +163,11 @@ final class StorefrontTest extends DatabaseTestCase
         // In the parent: "All" is current, then its subcategories
         $nav = $pills((string) $this->get('c/doplnky')->response()->getBody());
         $this->assertMatchesRegularExpression('#href="' . preg_quote(url_to('shop-category', 'doplnky'), '#') . '"[^>]*aria-current="page">' . preg_quote(esc(lang('Shop.category.all')), '#') . '<#', $nav);
-        $this->assertStringContainsString(url_to('shop-category', 'ciapky'), $nav);
+        $this->assertStringContainsString(url_to('shop-category', 'doplnky/ciapky'), $nav);
 
         // In a subcategory: its siblings, "All" leads back to the parent
-        $nav = $pills((string) $this->get('c/saly')->response()->getBody());
-        $this->assertMatchesRegularExpression('#href="' . preg_quote(url_to('shop-category', 'saly'), '#') . '"[^>]*aria-current="page">Šály<#', $nav);
+        $nav = $pills((string) $this->get('c/doplnky/saly')->response()->getBody());
+        $this->assertMatchesRegularExpression('#href="' . preg_quote(url_to('shop-category', 'doplnky/saly'), '#') . '"[^>]*aria-current="page">Šály<#', $nav);
         $this->assertStringContainsString('href="' . url_to('shop-category', 'doplnky') . '"', $nav);
 
         // A top category without subcategories has none
@@ -188,7 +188,7 @@ final class StorefrontTest extends DatabaseTestCase
         // Only a category with subcategories has the arrow and the panel
         $this->assertSame(1, substr_count($nav, 'x-on:click="toggle()"'));
         $this->assertStringContainsString('aria-label="' . esc(lang('Shop.nav.submenu', ['Doplnky']), 'attr') . '"', $nav);
-        $this->assertMatchesRegularExpression('#id="site-nav-0".*?' . preg_quote(url_to('shop-category', 'ciapky'), '#') . '.*?' . preg_quote(esc(lang('Shop.nav.allIn', ['Doplnky'])), '#') . '#s', $nav);
+        $this->assertMatchesRegularExpression('#id="site-nav-0".*?' . preg_quote(url_to('shop-category', 'doplnky/ciapky'), '#') . '.*?' . preg_quote(esc(lang('Shop.nav.allIn', ['Doplnky'])), '#') . '#s', $nav);
         $this->assertStringNotContainsString('Skryté', $nav);
     }
 
@@ -335,10 +335,10 @@ final class StorefrontTest extends DatabaseTestCase
         $result->assertSee('Šiltovka');
         $this->assertNotInBody($result, '>Tričko<');
         $result->assertDontSee('Návrh čiapky');
-        $this->assertInBody($result, 'href="' . url_to('shop-category', 'ciapky') . '"');
+        $this->assertInBody($result, 'href="' . url_to('shop-category', 'doplnky/ciapky') . '"');
         $this->assertInBody($result, '<link rel="canonical" href="' . url_to('shop-category', 'doplnky') . '">');
 
-        $hatsPage = $this->get('c/ciapky');
+        $hatsPage = $this->get('c/doplnky/ciapky');
         $hatsPage->assertSee('Šiltovka');
         $hatsPage->assertDontSee('Taška');
     }
@@ -350,7 +350,7 @@ final class StorefrontTest extends DatabaseTestCase
         $sale        = $this->category('Výpredaj', 'Sale');
         $this->product('Šiltovka', 'Cap', 'CAP-1', 1790, 'active', [], [$hats, $sale]);
 
-        $category = $this->get('c/ciapky');
+        $category = $this->get('c/doplnky/ciapky');
         $this->assertMatchesRegularExpression('#<nav aria-label="' . preg_quote(esc(lang('Shop.breadcrumbs.label'), 'attr'), '#') . '".*?' . preg_quote(lang('Shop.breadcrumbs.home'), '#') . '.*?Doplnky.*?<span aria-current="page"[^>]*>Čiapky</span>#s', (string) $category->response()->getBody());
         $this->assertInBody($category, '"@type":"BreadcrumbList"');
 
@@ -358,7 +358,7 @@ final class StorefrontTest extends DatabaseTestCase
         $product = (string) $this->get('p/siltovka')->response()->getBody();
         $this->assertMatchesRegularExpression('#Doplnky</a>.*?Čiapky</a>.*?<span aria-current="page"[^>]*>Šiltovka</span>#s', $product);
         $this->assertStringContainsString('"@type":"Product"', $product);
-        $this->assertMatchesRegularExpression('#"position":3,"name":"Čiapky","item":"[^"]*/c/ciapky"#', $product);
+        $this->assertMatchesRegularExpression('#"position":3,"name":"Čiapky","item":"[^"]*/c/doplnky/ciapky"#', $product);
         // The other category is in the header menu, not in the path
         $this->assertStringNotContainsString('Výpredaj', $this->breadcrumbsOf($product));
     }
@@ -430,7 +430,7 @@ final class StorefrontTest extends DatabaseTestCase
         $this->product('Taška', 'Bag', 'BAG-1', 2460, 'active', [], [$retail]);
 
         // 0,96 € with 23 % VAT is 0,78 € without it, below the parent too
-        $list = (string) $this->get('c/pera')->response()->getBody();
+        $list = (string) $this->get('c/pre-firmy/pera')->response()->getBody();
         $this->assertStringContainsString(lang('Shop.price.withoutVat', [format_money(78)]), $list);
         $this->assertStringContainsString(lang('Shop.price.withVat', [format_money(96)]), $list);
         $this->assertStringContainsString(lang('Shop.price.netNote'), $list);
