@@ -73,7 +73,7 @@ return [
         'to'      => 'Príjemca',
         'send'    => 'Poslať skúšobný e-mail',
         'subject' => 'Skúšobný e-mail z e-shopu',
-        'body'    => 'Ak ste tento e-mail dostali, odosielanie e-mailov z e-shopu funguje.',
+        'body'    => 'Tento e-mail prišiel, takže odosielanie e-mailov z e-shopu funguje.',
         'via'     => 'Odoslané cez: {0}',
         'sent'    => 'Skúšobný e-mail bol odoslaný na {0}. Skontrolujte schránku aj spam.',
         'failed'  => 'E-mail sa nepodarilo odoslať.',

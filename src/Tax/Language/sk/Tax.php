@@ -82,7 +82,7 @@ return [
         ],
         'validation' => [
             'defaultName'   => 'Zadajte názov v predvolenom jazyku obchodu.',
-            'nameLength'    => 'Názov môže mať najviac {0} znakov.',
+            'nameLength'    => 'Názov môže mať najviac {0, plural, one {# znak} few {# znaky} other {# znakov}}.',
             'codeTaken'     => 'Daňová trieda s týmto kódom už existuje.',
             'date'          => 'Zadajte platný dátum.',
             'firstInFuture' => 'Prvá sadzba triedy musí platiť od dnes alebo skôr, aby trieda mala vždy platnú sadzbu.',

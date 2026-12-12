@@ -7,7 +7,7 @@ return [
     'removed' => 'Produkt sme odstránili z obľúbených.',
     'errors'  => [
         'productUnavailable' => 'Tento produkt sa nedá uložiť do obľúbených.',
-        'full'               => 'V obľúbených môžete mať najviac {0} produktov. Najprv niektorý odstráňte.',
+        'full'               => 'V obľúbených môžete mať najviac {0, plural, one {# produkt} few {# produkty} other {# produktov}}. Najprv niektorý odstráňte.',
         'signIn'             => 'Ak si chcete ukladať obľúbené produkty, prihláste sa.',
         'tooMany'            => 'Príliš veľa zmien naraz. Skúste to o chvíľu znova.',
     ],
@@ -44,14 +44,14 @@ return [
     ],
     // The offer e-mail
     'mail' => [
-        'subject'     => 'Zľava na {0} z vašich obľúbených',
+        'subject'     => 'Zľava na váš obľúbený produkt: {0}',
         'heading'     => 'Produkt z vašich obľúbených je teraz lacnejší',
-        'body'        => 'Máte v obľúbených {0}. Pripravili sme pre vás zľavu {1}.',
+        'body'        => 'Medzi obľúbenými máte produkt {0}. Pripravili sme pre vás zľavu {1}.',
         'codeLabel'   => 'Pri objednávke zadajte zľavový kód:',
         'validUntil'  => 'Kód platí do {0}.',
         'validFromTo' => 'Kód platí od {0} do {1}.',
         'button'      => 'Pozrieť produkt',
-        'why'         => 'Tento e-mail dostávate, lebo máte produkt v obľúbených a súhlasili ste so zasielaním ponúk.',
+        'why'         => 'Tento e-mail dostávate, lebo máte produkt v obľúbených a máte udelený súhlas so zasielaním ponúk.',
         'unsubscribe' => 'Nechcem dostávať ponuky',
     ],
     // Marketing › Wishlists › offer form
@@ -141,6 +141,6 @@ return [
     ],
     'prune' => [
         'invalidDays' => 'Počet dní musí byť kladné celé číslo.',
-        'done'        => 'Zmazaných zoznamov hostí: {0} (bez zmeny {1} dní).',
+        'done'        => 'Zmazaných zoznamov hostí: {0} (bez zmeny za {1, plural, one {# deň} few {# dni} other {# dní}}).',
     ],
 ];

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'tooManyRequests' => 'Príliš veľa pokusov. Skúste to, prosím, o minútu znova.',
-    'lookupEmailHint' => 'E-mail, ktorý ste zadali pri objednávke. Pošleme naň odkaz na formulár.',
+    'lookupEmailHint' => 'E-mail zadaný pri objednávke. Pošleme naň odkaz na formulár.',
     'lookupSubmit'    => 'Poslať odkaz',
     'linkSent'        => 'Ak objednávka s týmto číslom a e-mailom existuje, poslali sme na jej e-mailovú adresu odkaz na formulár.',
     'backToShop'      => 'Späť do obchodu',
@@ -13,11 +13,11 @@ return [
 
     'withdrawal' => [
         'title'                 => 'Odstúpenie od zmluvy',
-        'lookupIntro'           => 'Zadajte číslo objednávky a e-mail, s ktorým ste objednávali, a odkaz na formulár vám pošleme e-mailom. Nájdete ho aj na stránke objednávky a v potvrdzujúcom e-maile.',
+        'lookupIntro'           => 'Zadajte číslo objednávky a e-mail použitý pri objednávke a odkaz na formulár vám pošleme e-mailom. Nájdete ho aj na stránke objednávky a v potvrdzujúcom e-maile.',
         'forOrder'              => 'Objednávka {0}',
         'deadline'              => 'Od zmluvy môžete odstúpiť do {0} ({1, plural, one{# deň} few{# dni} other{# dní}} od doručenia tovaru).',
         'deadlinePassed'        => 'Lehota na odstúpenie od zmluvy uplynula {0}.',
-        'deadlineAfterDelivery' => 'Od zmluvy môžete odstúpiť už teraz, najneskôr do {0} dní od doručenia tovaru.',
+        'deadlineAfterDelivery' => 'Od zmluvy môžete odstúpiť už teraz, najneskôr do {0, plural, one {# dňa} other {# dní}} od doručenia tovaru.',
         'madeToMeasure'         => 'Tovar vyrobený na mieru alebo personalizovaný podľa vašich požiadaviek nie je možné vrátiť: pri takomto tovare zákon právo na odstúpenie od zmluvy vylučuje. Takéto položky sa vo formulári nezobrazujú.',
         'closed'                => 'Odstúpiť od zmluvy už nie je možné. Ak máte otázky, napíšte nám.',
         'nothingLeft'           => 'Pri tejto objednávke už nie je čo vrátiť.',
@@ -26,21 +26,21 @@ return [
         'returning'             => 'Vraciam',
         'reasonHint'            => 'Dôvod uvádzať nemusíte.',
         'ibanHint'              => 'Na tento účet vám vrátime platbu.',
-        'ibanOptionalHint'      => 'Ak ste už platili, vyplňte účet, na ktorý vám platbu vrátime.',
+        'ibanOptionalHint'      => 'Ak platba už prebehla, vyplňte účet, na ktorý vám platbu vrátime.',
         'confirmationTo'        => 'Potvrdenie o odstúpení vám hneď pošleme na {0}.',
         'confirm'               => 'Odstupujem od zmluvy (objednávka {0}) v rozsahu vybraného tovaru.',
         'submit'                => 'Potvrdiť odstúpenie od zmluvy',
         'button'                => 'Odstúpiť od zmluvy',
         'sentTitle'             => 'Odstúpenie od zmluvy sme prijali',
-        'sentBody'              => 'Potvrdenie s jeho obsahom, dátumom a časom prijatia sme poslali na {0}. Tovar nám pošlite späť najneskôr do {1} dní.',
+        'sentBody'              => 'Potvrdenie s jeho obsahom, dátumom a časom prijatia sme poslali na {0}. Tovar nám pošlite späť najneskôr do {1, plural, one {# dňa} other {# dní}}.',
     ],
 
     'complaint' => [
         'title'           => 'Reklamácia',
-        'lookupIntro'     => 'Zadajte číslo objednávky a e-mail, s ktorým ste objednávali, a odkaz na formulár vám pošleme e-mailom.',
+        'lookupIntro'     => 'Zadajte číslo objednávky a e-mail použitý pri objednávke a odkaz na formulár vám pošleme e-mailom.',
         'forOrder'        => 'Objednávka {0}',
-        'intro'           => 'Popíšte, prosím, čo sa s tovarom stalo. Reklamáciu vybavíme najneskôr do {0} dní od jej uplatnenia.',
-        'descriptionHint' => 'Čo je chybné, kedy ste vadu zistili a ako sa prejavuje.',
+        'intro'           => 'Popíšte, prosím, čo sa s tovarom stalo. Reklamáciu vybavíme najneskôr do {0, plural, one {# dňa} other {# dní}} od jej uplatnenia.',
+        'descriptionHint' => 'Čo je chybné, kedy sa vada objavila a ako sa prejavuje.',
         'photoHint'       => 'Nepovinné. Najviac {0, plural, one {# fotografia} few {# fotografie} other {# fotografií}} vo formáte JPEG, PNG alebo WebP, každá do 10 MB.',
         'photoDrop'       => 'Vyberte fotografie alebo ich sem presuňte.',
         'confirmationTo'  => 'Potvrdenie o prijatí reklamácie vám pošleme na {0}.',
@@ -167,10 +167,10 @@ return [
     'mail' => [
         'viewOrder' => 'Zobraziť objednávku',
         'openAdmin' => 'Otvoriť v administrácii',
-        'footer'    => 'Tento e-mail dostávate, pretože ste nakúpili v obchode {0}. Uschovajte si ho.',
+        'footer'    => 'Tento e-mail dostávate, pretože bol v obchode {0} urobený nákup s touto e-mailovou adresou. Uschovajte si ho.',
         'access'    => [
             'intro'      => 'Na našom webe si niekto vyžiadal odkaz na tento formulár s číslom a e-mailom objednávky {0}. Odkaz otvorí formulár pre túto objednávku.',
-            'ignore'     => 'Ak ste to neboli vy, e-mail ignorujte: bez odkazu formulár nikto neotvorí.',
+            'ignore'     => 'Ak žiadosť nepochádza od vás, e-mail ignorujte: bez odkazu formulár nikto neotvorí.',
             'withdrawal' => [
                 'subject' => 'Odstúpenie od zmluvy (objednávka {0})',
                 'heading' => 'Odstúpenie od zmluvy – objednávka {0}',
@@ -187,7 +187,7 @@ return [
                 'subject' => 'Potvrdenie o odstúpení od zmluvy (objednávka {0})',
                 'heading' => 'Potvrdzujeme odstúpenie od zmluvy – objednávka {0}',
                 'intro'   => 'Vaše odstúpenie od zmluvy sme prijali {0} o {1}. Toto je jeho obsah:',
-                'next'    => 'Tovar nám pošlite späť najneskôr do {0} dní. Platbu vám vrátime najneskôr do {1} dní od doručenia odstúpenia, nie však skôr, ako nám tovar príde alebo nám preukážete, že ste ho odoslali.',
+                'next'    => 'Tovar nám pošlite späť najneskôr do {0, plural, one {# dňa} other {# dní}}. Platbu vám vrátime najneskôr do {1, plural, one {# dňa} other {# dní}} od doručenia odstúpenia, nie však skôr, ako nám tovar príde alebo nám jeho odoslanie preukážete.',
             ],
             'status' => [
                 'subject'        => 'Odstúpenie od zmluvy (objednávka {0})',

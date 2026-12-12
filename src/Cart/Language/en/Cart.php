@@ -129,7 +129,7 @@ return [
         'fixedQuantity'      => 'The quantity of a made-to-measure quote cannot be changed.',
     ],
     'prune' => [
-        'done'        => 'Carts deleted: {0} (without an order, untouched for {1} days).',
+        'done'        => 'Carts deleted: {0} (without an order, untouched for {1, plural, one {# day} other {# days}}).',
         'invalidDays' => 'The number of days must be a whole number above 0.',
     ],
     'reminder' => [

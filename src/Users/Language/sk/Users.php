@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'emailIgnore'  => 'Ak ste o tento e-mail nežiadali, môžete ho ignorovať.',
+    'emailIgnore'  => 'Ak e-mail nebol vyžiadaný vami, môžete ho ignorovať.',
     'emailDetails' => [
         'who'      => 'Podrobnosti o požiadavke',
         'username' => 'Používateľské meno',
@@ -11,8 +11,8 @@ return [
         'device'   => 'Zariadenie',
         'date'     => 'Dátum',
     ],
-    'magicLinkSent'     => 'Ak k tejto adrese existuje účet, práve sme naň poslali e-mail s odkazom na prihlásenie. Odkaz platí {0} minút.',
-    'magicLinkMailBody' => 'Kliknutím na tlačidlo nižšie sa prihlásite. Odkaz platí {0} minút.',
+    'magicLinkSent'     => 'Ak k tejto adrese existuje účet, práve sme naň poslali e-mail s odkazom na prihlásenie. Odkaz platí {0, plural, one {# minútu} few {# minúty} other {# minút}}.',
+    'magicLinkMailBody' => 'Kliknutím na tlačidlo nižšie sa prihlásite. Odkaz platí {0, plural, one {# minútu} few {# minúty} other {# minút}}.',
     'devLogin'          => [
         'title'      => 'Vývoj: prihlásiť sa ako',
         'loggedInAs' => 'Prihlásený ako {0}.',
@@ -108,8 +108,8 @@ return [
         ],
         'invite' => [
             'subject'  => 'Pozvánka do administrácie obchodu {0}',
-            'body'     => 'Boli ste pozvaný do administrácie obchodu {0}. Kliknutím na tlačidlo nižšie sa prihlásite a nastavíte si heslo.',
-            'validity' => 'Odkaz platí {0} dni a dá sa použiť iba raz.',
+            'body'     => 'Dostali ste pozvánku do administrácie obchodu {0}. Kliknutím na tlačidlo nižšie sa prihlásite a nastavíte si heslo.',
+            'validity' => 'Odkaz platí {0, plural, one {# deň} few {# dni} other {# dní}} a dá sa použiť iba raz.',
             'button'   => 'Prihlásiť sa',
         ],
     ],
