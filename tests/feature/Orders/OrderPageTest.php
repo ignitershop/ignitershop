@@ -77,6 +77,13 @@ final class OrderPageTest extends DatabaseTestCase
         $result->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     }
 
+    public function testTheOrderPageKeepsThePhoneMenuButton(): void
+    {
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($this->order())));
+
+        $this->assertStringContainsString('<button type="button" data-menu-button', (string) $result->response()->getBody());
+    }
+
     public function testABankTransferOrderShowsThePaymentQr(): void
     {
         config(Payments::class)->qrProviders = [FakePaymentQrProvider::class];
@@ -113,6 +120,10 @@ final class OrderPageTest extends DatabaseTestCase
         $this->assertStringContainsString('tabular-nums', $html);
         $this->assertStringContainsString('x-data="copyValue"', $html);
         $this->assertStringContainsString('role="status"', $html);
+        $this->assertStringContainsString('aria-label="' . lang('Orders.payment.copyLabel', [lang('Orders.payment.details.iban')]) . '"', $html);
+        // Without JavaScript there is nothing to copy with: the buttons and their message stay hidden
+        $this->assertMatchesRegularExpression('/<span hidden data-copy-action>\s*<button/', $html);
+        $this->assertMatchesRegularExpression('/<p [^>]*hidden data-copy-status/', $html);
 
         // The IBAN stays on one line and copies without spaces; the amount copies as a plain number
         $this->assertMatchesRegularExpression('/data-payment-row="iban".*?whitespace-nowrap.*?data-copy="' . preg_quote(str_replace(' ', '', $iban), '/') . '"/s', $html);

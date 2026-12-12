@@ -15,7 +15,7 @@ $mailFont = config('Mail')->emailTheme()['font'];
             <p style="margin: 0 0 8px; font-weight: bold;"><?= esc(lang('Orders.payment.title')); ?></p>
             <p style="margin: 0 0 12px;"><?= esc($instructions['message']); ?></p>
             <?php foreach ($instructions['rows'] as $row) : ?>
-                <p style="margin: 0;"><span style="color: #57534e;"><?= esc($row['label']); ?>:</span> <strong<?= $row['key'] === 'iban' ? ' style="white-space: nowrap;"' : ''; ?>><?= esc($row['value']); ?></strong></p>
+                <p style="margin: 0;"><span style="color: #57534e;"><?= esc($row['label']); ?>:</span> <strong<?= ($row['key'] ?? null) === 'iban' ? ' style="white-space: nowrap;"' : ''; ?>><?= esc($row['value']); ?></strong></p>
             <?php endforeach; ?>
             <?php if ($qrImageSrc !== null && $instructions['qr'] !== null) : ?>
                 <p style="margin: 16px 0 4px;" data-payment-qr>

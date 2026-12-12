@@ -38,46 +38,76 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('copyValue', () => ({
         message: '',
         timer: null,
+        delay: null,
 
         init() {
             this.$root.querySelectorAll('[data-copy-action]').forEach((element) => {
                 element.hidden = false;
             });
+            this.$root.querySelectorAll('[data-copy-status]').forEach((element) => {
+                element.hidden = false;
+            });
+        },
+
+        // Shows a message in the live region; cleared first, so the same text
+        // is announced again on a second copy
+        say(text) {
+            this.message = '';
+            window.clearTimeout(this.timer);
+            window.clearTimeout(this.delay);
+            this.delay = window.setTimeout(() => {
+                this.message = text;
+            }, 50);
+            this.timer = window.setTimeout(() => {
+                this.message = '';
+            }, 3000);
         },
 
         copy(event) {
             const value = event.currentTarget.dataset.copy ?? '';
-            const done = () => {
-                // Clear first, so the same text is announced again
-                this.message = '';
-                window.clearTimeout(this.timer);
-                window.setTimeout(() => {
-                    this.message = this.$root.dataset.copied ?? '';
-                }, 50);
-                this.timer = window.setTimeout(() => {
-                    this.message = '';
-                }, 3000);
+            const done = () => this.say(this.$root.dataset.copied ?? '');
+            const fallback = () => {
+                if (this.copyBySelection(value)) {
+                    done();
+                } else {
+                    this.say(this.$root.dataset.failed ?? '');
+                }
             };
 
             if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(value).then(done, () => {});
+                navigator.clipboard.writeText(value).then(done, fallback);
 
                 return;
             }
 
+            fallback();
+        },
+
+        // The old way: select a temporary field and execCommand('copy'). The
+        // focus goes back to where it was, also when the copy throws.
+        copyBySelection(value) {
+            const active = document.activeElement;
             const field = document.createElement('textarea');
 
             field.value = value;
             field.setAttribute('readonly', '');
             field.className = 'sr-only';
             document.body.appendChild(field);
-            field.select();
 
-            if (document.execCommand('copy')) {
-                done();
+            try {
+                field.select();
+                field.setSelectionRange(0, value.length);
+
+                return document.execCommand('copy');
+            } catch (error) {
+                return false;
+            } finally {
+                field.remove();
+
+                if (active instanceof HTMLElement) {
+                    active.focus();
+                }
             }
-
-            field.remove();
         },
     }));
 
@@ -270,6 +300,16 @@ document.addEventListener('alpine:init', () => {
                 } else {
                     this.prev();
                 }
+            }
+        },
+    }));
+
+    // couponToggle: opening "Have a coupon code?" (or getting it open after a
+    // failed code) moves the focus into the code field.
+    window.Alpine.data('couponToggle', () => ({
+        focusCode() {
+            if (this.$root.open && this.$refs.code) {
+                this.$refs.code.focus();
             }
         },
     }));
@@ -528,15 +568,54 @@ document.addEventListener('alpine:init', () => {
         // compact and casts a shadow (data-scrolled)
         scrolled: false,
         onScroll: null,
+        // The menu button is out of view (scrolling down); never while the menu is open
+        buttonHidden: false,
+        lastY: 0,
+        ticking: false,
+
+        showButton() {
+            this.buttonHidden = false;
+        },
+
+        get menuButtonState() {
+            return this.buttonHidden && !this.open ? 'hidden' : 'shown';
+        },
 
         init() {
             // A boosted page load replaces the header; the page scrolls again
             document.documentElement.removeAttribute('data-menu-open');
             this.$watch('open', (open) => document.documentElement.toggleAttribute('data-menu-open', open));
+            const update = () => {
+                this.ticking = false;
+
+                const y = Math.max(0, window.scrollY);
+                const atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 2;
+
+                this.scrolled = y > 24;
+
+                // The floating menu button slides away while the page scrolls
+                // down (past a threshold) and comes back on any scroll up, at
+                // the top and at the end of the page. It never hides while it
+                // is focused (tap, script, screen reader), so a focused control
+                // is not moved away
+                if (y <= 80 || atEnd || y < this.lastY - 4) {
+                    this.buttonHidden = false;
+                } else if (y > this.lastY + 4 && !this.$refs.menuButton?.matches(':focus')) {
+                    this.buttonHidden = true;
+                }
+
+                this.lastY = y;
+            };
+
+            // At most one update per frame
             this.onScroll = () => {
-                this.scrolled = window.scrollY > 24;
+                if (!this.ticking) {
+                    this.ticking = true;
+                    window.requestAnimationFrame(update);
+                }
             };
             window.addEventListener('scroll', this.onScroll, { passive: true });
+            this.lastY = Math.max(0, window.scrollY);
             this.onScroll();
         },
 
@@ -559,6 +638,7 @@ document.addEventListener('alpine:init', () => {
 
         toggle() {
             this.open = !this.open;
+            this.buttonHidden = false;
         },
 
         close(event) {

@@ -9,6 +9,7 @@ use IgniterShop\Orders\Entities\Payment;
 use IgniterShop\Payments\Data\PaymentQr;
 use IgniterShop\Payments\Data\PaymentQrRequest;
 use IgniterShop\Payments\Libraries\PaymentQrCodes;
+use IgniterShop\Settings\Validation\SettingsRules;
 
 /**
  * Turns the offline instructions kept on a payment (bank transfer details,
@@ -56,7 +57,7 @@ final class PaymentInstructions
             $rows[] = [
                 'key'   => $key,
                 'label' => lang('Orders.payment.details.' . $key, [], $locale),
-                'value' => $key === 'amount_gross' ? format_money((int) $details[$key], $locale) : (string) $details[$key],
+                'value' => $key === 'amount_gross' ? format_money((int) $details[$key], $locale, $currency) : (string) $details[$key],
                 'copy'  => in_array($key, self::COPYABLE, true) ? self::copyValue($key, $details[$key]) : null,
             ];
         }
@@ -75,8 +76,8 @@ final class PaymentInstructions
     private static function copyValue(string $key, int|string $value): string
     {
         return match ($key) {
-            'iban'         => str_replace(' ', '', (string) $value),
-            'amount_gross' => intdiv((int) $value, 100) . '.' . str_pad((string) ((int) $value % 100), 2, '0', STR_PAD_LEFT),
+            'iban'         => SettingsRules::compact((string) $value),
+            'amount_gross' => money_plain((int) $value),
             default        => (string) $value,
         };
     }
