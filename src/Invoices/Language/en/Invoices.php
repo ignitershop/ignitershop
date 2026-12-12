@@ -65,6 +65,7 @@ return [
         'paid'             => 'This invoice has been paid, please do not pay it again.',
         'paymentQrNote'    => 'Invoice {0}',
         'reason'           => 'Reason for the correction',
+        'page'             => 'Page {0} of {1}',
     ],
     'mail' => [
         'invoice' => [
