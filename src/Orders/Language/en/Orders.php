@@ -125,6 +125,15 @@ return [
         'stepTodo'   => 'not yet',
         'thanksBody' => 'We have sent a confirmation to {0}. Keep the link from the e-mail to see your order later.',
     ],
+    // "What happens next" on the order page while the order is not shipped
+    'nextSteps' => [
+        'title'           => 'What happens next',
+        'preparing'       => 'We are preparing your order.',
+        'awaitingPayment' => 'We start preparing your order as soon as your payment arrives.',
+        'dispatchBy'      => 'Expected dispatch: by {0}.',
+        'afterPayment'    => 'We dispatch within {0, plural, one {# working day} other {# working days}} of receiving your payment.',
+        'email'           => 'You will get an e-mail with the tracking details when the parcel is on its way.',
+    ],
     // The latest order on the account dashboard
     'dashboard' => [
         'latest' => 'Your latest order',
@@ -422,14 +431,20 @@ return [
         'days'          => 'days',
         'off'           => 'Off',
         'linksTitle'    => 'Order links',
+        'dispatchTitle' => 'Dispatch',
+        'workingDays'   => 'working days',
         'never'         => 'Never',
         'fields'        => [
-            'unpaidOrderLifetime' => 'Cancel unpaid orders after',
-            'linkLifetimeDays'    => 'Order links expire after',
+            'unpaidOrderLifetime'   => 'Cancel unpaid orders after',
+            'linkLifetimeDays'      => 'Order links expire after',
+            'shipWithinWorkingDays' => 'We dispatch within',
+            'madeToOrderNote'       => 'Text for made-to-order goods',
         ],
         'hints' => [
-            'linkLifetimeDays'    => 'Links to an order in e-mails and on its page (order, invoices, payment, withdrawal and complaint) stop working this many days after they were sent. An expired link lets the customer request a new one by e-mail; signed-in customers open their orders from their account. Empty or 0: links never expire.',
-            'unpaidOrderLifetime' => 'Orders still pending and unpaid this many days after they were placed, with a method paid in advance (bank transfer, online payment), are cancelled once a day and their stock is returned; the customer gets the usual cancellation e-mail. Cash on delivery is never cancelled. Empty or 0 turns it off.',
+            'linkLifetimeDays'      => 'Links to an order in e-mails and on its page (order, invoices, payment, withdrawal and complaint) stop working this many days after they were sent. An expired link lets the customer request a new one by e-mail; signed-in customers open their orders from their account. Empty or 0: links never expire.',
+            'unpaidOrderLifetime'   => 'Orders still pending and unpaid this many days after they were placed, with a method paid in advance (bank transfer, online payment), are cancelled once a day and their stock is returned; the customer gets the usual cancellation e-mail. Cash on delivery is never cancelled. Empty or 0 turns it off.',
+            'shipWithinWorkingDays' => 'Working days, counted from the next working day after the order was placed, with no cutoff time (weekends and, with a country pack, public holidays do not count). The order page shows the expected dispatch date until the order is shipped; for an order paid in advance the count starts the day after the payment arrives and no date is shown until then. Empty or 0 (the default): no date.',
+            'madeToOrderNote'       => 'Shown on the order page below the dispatch date, for example how much longer made-to-order goods take. Plain text, empty: nothing is shown.',
         ],
     ],
 ];
