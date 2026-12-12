@@ -41,8 +41,8 @@ return [
         'forOrder'        => 'Objednávka {0}',
         'intro'           => 'Popíšte, prosím, čo sa s tovarom stalo. Reklamáciu vybavíme najneskôr do {0} dní od jej uplatnenia.',
         'descriptionHint' => 'Čo je chybné, kedy ste vadu zistili a ako sa prejavuje.',
-        'photoHint'       => 'Nepovinné. JPEG, PNG alebo WebP, najviac 10 MB.',
-        'photoDrop'       => 'Vyberte fotku alebo ju sem presuňte.',
+        'photoHint'       => 'Nepovinné. Najviac {0, plural, one {# fotografia} few {# fotografie} other {# fotografií}} vo formáte JPEG, PNG alebo WebP, každá do 10 MB.',
+        'photoDrop'       => 'Vyberte fotografie alebo ich sem presuňte.',
         'confirmationTo'  => 'Potvrdenie o prijatí reklamácie vám pošleme na {0}.',
         'submit'          => 'Odoslať reklamáciu',
         'button'          => 'Reklamovať tovar',
@@ -78,6 +78,7 @@ return [
         'description'       => 'Popis vady',
         'desiredResolution' => 'Požadované riešenie',
         'photo'             => 'Fotografia',
+        'photos'            => 'Fotografie',
         'dueAt'             => 'Vybaviť do',
         'resolution'        => 'Spôsob vybavenia',
         'resolvedAt'        => 'Vybavená',
@@ -140,6 +141,7 @@ return [
         'photoType'          => 'Fotografia musí byť JPEG, PNG alebo WebP.',
         'photoDimensions'    => 'Fotografia môže mať najviac {0} px na stranu a {1} megapixelov.',
         'photoUnreadable'    => 'Fotografiu sa nepodarilo spracovať.',
+        'photoTooMany'       => 'Pridať môžete najviac {0, plural, one {# fotografiu} few {# fotografie} other {# fotografií}}.',
     ],
 
     'admin' => [

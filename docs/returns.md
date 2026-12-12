@@ -6,7 +6,7 @@ The `Returns` domain gives the customer two forms, one to withdraw from the cont
 
 - **Entry.** The order page and the account's order list show the buttons (`Cells\OrderReturns`). The forms open for the signed-in owner of the order, or after the visitor proved access in the session (`Libraries\OrderAccess`, valid for `accessLifetime`): through the signed link of the order page or the e-mails. Without it, a visitor enters the order number and e-mail at `withdrawal` or `complaint`: when they match, the signed link is e-mailed to the order's address (`ReturnsMailer` `access`), and the page answers the same whether they matched or not, so knowing a number and an e-mail neither opens an order nor tells that it exists. The signed-in owner goes straight to the form. Public POSTs are limited to `attemptsPerMinute` per IP address.
 - **Withdrawal** (`withdrawal/{order}`): the customer picks the pieces to return, may give a reason, gives an IBAN when the refund cannot go back to the card or through the gateway, and confirms. The confirmation with the content and the time of receipt is e-mailed right away, the seller gets a copy.
-- **Complaint** (`complaint/{order}`): the item, a description, the resolution the customer would like and an optional photo (stored outside the web root, re-encoded as JPEG). It gets a number (`R2026000001`) and a due date `complaintDays` after submission.
+- **Complaint** (`complaint/{order}`): the item, a description, the resolution the customer would like and optional photos (up to `photoMaxCount`, 5 by default; each is checked on its own and stored outside the web root, re-encoded as JPEG; one refused file refuses the whole form and nothing is kept). It gets a number (`R2026000001`) and a due date `complaintDays` after submission.
 
 ## The withdrawal period
 
@@ -35,7 +35,7 @@ The `Returns` domain gives the customer two forms, one to withdraw from the cont
 | `attemptsPerMinute` | 10 | POSTs per minute and IP address on the public forms |
 | `mailQueue` | `emails` | queue of the e-mails (job `returns-mail`) |
 | `perPage` | 25 | records per page in the admin lists |
-| `photoPath`, `photoMaxBytes`, `photoMaxSide`, `photoMaxPixels`, `photoStoredSide`, `photoQuality` | | where and how complaint photos are stored; `photoMaxPixels` is 24 MP (about 100-120 MB once GD decodes it), and the photo is scaled down to `photoStoredSide` before it is turned upright or flattened |
+| `photoPath`, `photoMaxCount`, `photoMaxBytes`, `photoMaxSide`, `photoMaxPixels`, `photoStoredSide`, `photoQuality` | | where and how complaint photos are stored; `photoMaxPixels` is 24 MP (about 100-120 MB once GD decodes it), and the photo is scaled down to `photoStoredSide` before it is turned upright or flattened |
 
 The defaults are the periods of EU consumer law. The storefront and the e-mails take the numbers they mention from this config, so a shop that gives 30 days to withdraw only sets `returns.withdrawalDays = 30`. A country whose law differs sets the values from its pack's Registrar:
 
@@ -55,3 +55,7 @@ The domain's texts describe the rules without citing an act ("by law the right o
 - **Calendar:** `IgniterShop\Core\Config\Calendar::$driver`, see [Working days](working-days.md).
 - **Events:** `withdrawal.statusChanged` and `complaint.statusChanged` fire on every status change (the audit log listens).
 - **Refunds:** go through the payment driver of the order (`OnlinePayments::refund`), see [Payments](payments.md#refunds).
+
+## Photo uploads and PHP limits
+
+A complaint takes up to `photoMaxCount` photos of `photoMaxBytes` each, so the default is a POST of about 50 MB. Set PHP to match: `post_max_size` of at least 52M, `upload_max_filesize` of at least 10M and `max_file_uploads` of at least 5. Over `post_max_size` PHP drops the whole request, and the customer sees the form-expired error, not a message about the photos. Run the `complaint_photos` migration in the same deploy as the code; until it has run, a complaint takes one photo and the admin reads it from `photo_path`.

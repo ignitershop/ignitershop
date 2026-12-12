@@ -40,26 +40,26 @@ class ComplaintController extends ReturnsController
             'itemImages'    => (new OrderItemImages())->forPage($items, 64),
             'resolutions'   => DesiredResolution::cases(),
             'complaintDays' => config(ReturnsConfig::class)->complaintDays,
+            'photoMaxCount' => config(ReturnsConfig::class)->photoMaxCount,
         ]);
     }
 
     /**
      * POST complaint/{order public id} (order_item_id, description,
-     * desired_resolution, photo)
+     * desired_resolution, photo[])
      */
     public function submit(string $publicId): RedirectResponse
     {
         $order = $this->accessibleOrder($publicId);
         $back  = redirect()->route('complaint-form', [$order->public_id])->withInput();
-        $photo = $this->request->getFile('photo');
-        $file  = null;
+        $files = [];
 
-        if ($photo instanceof UploadedFile && $photo->getError() !== UPLOAD_ERR_NO_FILE) {
+        foreach ($this->uploadedPhotos() as $photo) {
             if (! $photo->isValid()) {
                 return $back->with('errors', ['photo' => lang('Returns.errors.photoUpload')]);
             }
 
-            $file = $photo->getTempName();
+            $files[] = $photo->getTempName();
         }
 
         try {
@@ -68,7 +68,7 @@ class ComplaintController extends ReturnsController
                 (int) $this->request->getPost('order_item_id'),
                 (string) $this->request->getPost('description'),
                 (string) $this->request->getPost('desired_resolution'),
-                $file,
+                $files,
                 $this->request->getIPAddress(),
                 $this->locale(),
             );
@@ -98,6 +98,28 @@ class ComplaintController extends ReturnsController
             'order'     => $order,
             'complaint' => $complaint,
         ]);
+    }
+
+    /**
+     * The files of the `photo[]` field that were chosen (an empty slot, the
+     * browser's answer when nothing was picked, is left out). A plain
+     * `photo` field with one file works too.
+     *
+     * @return list<UploadedFile>
+     */
+    private function uploadedPhotos(): array
+    {
+        $files = $this->request->getFileMultiple('photo');
+
+        if ($files === null || $files === []) {
+            $single = $this->request->getFile('photo');
+            $files  = $single instanceof UploadedFile ? [$single] : [];
+        }
+
+        return array_values(array_filter(
+            $files,
+            static fn (mixed $file): bool => $file instanceof UploadedFile && $file->getError() !== UPLOAD_ERR_NO_FILE,
+        ));
     }
 
     #[Override]

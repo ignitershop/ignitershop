@@ -1,6 +1,7 @@
 <?php
 /**
  * @var \IgniterShop\Returns\Entities\Complaint          $complaint
+ * @var list<\IgniterShop\Returns\Entities\ComplaintPhoto> $photos
  * @var \IgniterShop\Orders\Entities\Order               $order
  * @var list<\IgniterShop\Returns\Enums\ComplaintStatus> $next
  * @var array{payment: \IgniterShop\Orders\Entities\PaymentTransaction, refundable: int, suggested: int}|null $refund
@@ -51,11 +52,20 @@
                         </dl>
                     </div>
                 </div>
-                <?php if ($complaint->hasPhoto()) : ?>
+                <?php if ($photos !== []) : ?>
                     <div class="card mt-3">
-                        <div class="card-header"><h3 class="card-title"><?= lang('Returns.fields.photo'); ?></h3></div>
+                        <div class="card-header"><h3 class="card-title"><?= lang('Returns.fields.photos'); ?></h3></div>
                         <div class="card-body">
-                            <a href="<?= url_to('admin-complaint-photo', $complaint->id); ?>" hx-boost="false" data-lightbox="complaint" data-caption="<?= esc(lang('Returns.fields.photo'), 'attr'); ?>" class="d-inline-block"><img src="<?= url_to('admin-complaint-photo', $complaint->id); ?>" alt="<?= esc(lang('Returns.fields.photo'), 'attr'); ?>" class="img-fluid" data-complaint-photo></a>
+                            <div class="row g-3">
+                                <?php foreach ($photos as $index => $photo) : ?>
+                                    <?php
+                                    $caption = lang('Returns.fields.photo') . ' ' . ($index + 1) . '/' . count($photos);
+                                    // id 0: a photo only in the old complaints.photo_path column
+                                    $url = $photo->id === 0 ? url_to('admin-complaint-photo', $complaint->id) : url_to('admin-complaint-photo-file', $complaint->id, $photo->id);
+                                    ?>
+                                    <div class="col-sm-6"><a href="<?= $url; ?>" hx-boost="false" data-lightbox="complaint" data-caption="<?= esc($caption, 'attr'); ?>" class="d-inline-block"><img src="<?= $url; ?>" alt="<?= esc($caption, 'attr'); ?>" class="img-fluid" data-complaint-photo></a></div>
+                                <?php endforeach; ?>
+                            </div>
                         </div>
                     </div>
                 <?php endif; ?>
