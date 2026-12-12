@@ -21,6 +21,8 @@
     </div>
 <?php endif; ?>
 
+<?= $this->include('IgniterShop\Account\Views\Shop\_menu'); ?>
+
 <section class="mt-10">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
         <h2 class="eyebrow"><?= esc(lang('Account.dashboard.recentOrders')); ?></h2>

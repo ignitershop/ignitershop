@@ -52,13 +52,13 @@ final class Registrar
      * The "Wishlist" entry of the customer account navigation, see
      * IgniterShop\Account\Config\Account::$navigation.
      *
-     * @return array{navigation: list<array{key: string, route: string, label: string}>}
+     * @return array{navigation: list<array{key: string, route: string, label: string, icon?: string}>}
      */
     public static function Account(): array
     {
         return [
             'navigation' => [
-                ['key' => 'wishlist', 'route' => 'account-wishlist', 'label' => 'Wishlist.page.title'],
+                ['key' => 'wishlist', 'route' => 'account-wishlist', 'label' => 'Wishlist.page.title', 'icon' => 'heart'],
             ],
         ];
     }

@@ -79,10 +79,10 @@ $igIcon   = '<svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="current
 
                 <?php if (count($home->slides) > 1): ?>
                     <div class="mt-4 flex items-center justify-between gap-4" hidden x-bind:hidden="!ready">
-                        <div class="flex gap-2">
+                        <div class="flex">
                             <?php foreach ($home->slides as $index => $slide): ?>
                                 <button type="button" class="hero-dot" x-on:click="go(<?= $index; ?>)" x-bind:aria-current="currentState(<?= $index; ?>)"
-                                        aria-label="<?= esc(lang('Shop.home.slideOf', [$index + 1, count($home->slides)]), 'attr'); ?>"><span class="hero-dot-fill" x-on:animationend="next()"></span></button>
+                                        aria-label="<?= esc(lang('Shop.home.slideOf', [$index + 1, count($home->slides)]), 'attr'); ?>"><span class="hero-dot-bar"><span class="hero-dot-fill" x-on:animationend="next()"></span></span></button>
                             <?php endforeach; ?>
                         </div>
                         <div class="flex gap-2">

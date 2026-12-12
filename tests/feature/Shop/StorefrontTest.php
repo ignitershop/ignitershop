@@ -80,6 +80,27 @@ final class StorefrontTest extends DatabaseTestCase
         $result->assertDontSee('Zmazané tričko');
     }
 
+    public function testTheCardButtonNameStartsWithItsVisibleText(): void
+    {
+        $this->product('Aktívne tričko', 'Active T-shirt', 'TEE-1', 2490);
+
+        $body = (string) $this->get('/')->response()->getBody();
+
+        $this->assertStringContainsString(
+            'aria-label="' . esc(lang('Shop.card.add') . ': Aktívne tričko', 'attr') . '">' . esc(lang('Shop.card.add')) . '</button>',
+            $body,
+        );
+    }
+
+    public function testTheWishlistLinkNameHoldsTheVisibleCount(): void
+    {
+        $body = (string) $this->get('/')->response()->getBody();
+
+        $this->assertStringContainsString('<span class="sr-only">' . esc(lang('Wishlist.page.title')) . ':</span>', $body);
+        $this->assertMatchesRegularExpression('~<span id="wishlist-count"[^>]*>0</span>~', $body);
+        $this->assertDoesNotMatchRegularExpression('~<a [^>]*data-wishlist-link[^>]*aria-label~', $body);
+    }
+
     public function testHomeLeavesOutProductsOnlyForBusinesses(): void
     {
         $shop     = $this->category('Darčeky', 'Gifts');

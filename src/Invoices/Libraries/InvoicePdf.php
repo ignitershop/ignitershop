@@ -9,6 +9,7 @@ use Dompdf\Options;
 use IgniterShop\Core\Libraries\ShopCurrency;
 use IgniterShop\Invoices\Config\Invoices as InvoicesConfig;
 use IgniterShop\Invoices\Entities\Invoice;
+use IgniterShop\Mail\Config\Mail;
 use IgniterShop\Payments\Data\PaymentQr;
 use IgniterShop\Payments\Data\PaymentQrRequest;
 use IgniterShop\Payments\Libraries\PaymentQrCodes;
@@ -26,12 +27,14 @@ use RuntimeException;
  */
 final class InvoicePdf
 {
+    private const int MAX_LOGO_BYTES = 1_048_576;
+
     /**
      * The HTML the PDF is rendered from.
      */
     public function html(Invoice $invoice): string
     {
-        helper('money');
+        helper(['money', 'format']);
 
         $locale   = $invoice->locale();
         $language = service('language');
@@ -46,6 +49,8 @@ final class InvoicePdf
                 'invoice'  => $invoice,
                 'data'     => $invoice->data,
                 'locale'   => $locale,
+                'theme'    => config(Mail::class)->emailTheme(),
+                'logo'     => $this->logo(),
                 'vatPayer' => $invoice->sellerIsVatPayer(),
                 'qr'       => $qr,
                 'qrImage'  => $qr instanceof PaymentQr ? $this->qrImage($qr) : null,
@@ -53,6 +58,39 @@ final class InvoicePdf
         } finally {
             $language->setLocale($previous);
         }
+    }
+
+    /**
+     * The e-mail logo (`Config\Mail::$emailLogo`) as a data URI when it is a
+     * path on this site (`/img/mail.png`) to a file under public/, since
+     * dompdf runs without remote access. The storefront logo is not used:
+     * it is made for a dark band and is often white. Null for an address,
+     * a missing, oversized (over 1 MB) or linked-out file, and for a raster
+     * image without ext-gd: the invoice then shows the supplier's name.
+     */
+    public function logo(): ?string
+    {
+        $logo = trim(config(Mail::class)->emailLogo);
+
+        if ($logo === '' || ! str_starts_with($logo, '/') || str_starts_with($logo, '//')) {
+            return null;
+        }
+
+        $extension = strtolower(pathinfo($logo, PATHINFO_EXTENSION));
+        $type      = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp', 'svg' => 'image/svg+xml'][$extension] ?? null;
+        $public    = realpath(FCPATH);
+        $file      = realpath(FCPATH . ltrim($logo, '/'));
+
+        if ($type === null || ($extension !== 'svg' && ! QrImage::canRenderPng())
+                           || $public === false || $file === false
+                           || ! str_starts_with($file, rtrim($public, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
+                           || ! is_file($file) || (int) filesize($file) > self::MAX_LOGO_BYTES) {
+            return null;
+        }
+
+        $bytes = file_get_contents($file);
+
+        return $bytes === false ? null : 'data:' . $type . ';base64,' . base64_encode($bytes);
     }
 
     /**

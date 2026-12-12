@@ -25,7 +25,7 @@ second copy is `aria-hidden`.
 ## Pictures
 
 Every picture field of the content forms (the home page photos, the about page photo, the
-shop logo and the admin logo in **Settings › Shop**) has an upload button with a preview, a
+shop logo, the share image, the admin logo and the admin logo for the dark mode in **Settings › Shop**) has an upload button with a preview, a
 "Choose uploaded" list of the pictures uploaded before (`admin/site-images`, loaded with htmx)
 and, under a collapsed **Advanced**, the path that is actually stored. The setting still holds
 a path under `public/`, so the storefront and `catalog:export`/`catalog:import` see an ordinary

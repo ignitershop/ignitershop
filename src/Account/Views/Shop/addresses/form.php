@@ -19,6 +19,7 @@ $action = $address === null ? url_to('account-address-create') : url_to('account
 <?= $this->section('title'); ?><?= esc($title); ?><?= $this->endSection(); ?>
 
 <?= $this->section('content'); ?>
+<p class="mb-4 text-sm"><a href="<?= esc(url_to('account-addresses'), 'attr'); ?>" class="underline underline-offset-4" data-back-to-addresses><span aria-hidden="true">←</span> <?= esc(lang('Account.nav.addresses')); ?></a></p>
 <h1 class="text-4xl sm:text-5xl"><?= esc($title); ?></h1>
 
 <form

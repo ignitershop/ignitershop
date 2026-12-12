@@ -12,6 +12,7 @@ return [
         'addresses' => 'Adresy',
         'orders'    => 'Objednávky',
         'privacy'   => 'Ochrana údajov',
+        'logout'    => 'Odhlásiť sa',
     ],
     'errors' => [
         'noCustomer' => 'Váš účet nie je možné zobraziť. Kontaktujte nás, prosím.',

@@ -552,7 +552,16 @@
         }
     }
 
+    /* The button is a 24px target (WCAG 2.5.8); the visible dot is the bar inside */
     .hero-dot {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 1.5rem;
+        height: 1.5rem;
+    }
+
+    .hero-dot-bar {
         position: relative;
         overflow: hidden;
         width: 0.625rem;
@@ -561,7 +570,7 @@
         border-radius: 999px;
         transition: width 300ms, border-color 300ms;
 
-        &[aria-current="true"] {
+        [aria-current="true"] > & {
             width: 2.5rem;
             border-color: var(--color-accent);
         }
@@ -576,15 +585,15 @@
         transform: scaleX(0);
         transform-origin: left;
 
-        [aria-current="true"] > & {
+        [aria-current="true"] > .hero-dot-bar > & {
             transform: scaleX(1);
         }
 
-        [data-auto="true"] [aria-current="true"] > & {
+        [data-auto="true"] [aria-current="true"] > .hero-dot-bar > & {
             animation: hero-fill var(--slide-ms, 5s) linear both;
         }
 
-        [data-auto="true"][data-paused="true"] [aria-current="true"] > & {
+        [data-auto="true"][data-paused="true"] [aria-current="true"] > .hero-dot-bar > & {
             animation-play-state: paused;
         }
     }
