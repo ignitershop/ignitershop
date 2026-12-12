@@ -141,14 +141,14 @@ $checked     = static fn (string $name, string $value = '1'): string => ($form[$
         </ul>
     </div>
 
-    <?php // On a phone the summary is below the form; this bar keeps the total in sight. ?>
+    <?php // On a phone the summary is below the form; this bar shows the total at the top. ?>
     <details class="group panel mt-6 px-4 py-3 lg:hidden" data-checkout-bar>
         <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-bold">
             <span><span aria-hidden="true" class="mr-1 inline-block transition-transform group-open:rotate-45">+</span> <?= esc(lang('Checkout.showOrder')); ?></span>
-            <?= view('IgniterShop\Checkout\Views\Shop\_bar_total', ['totals' => $totals, 'oob' => false]); ?>
+            <?= view('IgniterShop\Checkout\Views\Shop\_bar_total', ['totals' => $totals, 'oob' => false], ['saveData' => false]); ?>
         </summary>
         <?= $this->include('IgniterShop\Checkout\Views\Shop\_items'); ?>
-        <?= view('IgniterShop\Checkout\Views\Shop\_summary', ['totals' => $totals, 'id' => 'checkout-bar-totals', 'oob' => false]); ?>
+        <?= view('IgniterShop\Checkout\Views\Shop\_summary', ['totals' => $totals, 'id' => 'checkout-bar-totals', 'oob' => false], ['saveData' => false]); ?>
     </details>
 
     <form action="<?= esc(url_to('checkout-place'), 'attr'); ?>" method="post" hx-boost="false" novalidate
@@ -270,7 +270,7 @@ $checked     = static fn (string $name, string $value = '1'): string => ($form[$
             <h2 class="font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppercase"><?= esc(lang('Checkout.sections.summary')); ?></h2>
             <?= $this->include('IgniterShop\Checkout\Views\Shop\_items'); ?>
             <?= view('IgniterShop\Checkout\Views\Shop\_coupon', ['totals' => $totals, 'couponError' => $errors['coupon_code'] ?? null, 'couponMessage' => null]); ?>
-            <?= view('IgniterShop\Checkout\Views\Shop\_summary', ['totals' => $totals, 'id' => 'checkout-totals', 'oob' => false]); ?>
+            <?= view('IgniterShop\Checkout\Views\Shop\_summary', ['totals' => $totals, 'id' => 'checkout-totals', 'oob' => false], ['saveData' => false]); ?>
             <p class="mt-2 text-xs text-ink-muted"><?= esc(lang($totals->vatPayer ? 'Checkout.totalHint' : 'Checkout.totalHintNoVat')); ?></p>
             <button type="submit" class="btn btn-primary mt-6 w-full py-4 text-lg"<?= $termsAvailable ? '' : ' disabled'; ?>><?= esc(lang('Checkout.submit')); ?></button>
             <p class="mt-4 text-center text-sm"><a href="<?= esc(url_to('cart'), 'attr'); ?>" class="link-caps text-xs"><?= esc(lang('Checkout.backToCart')); ?></a></p>

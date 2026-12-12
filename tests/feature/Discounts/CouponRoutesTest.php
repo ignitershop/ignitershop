@@ -112,6 +112,7 @@ final class CouponRoutesTest extends DatabaseTestCase
         $result->assertOK();
         $result->assertSee('id="checkout-coupon"');
         $result->assertSee('id="checkout-totals" class="mt-4 space-y-2 border-t-2 border-line pt-4 text-sm" hx-swap-oob="true"');
+        $this->assertOobOnce((string) $result->response()->getBody());
         $result->assertSee('Desať percent');
         $result->assertSee(esc(lang('Cart.coupon.active', ['TEN'])));
 
@@ -119,6 +120,22 @@ final class CouponRoutesTest extends DatabaseTestCase
         $page->assertOK();
         $page->assertSee('form="checkout-coupon-remove-form"');
         $page->assertSee('id="checkout-coupon-form"');
+        // The full page swaps nothing out of band.
+        $this->assertStringNotContainsString('hx-swap-oob', (string) $page->response()->getBody());
+    }
+
+    public function testAFailedCouponWithoutHtmxShowsTheErrorOnTheOpenFullPage(): void
+    {
+        $this->openCart(2000);
+
+        $result = $this->post('checkout/coupon', $this->csrf(['coupon_code' => 'GUESS']));
+        $result->assertRedirectTo(url_to('checkout'));
+
+        $page = $this->withSession(['errors' => session()->getFlashdata('errors'), '__ci_vars' => ['errors' => 'new']])->get('checkout');
+        $page->assertOK();
+        $page->assertSee('data-coupon-toggle open');
+        $page->assertSee(esc(lang('Cart.coupon.invalid')));
+        $this->assertStringNotContainsString('hx-swap-oob', (string) $page->response()->getBody());
     }
 
     public function testTheCheckoutCouponFieldIsBehindALinkWithoutAnExampleCode(): void
@@ -152,7 +169,18 @@ final class CouponRoutesTest extends DatabaseTestCase
         $result = $this->withHeaders(['HX-Request' => 'true'])->post('checkout/coupon', $this->csrf(['coupon_code' => 'TEN']));
 
         $result->assertSee('data-checkout-bar-total hx-swap-oob="true">' . esc(format_money(1800)) . '<');
-        $result->assertSee('id="checkout-bar-totals"');
+        $this->assertOobOnce((string) $result->response()->getBody());
+    }
+
+    /**
+     * The summary and the bar each get their totals out of band, once.
+     */
+    private function assertOobOnce(string $body): void
+    {
+        foreach (['checkout-totals', 'checkout-bar-totals'] as $id) {
+            $this->assertSame(1, substr_count($body, 'id="' . $id . '"'), $id);
+            $this->assertSame(1, preg_match('/id="' . $id . '"[^>]*hx-swap-oob="true"/', $body), $id);
+        }
     }
 
     private function openCart(int $price): string

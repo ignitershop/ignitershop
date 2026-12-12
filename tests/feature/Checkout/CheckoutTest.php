@@ -110,6 +110,7 @@ final class CheckoutTest extends DatabaseTestCase
         $this->assertStringNotContainsString(' open', substr($bar, 0, (int) strpos($bar, '>')));
         $this->assertStringContainsString('id="checkout-totals"', $body);
         $this->assertSame(1, substr_count($body, 'id="checkout-totals"'));
+        $this->assertStringNotContainsString('hx-swap-oob', $body);
     }
 
     public function testChoosingShippingUpdatesTheTotalOfTheBarOutOfBand(): void
@@ -121,7 +122,12 @@ final class CheckoutTest extends DatabaseTestCase
 
         $result->assertSee('id="checkout-bar-total"');
         $result->assertSee('data-checkout-bar-total hx-swap-oob="true">' . esc(format_money(2640)) . '<');
-        $result->assertSee('id="checkout-bar-totals"');
+        $body = (string) $result->response()->getBody();
+
+        foreach (['checkout-totals', 'checkout-bar-totals'] as $id) {
+            $this->assertSame(1, substr_count($body, 'id="' . $id . '"'), $id);
+            $this->assertSame(1, preg_match('/id="' . $id . '"[^>]*hx-swap-oob="true"/', $body), $id);
+        }
     }
 
     public function testWithoutACartGoesBackToTheCart(): void

@@ -62,8 +62,10 @@ return [
         'payment'  => 'Platba',
     ],
     'coupon' => [
-        'label'           => 'Zľavový kód',
-        'have'            => 'Máte zľavový kód?',
+        'label' => 'Zľavový kód',
+        'have'  => 'Máte zľavový kód?',
+        // Deprecated: unused since #110 (the checkout field has no example code).
+        'placeholder'     => 'JAR10',
         'apply'           => 'Použiť',
         'remove'          => 'Odstrániť',
         'removeCode'      => 'Odstrániť zľavový kód {0}',

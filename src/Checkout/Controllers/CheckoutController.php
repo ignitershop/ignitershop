@@ -407,9 +407,9 @@ class CheckoutController extends BaseController
      */
     private function summaryOob(CartTotals $totals): string
     {
-        return view('IgniterShop\Checkout\Views\Shop\_summary', ['totals' => $totals, 'id' => 'checkout-totals', 'oob' => true])
-            . view('IgniterShop\Checkout\Views\Shop\_summary', ['totals' => $totals, 'oob' => true, 'id' => 'checkout-bar-totals'])
-            . view('IgniterShop\Checkout\Views\Shop\_bar_total', ['totals' => $totals, 'oob' => true]);
+        return view('IgniterShop\Checkout\Views\Shop\_summary', ['totals' => $totals, 'id' => 'checkout-totals', 'oob' => true], ['saveData' => false])
+            . view('IgniterShop\Checkout\Views\Shop\_summary', ['totals' => $totals, 'oob' => true, 'id' => 'checkout-bar-totals'], ['saveData' => false])
+            . view('IgniterShop\Checkout\Views\Shop\_bar_total', ['totals' => $totals, 'oob' => true], ['saveData' => false]);
     }
 
     /**

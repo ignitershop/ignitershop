@@ -62,8 +62,10 @@ return [
         'payment'  => 'Payment',
     ],
     'coupon' => [
-        'label'           => 'Coupon code',
-        'have'            => 'Have a coupon code?',
+        'label' => 'Coupon code',
+        'have'  => 'Have a coupon code?',
+        // Deprecated: unused since #110 (the checkout field has no example code).
+        'placeholder'     => 'SPRING10',
         'apply'           => 'Apply',
         'remove'          => 'Remove',
         'removeCode'      => 'Remove coupon {0}',

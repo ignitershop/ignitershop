@@ -223,15 +223,13 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 
-    // couponToggle: opening "Have a coupon code?" moves the focus into the
-    // code field (the details element opens after the click, hence nextTick).
+    // couponToggle: opening "Have a coupon code?" (or getting it open after a
+    // failed code) moves the focus into the code field.
     window.Alpine.data('couponToggle', () => ({
         focusCode() {
-            this.$nextTick(() => {
-                if (this.$root.open && this.$refs.code) {
-                    this.$refs.code.focus();
-                }
-            });
+            if (this.$root.open && this.$refs.code) {
+                this.$refs.code.focus();
+            }
         },
     }));
 

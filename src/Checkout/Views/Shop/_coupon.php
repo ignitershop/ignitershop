@@ -7,7 +7,7 @@
  * remove, with the totals out of band.
  *
  * The code field is behind "Have a coupon code?": it opens on a click and
- * takes the focus (couponToggle, shop-ui.js), and is already open when the
+ * the focus moves into the field (couponToggle, shop-ui.js), and is already open when the
  * last attempt failed.
  * An applied code is always shown, with a way to remove it.
  *
@@ -24,8 +24,8 @@ $applied = $totals->appliedCouponCode();
             <button type="submit" form="checkout-coupon-remove-form" class="underline underline-offset-2" aria-label="<?= esc(lang('Cart.coupon.removeCode', [$applied]), 'attr'); ?>"><?= esc(lang('Cart.coupon.remove')); ?></button>
         </div>
     <?php else : ?>
-        <details x-data="couponToggle" data-coupon-toggle<?= ($couponError ?? null) !== null ? ' open' : ''; ?>>
-            <summary x-on:click="focusCode" class="cursor-pointer list-none font-medium underline underline-offset-2"><?= esc(lang('Cart.coupon.have')); ?></summary>
+        <details x-data="couponToggle" x-on:toggle="focusCode" data-coupon-toggle<?= ($couponError ?? null) !== null ? ' open' : ''; ?>>
+            <summary class="cursor-pointer list-none font-medium underline underline-offset-2"><?= esc(lang('Cart.coupon.have')); ?></summary>
             <label for="checkout-coupon-code" class="sr-only"><?= esc(lang('Cart.coupon.label')); ?></label>
             <div class="mt-2 flex gap-2">
                 <input type="text" id="checkout-coupon-code" x-ref="code" name="coupon_code" form="checkout-coupon-form" maxlength="64" autocomplete="off" autocapitalize="characters" spellcheck="false"
