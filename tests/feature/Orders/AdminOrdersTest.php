@@ -144,9 +144,38 @@ final class AdminOrdersTest extends AdminFeatureTestCase
 
         $counts = model(OrderModel::class, false)->quickFilterCounts();
 
-        // Bank transfers waiting for the money are neither to ship nor shipped
-        $this->assertSame(['toProcess' => 2, 'toShip' => 0, 'unpaid' => 3], $counts);
-        $this->actingAs($this->admin())->get('admin/orders')->assertSee('data-quick-count>2<');
+        // Bank transfers waiting for the money are neither to process, to ship nor shipped
+        $this->assertSame(['toProcess' => 0, 'toShip' => 0, 'unpaid' => 3], $counts);
+        $this->actingAs($this->admin())->get('admin/orders')->assertSee('data-quick-count>0<');
+    }
+
+    public function testToProcessLeavesOutUnpaidPrepaidOrders(): void
+    {
+        $unpaid = [];
+
+        for ($i = 0; $i < 5; $i++) {
+            $unpaid[] = $this->order('buyer' . $i . '@example.com');
+        }
+
+        $db = db_connect();
+        // 0: bank transfer, payment pending (left out); 1: bank transfer, payment failed (left out);
+        // 2: bank transfer, paid (listed); 3: cash on delivery, payment pending (listed);
+        // 4: bank transfer, authorized (listed)
+        $db->table('orders')->where('id', $unpaid[1]->id)->update(['payment_status' => 'failed']);
+        $db->table('orders')->where('id', $unpaid[2]->id)->update(['payment_status' => 'paid']);
+        $db->table('orders')->where('id', $unpaid[3]->id)->update(['payment_method_code' => 'cash_on_delivery']);
+        $db->table('orders')->where('id', $unpaid[4]->id)->update(['payment_status' => 'authorized']);
+
+        $counts = model(OrderModel::class, false)->quickFilterCounts();
+        $list   = $this->actingAs($this->admin())->get('admin/orders?quick=toProcess');
+
+        $this->assertSame(3, $counts['toProcess']);
+        $list->assertSee(lang('Orders.admin.total', [3]));
+        $list->assertDontSee($unpaid[0]->number);
+        $list->assertDontSee($unpaid[1]->number);
+        $list->assertSee($unpaid[2]->number);
+        $list->assertSee($unpaid[3]->number);
+        $list->assertSee($unpaid[4]->number);
     }
 
     public function testDashboardCardsCountWhatTheirQuickFilterLists(): void

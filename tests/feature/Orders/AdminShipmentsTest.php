@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Orders;
 
+use IgniterShop\Orders\Enums\Status;
+use IgniterShop\Orders\Services\OrderStatus;
+use IgniterShop\Orders\Services\Tracking;
 use IgniterShop\Shipping\Data\ShipmentStatusUpdate;
 use IgniterShop\Shipping\Enums\ShipmentStatus;
 use IgniterShop\Testing\AdminFeatureTestCase;
@@ -88,20 +91,27 @@ final class AdminShipmentsTest extends AdminFeatureTestCase
         $this->dontSeeInDatabase('shipments', ['order_id' => $order->id, 'label_printed_at' => null]);
     }
 
-    public function testManualShipmentTakesTheTrackingNumber(): void
+    public function testShippingCreatesTheManualShipmentFromTheTrackingNumber(): void
     {
         $order = $this->placeOrder([$this->makeVariant('C-1', 1500) => 1]);
         $admin = $this->admin();
 
-        $this->actingAs($admin)->get('admin/orders/' . $order->id)->assertSee('id="shipment-tracking-number"');
+        // The card has no form of its own for a manual carrier: only a hint.
+        $before = $this->actingAs($admin)->get('admin/orders/' . $order->id);
+        $before->assertSee('data-shipment-manual-hint');
+        $before->assertDontSee('id="shipment-tracking-number"');
+        $before->assertDontSee(url_to('admin-shipment-create', $order->id));
+        $this->dontSeeInDatabase('shipments', ['order_id' => $order->id]);
 
-        $empty = $this->postAs($admin, 'admin/orders/' . $order->id . '/shipment', ['tracking_number' => '']);
-        $empty->assertSessionHas('error', lang('Shipping.carriers.trackingNumberRequired'));
+        (new OrderStatus())->change($order, Status::Processing);
+        $this->postAs($admin, 'admin/orders/' . $order->id . '/status', ['status' => 'shipped', 'tracking_number' => 'DPD123']);
 
-        $this->postAs($admin, 'admin/orders/' . $order->id . '/shipment', ['tracking_number' => 'DPD123'])->assertSessionHas('message', lang('Orders.shipments.created', ['DPD123']));
-        $this->seeInDatabase('shipments', ['order_id' => $order->id, 'carrier' => 'manual', 'tracking_number' => 'DPD123', 'is_final' => 1]);
+        $this->seeInDatabase('orders', ['id' => $order->id, 'status' => 'shipped', 'tracking_number' => 'DPD123']);
+        $this->seeInDatabase('shipments', ['order_id' => $order->id, 'carrier' => 'manual', 'tracking_number' => 'DPD123', 'status' => 'in_transit', 'is_final' => 1]);
 
         $card = $this->actingAs($admin)->get('admin/orders/' . $order->id);
+        $card->assertSee('DPD123');
+        $card->assertDontSee('data-shipment-manual-hint');
         $card->assertDontSee(url_to('admin-shipment-label', $order->id));
         $card->assertDontSee(url_to('admin-shipment-sync', $order->id));
     }
@@ -155,7 +165,7 @@ final class AdminShipmentsTest extends AdminFeatureTestCase
         $this->seeNumRecords(2, 'shipments', ['carrier' => 'fake']);
 
         // The manual shipment has no label, so only the fake ones print.
-        $this->postAs($admin, 'admin/orders/' . $manual->id . '/shipment', ['tracking_number' => 'DPD123']);
+        (new Tracking())->save($manual, 'DPD123');
         $labels = $this->postAs($admin, 'admin/orders/shipments', ['action' => 'labels', 'orders' => [(string) $first->id, (string) $second->id, (string) $manual->id]]);
         $labels->assertOK();
         $this->assertStringContainsString('fake-labels-', $labels->response()->getHeaderLine('Content-Disposition'));

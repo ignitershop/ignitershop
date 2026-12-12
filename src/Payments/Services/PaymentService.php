@@ -133,6 +133,25 @@ final readonly class PaymentService
         }
     }
 
+    /**
+     * Codes of the methods (active or not) that must be paid before the
+     * order ships, see requiresPrepayment().
+     *
+     * @return list<string>
+     */
+    public function prepaymentCodes(): array
+    {
+        $codes = [];
+
+        foreach ($this->methods->findAllForAdmin() as $method) {
+            if ($this->requiresPrepayment($method->code)) {
+                $codes[] = $method->code;
+            }
+        }
+
+        return $codes;
+    }
+
     private function option(PaymentMethod $method): ?PaymentOption
     {
         try {

@@ -189,7 +189,7 @@ return [
         'listLink'        => 'All shipments',
         'create'          => 'Create shipment ({0})',
         'createHint'      => 'Creates the shipment with the carrier from the order. Cash on delivery is collected for unpaid orders paid on delivery.',
-        'manualHint'      => 'Hand the parcel over to the carrier and enter its tracking number; the tracking link comes from the shipping method.',
+        'manualHint'      => 'Enter the tracking number when you mark the order as shipped; the shipment is created from it and the tracking link comes from the shipping method.',
         'created'         => 'Shipment {0} was created.',
         'label'           => 'Download label',
         'sync'            => 'Refresh status',
