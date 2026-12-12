@@ -63,7 +63,7 @@ class CartReminderController extends BaseController
             return redirect()->route('login')->with('message', lang('Cart.reminder.signIn'))->withCookies();
         }
 
-        return redirect()->route('cart')->with('message', lang('Cart.reminder.restored'))->withCookies();
+        return redirect()->to(url_to('cart'))->with('message', lang('Cart.reminder.restored'))->withCookies();
     }
 
     /**
@@ -123,6 +123,6 @@ class CartReminderController extends BaseController
      */
     private function toCart(array $errors): RedirectResponse
     {
-        return redirect()->route('cart')->with('errors', $errors);
+        return redirect()->to(url_to('cart'))->with('errors', $errors);
     }
 }
