@@ -82,16 +82,18 @@ final readonly class CategoryPageBuilder
                 socialTitle: $category->name,
             ),
             'breadcrumbs' => $breadcrumbs,
-            'category'    => $category,
-            'pills'       => $this->pills($category, $locale),
-            'listing'     => $listing,
-            'filters'     => $filters,
-            'pagination'  => $pagination,
-            'sort'        => $sort,
-            'sortUrls'    => $sortUrls,
-            'clearUrl'    => self::url($category->urlPath(), $sort, 1),
-            'previousUrl' => $pagination->hasPrevious() ? self::url($category->urlPath(), $sort, $page - 1, $filters) : null,
-            'nextUrl'     => $pagination->hasNext() ? self::url($category->urlPath(), $sort, $page + 1, $filters) : null,
+            // The header marks the sections above it
+            'menuCategoryId' => $category->id,
+            'category'       => $category,
+            'pills'          => $this->pills($category, $locale),
+            'listing'        => $listing,
+            'filters'        => $filters,
+            'pagination'     => $pagination,
+            'sort'           => $sort,
+            'sortUrls'       => $sortUrls,
+            'clearUrl'       => self::url($category->urlPath(), $sort, 1),
+            'previousUrl'    => $pagination->hasPrevious() ? self::url($category->urlPath(), $sort, $page - 1, $filters) : null,
+            'nextUrl'        => $pagination->hasNext() ? self::url($category->urlPath(), $sort, $page + 1, $filters) : null,
         ];
     }
 

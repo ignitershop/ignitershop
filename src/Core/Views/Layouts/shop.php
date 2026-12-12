@@ -33,7 +33,7 @@ $hasFlash     = (is_string($flashMessage) && $flashMessage !== '') || (is_string
 </head>
 <body class="flex min-h-screen flex-col bg-canvas font-sans text-ink antialiased" hx-boost="true">
     <a href="#content" class="skip-link"><?= esc(lang('Shop.nav.skip')); ?></a>
-    <?= view_cell('IgniterShop\Shop\Cells\Header::render'); ?>
+    <?= view_cell('IgniterShop\Shop\Cells\Header::render', ['categoryId' => $menuCategoryId ?? null]); ?>
     <div id="content" class="flex-1 focus:outline-none" tabindex="-1">
         <?php if ($hasFlash): ?>
             <div class="container-shop mt-6 space-y-3">

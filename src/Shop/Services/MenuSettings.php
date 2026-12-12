@@ -142,44 +142,89 @@ final readonly class MenuSettings
      * The header menu: the stored entries, else the top categories with
      * their subcategories.
      *
+     * An entry is `current` on its own page and `active` on its own page
+     * and on every page of a category below it ($trail), so a parent of
+     * the category being shown is marked too, also when the category
+     * lies deeper than the panel lists.
+     *
      * @param list<array{category: CategoryView, children: list<CategoryView>}> $navigation StorefrontCatalog::navigation()
+     * @param list<int>                                                         $trail      the ids of the category being shown and those above it, top first (StorefrontCatalog::categoryTrailIds()); none outside the catalog
      *
      * @return list<MenuItem>
      */
-    public function items(array $navigation, string $current): array
+    public function items(array $navigation, string $current, array $trail = []): array
     {
         $entries = $this->entries();
+        $inTrail = static fn (int $id): bool => in_array($id, $trail, true);
 
         if ($entries === []) {
-            return array_map(static function (array $item) use ($current): MenuItem {
+            return array_map(static function (array $item) use ($current, $inTrail): MenuItem {
                 $url      = CategoryUrl::for($item['category']);
-                $children = array_map(static function (CategoryView $child) use ($current): array {
+                $children = array_map(static function (CategoryView $child) use ($current, $inTrail): array {
                     $childUrl = CategoryUrl::for($child);
 
-                    return ['label' => $child->name, 'url' => $childUrl, 'current' => $childUrl === $current];
+                    return ['label' => $child->name, 'url' => $childUrl, 'current' => $childUrl === $current, 'active' => $inTrail($child->id)];
                 }, $item['children']);
 
-                return new MenuItem($item['category']->name, $url, $url === $current, $children, MenuItem::LEFT, $children === [] ? null : lang('Shop.nav.allIn', [$item['category']->name]));
+                return new MenuItem($item['category']->name, $url, $url === $current, $children, MenuItem::LEFT, $children === [] ? null : lang('Shop.nav.allIn', [$item['category']->name]), $inTrail($item['category']->id));
             }, $navigation);
         }
 
-        $categories = array_map(static function (array $item) use ($current): array {
+        $categories = array_map(static function (array $item) use ($current, $inTrail): array {
             $url = CategoryUrl::for($item['category']);
 
-            return ['label' => $item['category']->name, 'url' => $url, 'current' => $url === $current];
+            return ['label' => $item['category']->name, 'url' => $url, 'current' => $url === $current, 'active' => $inTrail($item['category']->id)];
         }, $navigation);
 
-        return array_map(static function (array $entry) use ($categories, $current): MenuItem {
-            $url = $entry['url'] === '' ? null : (str_starts_with($entry['url'], '/') ? site_url(ltrim($entry['url'], '/')) : $entry['url']);
+        // Slug to id of the categories in the navigation (a slug is unique per locale)
+        $categoryIds = [];
+
+        foreach ($navigation as $item) {
+            foreach ([$item['category'], ...$item['children']] as $category) {
+                $categoryIds[$category->slug] = $category->id;
+            }
+        }
+
+        return array_map(static function (array $entry) use ($categories, $categoryIds, $current, $inTrail): MenuItem {
+            $url    = $entry['url'] === '' ? null : (str_starts_with($entry['url'], '/') ? site_url(ltrim($entry['url'], '/')) : $entry['url']);
+            $isPage = $url !== null && rtrim($url, '/') === rtrim($current, '/');
+            $listed = $entry['categories'] && array_filter($categories, static fn (array $category): bool => $category['active']) !== [];
+            $ownId  = $url === null ? null : self::categoryIdOf($url, $categoryIds);
 
             return new MenuItem(
                 $entry['label'],
                 $url,
-                $url !== null && rtrim($url, '/') === rtrim($current, '/'),
+                $isPage,
                 $entry['categories'] ? $categories : [],
                 $entry['side'],
                 $entry['categories'] && $url !== null ? lang('Shop.nav.allIn', [$entry['label']]) : null,
+                $isPage || $listed || ($ownId !== null && $inTrail($ownId)),
             );
         }, $entries);
+    }
+
+    /**
+     * The category a link points to: the last segment of its /c/… path
+     * (flat or nested, without query or fragment) as a slug of the
+     * navigation. Null for any other link.
+     *
+     * @param array<string, int> $categoryIds slug => id
+     */
+    private static function categoryIdOf(string $url, array $categoryIds): ?int
+    {
+        $parts = parse_url($url);
+        $host  = parse_url(site_url('/'), PHP_URL_HOST);
+
+        if ($parts === false || (isset($parts['host']) && $parts['host'] !== $host)) {
+            return null;
+        }
+
+        if (preg_match('#/c/(.+)$#', rtrim($parts['path'] ?? '', '/'), $m) !== 1) {
+            return null;
+        }
+
+        $segments = explode('/', $m[1]);
+
+        return $categoryIds[rawurldecode(end($segments))] ?? null;
     }
 }
