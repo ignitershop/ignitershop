@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Database\Testing;
 
+use IgniterShop\Orders\Exceptions\OrderException;
 use IgniterShop\Payments\Config\Payments;
 use IgniterShop\Payments\Services\PaymentService;
 use IgniterShop\Testing\Cart\CartFixtures;
@@ -40,20 +41,53 @@ final class BankAccountTest extends DatabaseTestCase
 
     public function testOrderFixturesPlaceABankTransferOrderInAShopWithoutAnIban(): void
     {
-        // What a shop's suite runs on: no value from a Registrar, none in the settings.
-        BankAccount::without();
+        // What a shop's suite runs on: nothing from a Registrar, nothing in the settings.
+        $this->shopNeverSetAnIban();
         $this->assertNull((new PaymentService())->find('bank_transfer'));
 
         $order = $this->placeOrder([$this->makeVariant('SKU-1', 1000) => 1]);
 
         $this->assertSame('bank_transfer', $order->payment_method_code);
+        $this->assertSame(SampleIban::fixed(), setting('Seller.iban'));
         $this->assertNotNull((new PaymentService())->find('bank_transfer'));
+    }
+
+    public function testAnExplicitWithoutIsRespectedByTheFixtures(): void
+    {
+        BankAccount::without();
+        $variant = $this->makeVariant('SKU-2', 1000);
+
+        $this->expectException(OrderException::class);
+
+        try {
+            $this->placeOrder([$variant => 1]);
+        } finally {
+            $this->assertNull((new PaymentService())->find('bank_transfer'));
+            $this->assertSame('', (string) setting('Seller.iban'));
+        }
+    }
+
+    public function testRestoreForgetsWithoutSoTheFixturesAddAnIbanAgain(): void
+    {
+        BankAccount::without();
+        BankAccount::restore();
+        $this->shopNeverSetAnIban();
+
+        BankAccount::ensure();
+
+        $this->assertSame(SampleIban::fixed(), setting('Seller.iban'));
+    }
+
+    public function testTheSampleIbanIsTheSameEveryTime(): void
+    {
+        $this->assertSame(SampleIban::fixed(), SampleIban::fixed());
+        $this->assertSame(SampleIban::fixed('SK'), SampleIban::fixed('SK'));
+        $this->assertSame(SampleIban::fixed(), BankAccount::with());
     }
 
     public function testEnsureKeepsAnIbanTheShopAlreadyHas(): void
     {
         $iban = SampleIban::generate();
-        BankAccount::without();
         BankAccount::with($iban);
 
         BankAccount::ensure();
@@ -63,7 +97,7 @@ final class BankAccountTest extends DatabaseTestCase
 
     public function testEnsureKeepsAnIbanFromTheConfig(): void
     {
-        BankAccount::without();
+        setting('Seller.iban', '');
         BankAccount::configure(SampleIban::generate());
 
         BankAccount::ensure();
@@ -81,5 +115,14 @@ final class BankAccountTest extends DatabaseTestCase
 
         BankAccount::restore();
         $this->assertSame($original, config(Payments::class)->bankIban);
+    }
+
+    /**
+     * No IBAN anywhere, without saying so to the fixtures.
+     */
+    private function shopNeverSetAnIban(): void
+    {
+        BankAccount::configure('');
+        setting('Seller.iban', '');
     }
 }
