@@ -20,6 +20,7 @@ return [
         'login'      => 'Sign in',
         'logout'     => 'Sign out',
         'admin'      => 'Admin',
+        'myProfile'  => 'My profile',
         'cart'       => 'Cart',
         'cartCount'  => 'Items in cart: {0}',
         'menu'       => 'Menu',

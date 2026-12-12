@@ -21,7 +21,7 @@
  * @var bool                                        $checkout whether the checkout is being shown (no menu button there); optional, false when not set
  * @var bool                                        $loggedIn
  * @var string|null                                 $userName
- * @var bool                                        $canAdmin
+ * @var bool                                        $canAdmin whether the user is staff; the admin link is already among $accountLinks
  * @var list<array{label: string, url: string}> $accountLinks the account pages for a signed-in customer
  * @var list<array{locale: string, code: string, name: string, url: string, current: bool}> $languages the language switcher (empty for one language)
  */
@@ -84,9 +84,6 @@ $userIcon = '<svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="current
                                 <?php foreach ($accountLinks as $link): ?>
                                     <li><a href="<?= esc($link['url']); ?>" class="block rounded-control px-3 py-2 hover:bg-surface-muted"><?= esc($link['label']); ?></a></li>
                                 <?php endforeach; ?>
-                                <?php if ($canAdmin): ?>
-                                    <li><a href="<?= esc(url_to('admin-dashboard')); ?>" class="block rounded-control px-3 py-2 hover:bg-surface-muted"><?= esc(lang('Shop.nav.admin')); ?></a></li>
-                                <?php endif; ?>
                             </ul>
                             <form method="post" action="<?= esc(url_to('logout'), 'attr'); ?>">
                                 <?= csrf_field(); ?>

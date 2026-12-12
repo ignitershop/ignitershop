@@ -60,6 +60,7 @@ $initials = mb_strtoupper(mb_substr($userName, 0, 1));
                         </a>
                         <div class="dropdown-menu">
                             <div class="dropdown-header sidebar-user-header text-truncate"><?= esc($userName); ?></div>
+                            <a href="<?= url_to('admin-profile'); ?>" class="dropdown-item"><?= icon('user-circle', 'dropdown-item-icon'); ?><?= lang('Admin.nav.profile'); ?></a>
                             <a href="<?= url_to('home'); ?>" class="dropdown-item"><?= icon('building-store', 'dropdown-item-icon'); ?><?= lang('Admin.nav.shop'); ?></a>
                             <div class="dropdown-divider"></div>
                             <form method="post" action="<?= esc(url_to('logout'), 'attr'); ?>" class="m-0">

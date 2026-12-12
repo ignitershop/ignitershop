@@ -15,6 +15,8 @@ What still treats both records as one person:
 - **Erasure:** deleting an account (`Account\Services\AccountDeletion`) anonymises the customers linked to it and every live guest customer with the account's verified e-mail.
 - **Staff edit:** an unchanged e-mail is kept even when another customer shares it; a changed one must not be used by another live customer.
 
+**Staff have no customer account.** A signed-in user who may open the admin (a superadmin or an admin) has their own profile at `admin/profile` instead: the sign-in e-mail and role, the latest sign-ins and a password change that asks for the current password. The storefront menus offer them the admin and the profile, and `account*` (and `/wishlist`, which leads into the account) sends them to the profile with a note, so an old bookmark or e-mail link still lands somewhere sensible. The order pages (`account/orders*`) stay reachable, so a staff member's own past orders can still be opened. A staff member's GDPR export goes through `admin/customers/{id}/export`, like any customer's. A staff member who also wants to shop uses a separate customer account with another e-mail address, which keeps orders, consents and the audit trail apart.
+
 ## Business identifiers
 
 A company has up to three identifiers, stored in English-named columns everywhere (`customers`, `orders`, invoice snapshots, the seller settings):

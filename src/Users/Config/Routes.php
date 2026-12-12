@@ -38,3 +38,10 @@ $routes->group('admin/staff', ['filter' => 'permission:users.manage', 'namespace
     $routes->post('(:num)/activate', 'StaffController::activate/$1', ['as' => 'admin-staff-activate']);
     $routes->post('(:num)/force-reset', 'StaffController::forceReset/$1', ['as' => 'admin-staff-force-reset']);
 });
+
+/*
+ * The signed-in staff member's own profile: every staff member, no further
+ * permission (session and permission:admin.access guard admin*).
+ */
+$routes->get('admin/profile', '\\IgniterShop\\Users\\Controllers\\Admin\\ProfileController::index', ['as' => 'admin-profile']);
+$routes->post('admin/profile/password', '\\IgniterShop\\Users\\Controllers\\Admin\\ProfileController::password', ['as' => 'admin-profile-password']);

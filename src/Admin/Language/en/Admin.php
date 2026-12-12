@@ -13,6 +13,7 @@ return [
         'toggle'     => 'Toggle menu',
         'userMenu'   => 'User menu',
         'shop'       => 'View the shop',
+        'profile'    => 'My profile',
         'themeDark'  => 'Dark mode',
         'themeLight' => 'Light mode',
         'fold'       => 'Fold or unfold the menu',

@@ -124,6 +124,12 @@ Events::on(PasswordService::EVENT, static function (User $user): void {
     }
 });
 
+Events::on(PasswordService::CHANGED_EVENT, static function (User $user): void {
+    if (StaffService::isStaff($user)) {
+        (new AuditLogger())->log('user.passwordChanged', 'user', (int) $user->id, [], (int) $user->id);
+    }
+});
+
 // Staff logins and logouts (Shield events). Customers are not logged.
 Events::on('login', static function (User $user): void {
     if (StaffService::isStaff($user)) {

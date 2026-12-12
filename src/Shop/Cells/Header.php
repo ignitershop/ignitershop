@@ -49,8 +49,16 @@ final class Header
         );
 
         $accountLinks = [];
+        $isStaff      = $user !== null && $user->can('admin.access');
 
-        if ($user !== null) {
+        // Without the profile route (the filter's test too) staff keep the customer links
+        if ($isStaff && is_string(route_to('admin-profile'))) {
+            // Staff have no customer account (no orders, no wishlist): the admin and their profile there
+            $accountLinks = [
+                ['label' => lang('Shop.nav.admin'), 'url' => url_to('admin-dashboard')],
+                ['label' => lang('Shop.nav.myProfile'), 'url' => url_to('admin-profile')],
+            ];
+        } elseif ($user !== null) {
             // A route (wishlist) may be missing: route_to() then returns false
             foreach (['account' => 'myAccount', 'account-orders' => 'orders', 'wishlist' => 'wishlist'] as $route => $label) {
                 if (is_string(route_to($route))) {
@@ -70,7 +78,7 @@ final class Header
             'checkout'     => self::isCheckout(),
             'loggedIn'     => $user !== null,
             'userName'     => $user === null ? null : ($user->email ?? $user->username),
-            'canAdmin'     => $user !== null && $user->can('admin.access'),
+            'canAdmin'     => $isStaff, // staff: the admin link is among accountLinks already, the views do not render it twice
             'accountLinks' => $accountLinks,
             'languages'    => (new LanguageSwitcher())->links(),
         ], ['saveData' => false]);

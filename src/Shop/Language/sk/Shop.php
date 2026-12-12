@@ -20,6 +20,7 @@ return [
         'login'      => 'Prihlásiť sa',
         'logout'     => 'Odhlásiť sa',
         'admin'      => 'Administrácia',
+        'myProfile'  => 'Môj profil',
         'cart'       => 'Košík',
         'cartCount'  => 'Počet kusov v košíku: {0}',
         'menu'       => 'Menu',

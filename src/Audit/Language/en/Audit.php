@@ -113,6 +113,7 @@ return [
             'activated'           => 'Account activated',
             'passwordResetForced' => 'Password reset forced',
             'passwordSet'         => 'Password set',
+            'passwordChanged'     => 'Password changed',
             'deleted'             => 'Account deleted',
             'login'               => 'Login',
             'logout'              => 'Logout',

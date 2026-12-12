@@ -13,6 +13,7 @@ return [
         'toggle'     => 'Zobraziť menu',
         'userMenu'   => 'Používateľské menu',
         'shop'       => 'Zobraziť obchod',
+        'profile'    => 'Môj profil',
         'themeDark'  => 'Tmavý režim',
         'themeLight' => 'Svetlý režim',
         'fold'       => 'Zbaliť alebo rozbaliť menu',

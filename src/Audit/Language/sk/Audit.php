@@ -113,6 +113,7 @@ return [
             'activated'           => 'Účet aktivovaný',
             'passwordResetForced' => 'Vynútená zmena hesla',
             'passwordSet'         => 'Heslo nastavené',
+            'passwordChanged'     => 'Heslo zmenené',
             'deleted'             => 'Účet zmazaný',
             'login'               => 'Prihlásenie',
             'logout'              => 'Odhlásenie',
