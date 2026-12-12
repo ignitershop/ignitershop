@@ -5,6 +5,9 @@
  *
  * @var IgniterShop\Shop\ViewModels\PageMeta $meta
  */
+
+use IgniterShop\Shop\Libraries\ShareImage;
+
 ?>
 <?php if ($meta->noindex): ?>
     <meta name="robots" content="noindex, follow">
@@ -32,7 +35,13 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="<?= esc($meta->image->largest); ?>">
 <?php else: ?>
+<?php // No picture of its own: the shop's default share image, else a plain summary card ?>
+<?php $share = ShareImage::default(); ?>
+<?php if ($share !== null): ?>
+<?= $this->setVar('share', $share)->include('IgniterShop\Shop\Views\Shop\_share_image'); ?>
+<?php else: ?>
     <meta name="twitter:card" content="summary">
+<?php endif; ?>
 <?php endif; ?>
     <meta name="twitter:title" content="<?= esc($meta->title); ?>">
 <?php if ($meta->description !== ''): ?>

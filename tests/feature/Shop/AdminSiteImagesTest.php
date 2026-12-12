@@ -149,6 +149,29 @@ final class AdminSiteImagesTest extends AdminFeatureTestCase
         $this->assertSame('', setting('Admin.logoDark'));
     }
 
+    public function testTheShareImageIsUploadedAndRefusesSvgPaths(): void
+    {
+        $this->uploads->send(['uploads' => ['shareImage' => $this->uploads->jpeg()]]);
+
+        $this->postAs($this->userInGroup('superadmin'), 'admin/shop', ['name' => 'Demo obchod'])->assertRedirectTo(url_to('admin-shop-settings'));
+        Services::resetSingle('settings');
+        $path = (string) setting('Shop.shareImage');
+
+        $this->assertStringStartsWith($this->uploads->folder(), $path);
+
+        // Share networks do not show SVG
+        $this->uploads->send([]);
+        $result = $this->postAs($this->userInGroup('superadmin'), 'admin/shop', ['name' => 'Demo obchod', 'shareImage' => 'assets/brand/share.svg']);
+        $result->assertOK();
+        $this->assertStringContainsString(esc(lang('Shop.admin.invalidShareImage')), (string) $result->response()->getBody());
+        Services::resetSingle('settings');
+        $this->assertSame($path, setting('Shop.shareImage'));
+
+        $this->postAs($this->userInGroup('superadmin'), 'admin/shop', ['name' => 'Demo obchod', 'shareImage' => ''])->assertRedirect();
+        Services::resetSingle('settings');
+        $this->assertSame('', setting('Shop.shareImage'));
+    }
+
     public function testTheLibraryListsUploadedPicturesForStaffWithSettings(): void
     {
         $this->uploads->send(['uploads' => ['heroImage2' => $this->uploads->jpeg()]]);

@@ -1,19 +1,15 @@
 <?php
 /**
  * @var IgniterShop\Pages\ViewModels\PageView $page
- * @var string                            $canonical
+ * @var IgniterShop\Shop\ViewModels\PageMeta  $meta
  */
-$description = $page->description();
 ?>
 <?= $this->extend(config('Layouts')->shop); ?>
 
 <?= $this->section('title'); ?><?= $page->documentTitle(); // the layout escapes the title ?><?= $this->endSection(); ?>
 
 <?= $this->section('head'); ?>
-<?php if ($description !== ''): ?>
-    <meta name="description" content="<?= esc($description); ?>">
-<?php endif; ?>
-    <link rel="canonical" href="<?= esc($canonical); ?>">
+<?= $this->setVar('meta', $meta)->include('IgniterShop\Shop\Views\Shop\_meta'); ?>
 <?= $this->endSection(); ?>
 
 <?= $this->section('main'); ?>
