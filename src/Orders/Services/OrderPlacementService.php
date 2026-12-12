@@ -23,6 +23,7 @@ use IgniterShop\Catalog\Libraries\StockReference;
 use IgniterShop\Catalog\Services\ProductService;
 use IgniterShop\Catalog\Services\StockService;
 use IgniterShop\Core\Libraries\ShopCurrency;
+use IgniterShop\Core\Libraries\StaffAccount;
 use IgniterShop\Core\Services\RunsInTransaction;
 use IgniterShop\Customers\Entities\Customer;
 use IgniterShop\Customers\Exceptions\CustomerException;
@@ -124,6 +125,16 @@ final readonly class OrderPlacementService
 
         if ($cart->order_id !== null) {
             throw new CartAlreadyOrderedException($cart->order_id);
+        }
+
+        // Staff and customer accounts are kept apart: the checkout filter
+        // turns staff away, this is the backstop for any other caller.
+        if ($data->userId !== null) {
+            $user = auth()->getProvider()->findById($data->userId);
+
+            if ($user instanceof User && StaffAccount::is($user)) {
+                throw OrderException::forStaffAccount();
+            }
         }
 
         $orderId = $this->transaction($this->db, fn (): int => $this->placeLocked((int) $cart->id, $cart->coupon_code, $data));

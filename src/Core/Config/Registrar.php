@@ -16,6 +16,7 @@ use IgniterShop\Core\Filters\PermissionsPolicy;
 use IgniterShop\Core\Filters\PostFormHoneypot;
 use IgniterShop\Core\Filters\SameOriginRequest;
 use IgniterShop\Core\Filters\StaffAccountRedirect;
+use IgniterShop\Core\Filters\StaffCheckoutBlock;
 use IgniterShop\Core\Filters\UrlLocale;
 use IgniterShop\Core\Libraries\OrderedList;
 use IgniterShop\Core\Libraries\ShopLocales;
@@ -106,6 +107,8 @@ final class Registrar
                 'noindex' => NoIndex::class,
                 // Staff have no customer account: account* leads to their admin profile
                 'staff-account' => StaffAccountRedirect::class,
+                // Staff do not buy from their staff account: checkout* leads back to the cart
+                'staff-checkout' => StaffCheckoutBlock::class,
             ],
             'globals' => [
                 // A storefront has forms everywhere, so CSRF is global rather
@@ -152,6 +155,9 @@ final class Registrar
                 ],
                 'staff-account' => [
                     'before' => self::localised('account*'),
+                ],
+                'staff-checkout' => [
+                    'before' => self::localised('checkout*'),
                 ],
             ],
         ];

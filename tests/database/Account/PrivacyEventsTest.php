@@ -9,6 +9,7 @@ use CodeIgniter\Shield\Entities\User;
 use IgniterShop\Account\Services\AccountDeletion;
 use IgniterShop\Account\Services\PersonalDataExport;
 use IgniterShop\Customers\Entities\Customer;
+use IgniterShop\Customers\Models\CustomerModel;
 use IgniterShop\Customers\Services\CustomerService;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Users\Models\UserModel;
@@ -119,8 +120,10 @@ final class PrivacyEventsTest extends DatabaseTestCase
 
     public function testAStaffLinkedCustomerKeepsTheAccount(): void
     {
-        (new CustomerService())->findOrCreateForEmail('staff@example.com');
-        $user = $this->makeCustomerUser('staff@example.com');
+        // A customer record linked before the account became staff (linkUser() no longer links staff)
+        $existing = (new CustomerService())->findOrCreateForEmail('staff@example.com');
+        $user     = $this->makeCustomerUser('staff@example.com');
+        model(CustomerModel::class, false)->update($existing->id, ['user_id' => $user->id]);
         $user->addGroup('admin');
         $customer = (new CustomerService())->linkUser($user);
         $this->assertInstanceOf(Customer::class, $customer);
