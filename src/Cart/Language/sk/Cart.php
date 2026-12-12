@@ -56,10 +56,14 @@ return [
     'secure'                => 'Bezpečný nákup',
     'emptyHint'             => 'Pozrite sa, čo máme v obchode – pridať do košíka môžete jedným klikom.',
     'steps'                 => [
-        'label'    => 'Kroky objednávky',
-        'cart'     => 'Košík',
-        'delivery' => 'Doručenie',
-        'payment'  => 'Platba',
+        'label'        => 'Kroky objednávky',
+        'cart'         => 'Košík',
+        'delivery'     => 'Doručenie',
+        'checkout'     => 'Pokladňa',
+        'confirmation' => 'Potvrdenie',
+        'done'         => 'hotovo',
+        'todo'         => 'ešte nie',
+        'payment'      => 'Platba',
     ],
     'coupon' => [
         'label' => 'Zľavový kód',

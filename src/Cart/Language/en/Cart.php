@@ -56,10 +56,14 @@ return [
     'secure'                => 'Secure checkout',
     'emptyHint'             => 'Have a look around the shop – adding to the cart takes one click.',
     'steps'                 => [
-        'label'    => 'Order steps',
-        'cart'     => 'Cart',
-        'delivery' => 'Delivery',
-        'payment'  => 'Payment',
+        'label'        => 'Order steps',
+        'cart'         => 'Cart',
+        'delivery'     => 'Delivery',
+        'checkout'     => 'Checkout',
+        'confirmation' => 'Confirmation',
+        'done'         => 'done',
+        'todo'         => 'not yet',
+        'payment'      => 'Payment',
     ],
     'coupon' => [
         'label' => 'Coupon code',
