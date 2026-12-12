@@ -116,6 +116,29 @@ final class AdminShipmentsTest extends AdminFeatureTestCase
         $card->assertDontSee(url_to('admin-shipment-sync', $order->id));
     }
 
+    public function testAnOrderShippedWithoutANumberPointsToTheTrackingCard(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('C-1', 1500) => 1]);
+        $admin = $this->admin();
+        $order = (new OrderStatus())->change($order, Status::Processing);
+        (new OrderStatus())->change($order, Status::Shipped);
+
+        $card = $this->actingAs($admin)->get('admin/orders/' . $order->id);
+        $card->assertSee(lang('Orders.shipments.manualHintSent'));
+        $card->assertDontSee(lang('Orders.shipments.manualHint'));
+        $card->assertSee(lang('Orders.fields.tracking'));
+    }
+
+    public function testTheShipmentEndpointStillNeedsANumberForAManualCarrier(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('C-1', 1500) => 1]);
+        $admin = $this->admin();
+
+        $empty = $this->postAs($admin, 'admin/orders/' . $order->id . '/shipment', ['tracking_number' => '']);
+        $empty->assertSessionHas('error', lang('Shipping.carriers.trackingNumberRequired'));
+        $this->dontSeeInDatabase('shipments', ['order_id' => $order->id]);
+    }
+
     public function testPersonalPickupHasNoCard(): void
     {
         $order = $this->placeOrder([$this->makeVariant('C-1', 1500) => 1], ['shippingMethodCode' => 'pickup']);

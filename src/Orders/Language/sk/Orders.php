@@ -199,6 +199,7 @@ return [
         'create'          => 'Vytvoriť zásielku ({0})',
         'createHint'      => 'Vytvorí zásielku u dopravcu z údajov objednávky. Dobierka sa vyberá pri nezaplatenej objednávke s platbou na dobierku.',
         'manualHint'      => 'Číslo zásielky zadajte pri odoslaní objednávky; zásielka sa z neho vytvorí a odkaz na sledovanie sa doplní zo spôsobu dopravy.',
+        'manualHintSent'  => 'Objednávka je už odoslaná bez čísla zásielky. Zadajte ho v karte „Sledovanie zásielky“; zásielka sa z neho vytvorí.',
         'created'         => 'Zásielka {0} bola vytvorená.',
         'label'           => 'Stiahnuť štítok',
         'sync'            => 'Aktualizovať stav',

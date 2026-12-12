@@ -199,6 +199,7 @@ return [
         'create'          => 'Create shipment ({0})',
         'createHint'      => 'Creates the shipment with the carrier from the order. Cash on delivery is collected for unpaid orders paid on delivery.',
         'manualHint'      => 'Enter the tracking number when you mark the order as shipped; the shipment is created from it and the tracking link comes from the shipping method.',
+        'manualHintSent'  => 'The order is already shipped without a tracking number. Enter it in the "Parcel tracking" card; the shipment is created from it.',
         'created'         => 'Shipment {0} was created.',
         'label'           => 'Download label',
         'sync'            => 'Refresh status',

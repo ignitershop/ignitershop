@@ -9,6 +9,7 @@
  * @var string                                      $carrier      name of the carrier
  * @var bool                                        $configured   the carrier's credentials are set
  * @var bool                                        $canCreate    the order may get a shipment
+ * @var bool                                        $sent         shipped or completed, without a tracking number
  * @var bool                                        $manualNumber the staff type the tracking number
  * @var bool                                        $canLabel
  * @var bool                                        $canSync
@@ -60,7 +61,7 @@
         <?php elseif (! $configured): ?>
             <p class="text-secondary mb-0"><?= esc(lang('Shipping.carriers.notConfigured', [$carrier])); ?></p>
         <?php elseif ($canCreate && $manualNumber): ?>
-            <p class="text-secondary mb-0" data-shipment-manual-hint><?= lang('Orders.shipments.manualHint'); ?></p>
+            <p class="text-secondary mb-0" data-shipment-manual-hint><?= lang($sent ? 'Orders.shipments.manualHintSent' : 'Orders.shipments.manualHint'); ?></p>
             <?php if ($order->tracking_number !== null): ?>
                 <p class="mt-2 mb-0"><span class="text-secondary"><?= lang('Orders.fields.tracking_number'); ?>:</span> <span class="font-monospace"><?= esc($order->tracking_number); ?></span></p>
             <?php endif; ?>
