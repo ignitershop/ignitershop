@@ -136,6 +136,8 @@ final class Registrar
      * - No nonces in production. The development debug toolbar and Kint
      *   ask the framework for nonces themselves (`autoNonce`), which adds
      *   them to script-src and style-src on those pages only.
+     * - In development only, style-src-attr allows 'unsafe-inline' so the
+     *   debug toolbar's style attributes are not blocked (styleSrcAttr()).
      * - The -elem/-attr directives of the starter config are dropped so
      *   script-src and style-src alone decide (an empty list sends nothing).
      * - frame-ancestors repeats the X-Frame-Options of secureheaders for
@@ -162,7 +164,7 @@ final class Registrar
             'scriptSrcAttr' => [],
             'styleSrc'      => 'self',
             'styleSrcElem'  => [],
-            'styleSrcAttr'  => [],
+            'styleSrcAttr'  => self::styleSrcAttr(ENVIRONMENT),
             // blob: previews of images chosen for upload, before they are sent
             'imageSrc'   => $with('imageSrc', ['self', 'data:', 'blob:']),
             'fontSrc'    => 'self',
@@ -179,6 +181,18 @@ final class Registrar
             'objectSrc'               => 'none',
             'upgradeInsecureRequests' => ENVIRONMENT === 'production',
         ];
+    }
+
+    /**
+     * style-src-attr for an environment. Only development allows inline
+     * style attributes, which the debug toolbar's markup carries and which
+     * a nonce cannot cover; production and testing send no such directive.
+     *
+     * @return list<string>
+     */
+    public static function styleSrcAttr(string $environment): array
+    {
+        return $environment === 'development' ? ['unsafe-inline'] : [];
     }
 
     /**
