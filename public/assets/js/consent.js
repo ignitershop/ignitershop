@@ -147,11 +147,39 @@
         }
     };
 
+    // The banner is fixed to the bottom over the floating menu button of phones:
+    // its height goes to --consent-banner-h, which lifts the button above it
+    // (storefront.css), and back to 0 when the banner is gone
+    let bannerObserver = null;
+
+    const trackBanner = () => {
+        const root = document.documentElement;
+        const banner = document.querySelector('[data-consent-banner]');
+
+        if (bannerObserver) {
+            bannerObserver.disconnect();
+            bannerObserver = null;
+        }
+
+        if (!banner || typeof ResizeObserver === 'undefined') {
+            root.style.setProperty('--consent-banner-h', '0px');
+
+            return;
+        }
+
+        bannerObserver = new ResizeObserver(() => {
+            root.style.setProperty('--consent-banner-h', `${banner.offsetHeight}px`);
+        });
+        bannerObserver.observe(banner);
+    };
+
     document.addEventListener('DOMContentLoaded', apply);
+    document.addEventListener('DOMContentLoaded', trackBanner);
     // A boosted navigation brings a new #consent-state with the body
     document.addEventListener('htmx:afterSettle', (event) => {
         if (event.target === document.body) {
             apply();
+            trackBanner();
         }
     });
     document.addEventListener('htmx:pushedIntoHistory', pageView);
