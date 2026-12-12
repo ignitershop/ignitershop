@@ -269,13 +269,16 @@ class CartController extends BaseController
 
             // The announcement replaces the plain "saved" line; a message
             // the change itself chose (the payment method was cleared) stays
-            $shown = $announce !== null && $message === $default ? null : $message;
+            $shown  = $announce !== null && $message === $default ? null : $message;
+            $data   = $this->viewData($this->service()->current(), $errors === [] ? $shown : null, $errors);
+            $status = view('IgniterShop\Cart\Views\Shop\_status', [
+                'totals'   => $data['totals'],
+                'announce' => $errors === [] ? $announce : null,
+            ], ['saveData' => false]);
 
-            return view(self::VIEW_CART, $this->viewData(
-                $this->service()->current(),
-                $errors === [] ? $shown : null,
-                $errors,
-            ) + ['announce' => $errors === [] ? $announce : null, 'statusOob' => true]);
+            // The live region is outside #cart (index.php): its text goes out
+            // of band, and is emptied by every other answer
+            return view(self::VIEW_CART, $data) . $status;
         }
 
         $redirect = redirect()->route('cart')->withCookies();
