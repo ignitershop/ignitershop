@@ -25,7 +25,7 @@ The storefront is at `/`, the admin at `/admin`. Until the shop builds its own C
 
 ## Sign in
 
-**Locally:** in development on the development host (`dev.host`, `localhost` in the skeleton's `.env`), `app:init` creates the dev users `superadmin`, `admin` and `customer` (password `password123`), and the login page signs in as any of them with one click, for a browser on the same machine. They are never created in production.
+**Locally:** in development on the development host (`dev.host`, `localhost` in the skeleton's `.env`), `app:init` creates the dev users `superadmin`, `admin` and `customer` (password `password123`, addresses such as `customer@localhost.test`: the dev host, with `.test` added when it has no dot), and the login page signs in as any of them with one click, for a browser on the same machine. They are never created in production.
 
 **On a server:** create the first superadmin with
 

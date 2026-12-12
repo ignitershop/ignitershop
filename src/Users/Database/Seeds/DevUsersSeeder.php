@@ -16,8 +16,10 @@ use Override;
  * Run by `app:init`, or alone with
  * `php spark db:seed "IgniterShop\Users\Database\Seeds\DevUsersSeeder"`.
  * Idempotent: creates the missing ones and leaves an existing account with
- * a dev address alone. It never grants groups to an account it did not
- * create: someone who registered `superadmin@<dev host>` first stays a
+ * a dev address alone, except that a dev account from before the address got
+ * a top-level domain (`customer@localhost`) is renamed
+ * (`customer@localhost.test`). It never grants groups to an account it did
+ * not create: someone who registered `superadmin@<dev host>` first stays a
  * customer, with a warning in the log. All accounts share one password.
  * Seeds nothing unless dev login is enabled (development on the Dev::$host
  * base URL).
@@ -37,8 +39,15 @@ class DevUsersSeeder extends Seeder
         $dev       = config(Dev::class);
 
         foreach ($dev->users as $username => $groups) {
-            $email    = $username . '@' . $dev->host;
+            $email    = $dev->email($username);
             $existing = $userModel->findByCredentials(['email' => $email]);
+
+            // Older installs seeded `<name>@localhost`, which no customer record accepts
+            $legacy = $username . '@' . $dev->host;
+
+            if ($existing === null && $legacy !== $email) {
+                $existing = $this->rename($userModel, $legacy, $email, $groups);
+            }
 
             if ($existing !== null) {
                 if (! $existing->inGroup(...$groups)) {
@@ -57,6 +66,26 @@ class DevUsersSeeder extends Seeder
 
             $userModel->findById($userModel->getInsertID())?->addGroup(...$groups);
         }
+    }
+
+    /**
+     * Gives a dev account that still has the old, dotless address its new
+     * one, when it is in its dev groups. Another account is left alone.
+     *
+     * @param list<string> $groups
+     */
+    private function rename(UserModel $userModel, string $legacy, string $email, array $groups): ?User
+    {
+        $user = $userModel->findByCredentials(['email' => $legacy]);
+
+        if (! $user instanceof User || ! $user->inGroup(...$groups)) {
+            return null;
+        }
+
+        $user->email = $email;
+        $userModel->save($user);
+
+        return $userModel->findById($user->id);
     }
 
     /**

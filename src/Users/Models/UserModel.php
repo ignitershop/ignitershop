@@ -28,8 +28,9 @@ class UserModel extends ShieldUserModel
 
     /**
      * The dev users (Dev::$users) on the development host (Dev::$host), in
-     * id order: an account with exactly `<name>@<host>` as its e-mail that
-     * is in one of that name's dev groups. Any other account on the host,
+     * id order: an account with exactly `<name>@<host>` (or `<name>@<host>.test` when that is not
+     * a valid address, see Dev::email()) as its e-mail that is in one of that
+     * name's dev groups. Any other account on the host,
      * such as a customer who registered there, is not one.
      *
      * @return list<User>
@@ -45,7 +46,7 @@ class UserModel extends ShieldUserModel
         $groups = [];
 
         foreach ($dev->users as $username => $names) {
-            $groups[strtolower($username . '@' . $dev->host)] = $names;
+            $groups[strtolower($dev->email($username))] = $names;
         }
 
         $identities = $this->tables['identities'];
