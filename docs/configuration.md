@@ -313,8 +313,15 @@ Paths shown as `WRITEPATH/…` and `FCPATH/…` are relative to CodeIgniter's `w
 | `accentColor` | `string` | `"#1c1917"` |  | Background of the "Back to the home page" button, a hex colour. |
 | `buttonTextColor` | `string` | `"#ffffff"` |  | Text colour of the button, a hex colour. |
 | `font` | `string` | `''` |  | Font stack (web-safe fonts, names with spaces in single or double quotes, at most 200 characters; in `.env` wrap the value in quotes and use the other kind inside: `errorpages.font = "'Trebuchet MS', sans-serif"`). Empty: the system font. |
+| `fonts` | `array` | `[]` | registry | Web fonts from the shop's own static files, written as `@font-face` with `font-display: swap`: a list of `['family' => 'PT Serif', 'weight' => 400, 'style' => 'normal', 'url' => 'assets/vendor/fonts/pt-serif/pt-serif-latin-ext-400-normal.woff2']` (`weight`: 100 to 900, `normal` or `bold`; `style`: `normal` or `italic`; `url`: a `.woff2`, `.woff`, `.ttf` or `.otf` file under `public/`, never an address on another site). An invalid entry is skipped; with a missing file the font stack takes over. |
+| `headingFont` | `string` | `''` |  | Font stack of the status code and the title, like `font`. Empty: the body font. |
+| `headingCase` | `string` | `"none"` |  | `none` or `uppercase`, for the status code and the title. |
+| `cardColor` | `string` | `''` |  | Background of a card around the message (the logo stays above it), a hex colour. Empty: no card. |
+| `borderColor` | `string` | `"#e7e5e4"` |  | Border colour of the card, a hex colour. |
+| `buttonRadius` | `string` | `".25rem"` |  | Corner radius of the button: `0`, or a number with `px`, `rem` or `em`. |
+| `buttonShadowColor` | `string` | `''` |  | Colour of the button's offset shadow (`4px 4px 0 <colour>`), a hex colour. Empty: no shadow. |
 
-A value that is not valid falls back to the default. The page also shows the shop's logo (the one in Settings › Shop, which is cached with the name when the settings are saved, else `Shop::$logo`; a picture under `public/`, with `$logoWidth` and `$logoHeight` as its largest size) in place of the shop's name when it is set; the page never reads the database, the session or the asset bundles.
+A value that is not valid falls back to the default. The web fonts are the one thing the page loads, from the shop's own static files only; the page does not wait for them and still works when a file is missing. The page also shows the shop's logo (the one in Settings › Shop, which is cached with the name when the settings are saved, else `Shop::$logo`; a picture under `public/`, with `$logoWidth` and `$logoHeight` as its largest size) in place of the shop's name when it is set; the page never reads the database, the session or the asset bundles.
 
 ### Install
 

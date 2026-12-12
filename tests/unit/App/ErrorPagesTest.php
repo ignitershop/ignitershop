@@ -151,6 +151,94 @@ final class ErrorPagesTest extends CIUnitTestCase
         $this->assertStringContainsString('<img class="logo" src="' . esc(base_url('assets/brand/shop.svg'), 'attr') . '"', $html);
     }
 
+    public function testWebFontsAreWrittenAsFontFacesAndInvalidOnesAreSkipped(): void
+    {
+        $config        = new ErrorPages();
+        $config->fonts = [
+            ['family' => 'PT Serif', 'weight' => 400, 'style' => 'normal', 'url' => '/assets/fonts/pt-serif-400.woff2'],
+            ['family' => 'Display', 'weight' => 'bold', 'style' => 'italic', 'url' => 'assets/fonts/display.woff'],
+            ['family' => 'Bad"; } body { x', 'url' => 'a.woff2'],
+            ['family' => 'Evil', 'url' => 'https://evil.example/a.woff2'],
+            ['family' => 'Evil', 'url' => '//evil.example/a.woff2'],
+            ['family' => 'Up', 'url' => 'a/../b.woff2'],
+            ['family' => 'Php', 'url' => 'font.php'],
+            ['family' => 'Weight', 'weight' => '400; x', 'url' => 'a.woff2'],
+            ['family' => 'Style', 'style' => 'oblique', 'url' => 'a.woff2'],
+            ['family' => 'NoUrl'],
+        ];
+
+        $faces = $config->theme()['fontFaces'];
+
+        $this->assertSame([
+            ['family' => 'PT Serif', 'weight' => '400', 'style' => 'normal', 'url' => 'assets/fonts/pt-serif-400.woff2'],
+            ['family' => 'Display', 'weight' => 'bold', 'style' => 'italic', 'url' => 'assets/fonts/display.woff'],
+        ], array_slice($faces, 0, 2));
+        $this->assertCount(3, $faces); // "//evil.example/a.woff2" becomes the path "evil.example/a.woff2" on this site
+        $this->assertSame('evil.example/a.woff2', $faces[2]['url']);
+    }
+
+    public function testThePageUsesTheShopsFontsHeadingCardAndButton(): void
+    {
+        $config = config(ErrorPages::class);
+        $before = [$config->fonts, $config->headingFont, $config->headingCase, $config->cardColor, $config->borderColor, $config->buttonRadius, $config->buttonShadowColor];
+
+        $config->fonts             = [['family' => 'PT Serif', 'weight' => 400, 'url' => 'assets/fonts/pt-serif.woff2']];
+        $config->headingFont       = '"Bungee", Impact, sans-serif';
+        $config->headingCase       = 'uppercase';
+        $config->cardColor         = '#fffdf8';
+        $config->borderColor       = '#1c1917';
+        $config->buttonRadius      = '0';
+        $config->buttonShadowColor = '#b45309';
+
+        try {
+            $html = self::render('error_404', ['message' => 'x', 'code' => 404]);
+        } finally {
+            [$config->fonts, $config->headingFont, $config->headingCase, $config->cardColor, $config->borderColor, $config->buttonRadius, $config->buttonShadowColor] = $before;
+        }
+
+        $this->assertStringContainsString('@font-face { font-family: "PT Serif"; font-weight: 400; font-style: normal; font-display: swap; src: url("' . base_url('/') . 'assets/fonts/pt-serif.woff2"); }', $html);
+        $this->assertStringContainsString('font-family: "Bungee", Impact, sans-serif; text-transform: uppercase;', $html);
+        $this->assertStringContainsString('background: #fffdf8; border: 1px solid #1c1917;', $html);
+        $this->assertStringContainsString('border-radius: 0; box-shadow: 4px 4px 0 #b45309;', $html);
+        $this->assertStringNotContainsString('<script', $html);
+        $this->assertSame(0, $this->queries);
+    }
+
+    public function testWithoutThemeValuesThePageHasNoCardNoFontsAndNoShadow(): void
+    {
+        $html = self::render('error_404', ['message' => 'x', 'code' => 404]);
+
+        $this->assertStringNotContainsString('@font-face', $html);
+        $this->assertStringNotContainsString('border: 1px solid', $html);
+        $this->assertStringContainsString('border-radius: .25rem; background:', $html);
+        $this->assertStringContainsString('text-transform: none;', $html);
+    }
+
+    public function testInvalidCardButtonAndHeadingValuesFallBack(): void
+    {
+        $config                    = new ErrorPages();
+        $config->cardColor         = 'red';
+        $config->borderColor       = 'x; }';
+        $config->buttonRadius      = '1px; } body { display: none';
+        $config->buttonShadowColor = 'url(x)';
+        $config->headingCase       = 'url(x)';
+        $config->headingFont       = 'a; b';
+
+        $theme = $config->theme();
+
+        $this->assertSame('', $theme['card']);
+        $this->assertSame(ErrorPages::DEFAULTS['border'], $theme['border']);
+        $this->assertSame(ErrorPages::DEFAULTS['radius'], $theme['radius']);
+        $this->assertSame('', $theme['shadow']);
+        $this->assertSame('none', $theme['headingCase']);
+        $this->assertSame('', $theme['headingFont']);
+
+        foreach (['0', '4px', '.5rem', '0.5em'] as $ok) {
+            $config->buttonRadius = $ok;
+            $this->assertSame($ok, $config->theme()['radius'], $ok);
+        }
+    }
+
     /**
      * @param array<string, mixed> $vars
      */
