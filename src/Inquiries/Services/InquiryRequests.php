@@ -197,9 +197,8 @@ class InquiryRequests
      */
     private function create(array $row, array $clean, array $photos, ?int $userId, ?string $ipAddress, string $locale): Inquiry
     {
-        if (count($photos) > $this->config->maxPhotos) {
-            throw InquiryException::forKey('photos', 'tooManyPhotos', [$this->config->maxPhotos]);
-        }
+        // A photo refused without decoding it costs nothing and is not counted
+        $this->photos->checkAll($photos);
 
         $budgets = $this->budgets($userId, mb_strtolower($clean['email']));
         $this->checkBudget($budgets);
@@ -288,10 +287,12 @@ class InquiryRequests
 
     /**
      * Refuses a request over a budget, with one neutral message, before
-     * any photo is processed or e-mail queued. A budget counts the stored
-     * requests (in the database, so a cache clear does not reset them) and
-     * the attempts that failed after this check, such as a photo that could
-     * not be read (in the cache, for the same window).
+     * any photo is decoded or e-mail queued. A budget counts the stored
+     * requests (in the database) and the attempts that failed after this
+     * check: a photo that passed checkAll() but could not be decoded, or a
+     * request that could not be stored (in the cache, for the same window).
+     * The cache counter is best effort: it is not atomic, and when the
+     * cache is unavailable or cleared only the stored requests count.
      *
      * @param list<array{key: string, limit: int, where: array<string, mixed>, seconds: int}> $budgets
      *

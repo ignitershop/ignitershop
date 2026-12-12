@@ -257,7 +257,7 @@ final class InquiryServiceTest extends DatabaseTestCase
         $this->assertSame('jana@example.com', $this->submitInquiry([], $requests)->email);
     }
 
-    public function testAttemptsWithPhotosThatCannotBeReadCountAgainstTheBudget(): void
+    public function testAttemptsWithPhotosThatCannotBeDecodedCountAgainstTheBudget(): void
     {
         Services::injectMock('cache', new MockCache());
 
@@ -268,10 +268,11 @@ final class InquiryServiceTest extends DatabaseTestCase
 
             for ($i = 0; $i < 2; $i++) {
                 try {
-                    $requests->submit(SampleInquiryType::KEY, $this->inquiryInput(), [$this->images->phpRenamedAsJpeg()], null, null, Locales::default());
+                    $requests->submit(SampleInquiryType::KEY, $this->inquiryInput(), [$this->images->truncatedPng(200, 150)], null, null, Locales::default());
                     $this->fail('Expected the photo to be refused');
                 } catch (InquiryException $e) {
                     $this->assertSame(['photos'], array_keys($e->getErrors()));
+                    $this->assertStringContainsString(lang('Returns.errors.photoUnreadable'), $e->getErrors()['photos']);
                 }
             }
 
@@ -289,6 +290,42 @@ final class InquiryServiceTest extends DatabaseTestCase
             $this->assertSame('eva@example.com', $this->submitInquiry(['email' => 'eva@example.com'], $requests)->email);
             $this->expectException(InquiryException::class);
             $this->submitInquiry(['email' => 'iva@example.com'], $requests);
+        } finally {
+            Services::resetSingle('cache');
+        }
+    }
+
+    public function testPhotosRefusedWithoutDecodingDoNotCountAgainstTheBudget(): void
+    {
+        Services::injectMock('cache', new MockCache());
+
+        try {
+            $this->config->perEmailPerDay   = 1;
+            $this->config->anonymousPerHour = 1;
+            $this->config->photoMaxBytes    = 50 * 1024;
+            $requests                       = new InquiryRequests($this->config, new InquiryPhotos($this->config));
+
+            $refused = [
+                'wrong type' => [$this->images->phpRenamedAsJpeg()],
+                'too large'  => [$this->images->jpegWithPhpPayload()],
+                'too many'   => array_fill(0, $this->config->maxPhotos + 1, $this->images->jpeg(10, 10)),
+            ];
+            // Make the large one really over the limit
+            file_put_contents($refused['too large'][0], str_repeat("\0", 60 * 1024), FILE_APPEND);
+
+            foreach ($refused as $case => $files) {
+                for ($i = 0; $i < 3; $i++) {
+                    try {
+                        $requests->submit(SampleInquiryType::KEY, $this->inquiryInput(), $files, null, null, Locales::default());
+                        $this->fail('Expected the photos to be refused: ' . $case);
+                    } catch (InquiryException $e) {
+                        $this->assertSame(['photos'], array_keys($e->getErrors()), $case);
+                    }
+                }
+            }
+
+            // The address and the shop still have their whole budget
+            $this->assertSame('jana@example.com', $this->submitInquiry([], $requests)->email);
         } finally {
             Services::resetSingle('cache');
         }

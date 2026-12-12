@@ -40,6 +40,30 @@ final readonly class InquiryPhotos
     }
 
     /**
+     * Refuses the files store() would refuse without decoding them (too
+     * many, too large, a wrong type or too many pixels), before anything
+     * is decoded or counted.
+     *
+     * @param list<string> $files readable files, e.g. UploadedFile::getTempName() after isValid()
+     *
+     * @throws InquiryException when there are too many files or one is refused
+     */
+    public function checkAll(array $files): void
+    {
+        if (count($files) > $this->config->maxPhotos) {
+            throw InquiryException::forKey('photos', 'tooManyPhotos', [$this->config->maxPhotos]);
+        }
+
+        foreach ($files as $index => $file) {
+            try {
+                $this->photos->check($file);
+            } catch (ReturnsException $e) {
+                throw InquiryException::forKey('photos', 'photo', [$index + 1, implode(' ', $e->getErrors())]);
+            }
+        }
+    }
+
+    /**
      * Checks and stores the files, all or none.
      *
      * @param list<string> $files readable files, e.g. UploadedFile::getTempName() after isValid()
