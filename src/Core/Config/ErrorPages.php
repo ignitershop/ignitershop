@@ -167,9 +167,11 @@ class ErrorPages extends BaseConfig
 
         foreach ($this->fonts as $font) {
             $family = is_string($font['family'] ?? null) ? trim($font['family']) : '';
-            $weight = (string) ($font['weight'] ?? 'normal');
+            $weight = $font['weight'] ?? 'normal';
+            $weight = is_string($weight) || is_int($weight) ? (string) $weight : '';
             $style  = $font['style'] ?? 'normal';
-            $url    = is_string($font['url'] ?? null) ? ltrim(trim($font['url']), '/') : '';
+            $raw    = is_string($font['url'] ?? null) ? trim($font['url']) : '';
+            $url    = str_starts_with($raw, '//') ? '' : ltrim($raw, '/');
 
             $valid = preg_match('/\A[\w][\w -]{0,59}\z/', $family) === 1
                 && preg_match('/\A(?:normal|bold|[1-9]00)\z/', $weight) === 1
