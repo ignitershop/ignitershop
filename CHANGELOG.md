@@ -51,6 +51,7 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ### Fixed
 
+- The dev users get an address with a top-level domain (`customer@localhost.test` on a host without a dot, else `<name>@<dev.host>`), so the dev customer can open `/account` instead of getting a 500. Re-running `app:init` renames dev accounts still on `<name>@localhost` (only those in their dev groups). A signed-in user whose e-mail no customer record accepts gets a 403 on the account pages, not a 500 ([#112](https://github.com/ignitershop/ignitershop/issues/112)).
 - The logo on the 404 and 500 page is shown at the header's height (at most 4 rem, 3 rem on phones, never above `Shop::$logoWidth` and `$logoHeight`) instead of its intrinsic size; the `width` and `height` attributes stay for the layout. Only the inline CSS of `Core\Views\errors\html\_page` changed, the markup is the same ([#94](https://github.com/ignitershop/ignitershop/issues/94)).
 - The radio (or tick) of a choice card is centred on the first line of the card instead of sitting about 2 px above it, whatever the line-height or the font of the title. CSS only, no markup change ([#95](https://github.com/ignitershop/ignitershop/issues/95)).
 - The admin pages no longer log two Content-Security-Policy errors per page in development (blocked inline style attributes, seen with the debug toolbar on): `style-src-attr` allows `'unsafe-inline'` when `ENVIRONMENT` is `development`. Production and testing send the same policy as before ([#3](https://github.com/ignitershop/ignitershop/issues/3)).

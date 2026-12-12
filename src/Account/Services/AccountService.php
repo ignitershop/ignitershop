@@ -63,7 +63,8 @@ final readonly class AccountService
      * bought gets one here, with the account's (verified) e-mail.
      *
      * @throws AccountException When the user cannot have one (not activated,
-     *                          or the e-mail belongs to another account's customer).
+     *                          the e-mail is not a valid customer address, or it
+     *                          belongs to another account's customer).
      */
     public function customerFor(User $user): Customer
     {
@@ -71,7 +72,13 @@ final readonly class AccountService
         $email    = (string) $user->getEmail();
 
         if (! $customer instanceof Customer && $user->isActivated() && $email !== '') {
-            $this->customerService->findOrCreateForEmail($email);
+            try {
+                $this->customerService->findOrCreateForEmail($email);
+            } catch (CustomerException) {
+                // An address the customer records do not accept
+                throw AccountException::forNoCustomer();
+            }
+
             $customer = $this->customerService->linkUser($user);
         }
 

@@ -10,9 +10,11 @@ use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\SiteURI;
 use CodeIgniter\HTTP\UserAgent;
 use CodeIgniter\Shield\Entities\User;
+use CodeIgniter\Shield\Test\AuthenticationTesting;
 use CodeIgniter\Test\FeatureTestTrait;
 use Config\App;
 use Config\Database;
+use IgniterShop\Account\Exceptions\AccountException;
 use IgniterShop\Core\Config\Dev;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Testing\RemoteAddress;
@@ -30,6 +32,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 final class DevUsersTest extends DatabaseTestCase
 {
+    use AuthenticationTesting;
     use FeatureTestTrait;
     use RemoteAddress;
 
@@ -188,6 +191,75 @@ final class DevUsersTest extends DatabaseTestCase
         $emails = array_map(static fn (User $user): ?string => $user->email, $userModel->findDevUsers());
         $this->assertNotContains('superadmin@' . $host, $emails);
         $this->assertContains('admin@' . $host, $emails);
+    }
+
+    public function testADevUserHasAnAddressWithATopLevelDomain(): void
+    {
+        $dev = config(Dev::class);
+
+        $dev->host = 'localhost';
+        $this->assertSame('customer@localhost.test', $dev->email('customer'));
+
+        $dev->host = 'myshop.test';
+        $this->assertSame('customer@myshop.test', $dev->email('customer'));
+    }
+
+    public function testTheDevCustomerCanOpenTheAccount(): void
+    {
+        config(Dev::class)->host = 'localhost';
+
+        $this->devUsersSeeder()->run();
+
+        $customer = $this->devUser('customer@localhost.test');
+
+        $this->actingAs($customer)->get('account')->assertOK();
+    }
+
+    public function testAnAddressNoCustomerCanHaveIsForbiddenNotAServerError(): void
+    {
+        $userModel = model(UserModel::class);
+        $userModel->save(new User(['username' => 'dotless', 'email' => 'dotless@localhost', 'password' => 'secret-password-123', 'active' => true]));
+        $user = $userModel->findById($userModel->getInsertID());
+        $this->assertInstanceOf(User::class, $user);
+        $user->addGroup('customer');
+
+        try {
+            $this->actingAs($user)->get('account');
+            $this->fail('The account should have been refused');
+        } catch (AccountException $e) {
+            $this->assertSame(403, $e->getCode());
+        }
+    }
+
+    public function testTheSeederRenamesTheOldDotlessDevUsers(): void
+    {
+        config(Dev::class)->host = 'localhost';
+        $userModel               = model(UserModel::class);
+
+        $userModel->save(new User(['username' => 'customer', 'email' => 'customer@localhost', 'password' => 'secret-password-123', 'active' => true]));
+        $old = $userModel->findById($userModel->getInsertID());
+        $this->assertInstanceOf(User::class, $old);
+        $old->addGroup('customer');
+
+        // An account in another group on the old address stays as it is
+        $userModel->save(new User(['username' => 'other', 'email' => 'admin@localhost', 'password' => 'secret-password-123', 'active' => true]));
+
+        $this->devUsersSeeder()->run();
+        $this->devUsersSeeder()->run();
+
+        $renamed = $this->devUser('customer@localhost.test');
+        $this->assertSame((int) $old->id, (int) $renamed->id);
+        $this->assertNull($userModel->findByCredentials(['email' => 'customer@localhost']));
+        $this->assertInstanceOf(User::class, $userModel->findByCredentials(['email' => 'admin@localhost']));
+        $this->assertInstanceOf(User::class, $userModel->findByCredentials(['email' => 'admin@localhost.test']));
+    }
+
+    private function devUser(string $email): User
+    {
+        $user = model(UserModel::class)->findByCredentials(['email' => $email]);
+        $this->assertInstanceOf(User::class, $user);
+
+        return $user;
     }
 
     /**

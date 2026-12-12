@@ -7,7 +7,7 @@ namespace IgniterShop\Core\Config;
 use CodeIgniter\Config\BaseConfig;
 
 /**
- * Local development shortcuts: the dev users (`<name>@<host>`) and the
+ * Local development shortcuts: the dev users (`<name>@<host>`, see email()) and the
  * one-click sign-in as them on the login page.
  *
  * They only work in the development environment when app.baseURL points
@@ -27,7 +27,7 @@ class Dev extends BaseConfig
 
     /**
      * The dev users, user name => their groups. Each signs in as
-     * `<name>@<host>`. The seeder creates the missing ones and never
+     * `<name>@<host>` (email()). The seeder creates the missing ones and never
      * touches an existing account with such an address, and only an
      * account in its listed groups is offered for one-click login.
      *
@@ -38,4 +38,16 @@ class Dev extends BaseConfig
         'admin'      => ['admin'],
         'customer'   => ['customer'],
     ];
+
+    /**
+     * The e-mail address of a dev user: the host as the domain, or
+     * `<host>.test` for a host without a dot such as `localhost`, as the
+     * customer records need an address with a top-level domain.
+     */
+    public function email(string $username): string
+    {
+        $domain = str_contains($this->host, '.') ? $this->host : $this->host . '.test';
+
+        return $username . '@' . $domain;
+    }
 }

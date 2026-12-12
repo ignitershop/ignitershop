@@ -45,7 +45,7 @@ class UserModel extends ShieldUserModel
         $groups = [];
 
         foreach ($dev->users as $username => $names) {
-            $groups[strtolower($username . '@' . $dev->host)] = $names;
+            $groups[strtolower($dev->email($username))] = $names;
         }
 
         $identities = $this->tables['identities'];
