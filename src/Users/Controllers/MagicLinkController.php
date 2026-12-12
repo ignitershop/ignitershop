@@ -29,7 +29,11 @@ use Override;
  * - One address gets at most as many links as AuthMailThrottle allows,
  *   however many IPs ask for them. The answer stays the same.
  *
- * Verifying a link is Shield's own.
+ * Verifying a link is Shield's own, except for an account that was never
+ * activated: the link proves the address, so it activates the account,
+ * but whoever opened the link did not necessarily choose the password
+ * given at registration. That password stops working and the user sets a
+ * new one (a forced reset) before going on.
  */
 class MagicLinkController extends ShieldMagicLinkController
 {
@@ -61,6 +65,66 @@ class MagicLinkController extends ShieldMagicLinkController
         }
 
         return $this->displayMessage();
+    }
+
+    #[Override]
+    public function verify(): RedirectResponse
+    {
+        $user = $this->userToActivate();
+
+        if ($user instanceof User) {
+            $this->activateWithNewPassword($user);
+        }
+
+        return parent::verify();
+    }
+
+    /**
+     * The inactive user with a pending activation code whom the link in this
+     * request logs in, when Shield's verify() would accept the link.
+     */
+    private function userToActivate(): ?User
+    {
+        $token = $this->request->getGet('token');
+
+        if (
+            ! (bool) setting('Auth.allowMagicLinkLogins')
+            || ! is_string($token)
+            || $token === ''
+            || ! $this->request instanceof IncomingRequest
+            || $this->request->getUserAgent()->isRobot()
+        ) {
+            return null;
+        }
+
+        $identities = model(UserIdentityModel::class);
+        $identity   = $identities->getIdentityBySecret(Session::ID_TYPE_MAGIC_LINK, $token);
+
+        if ($identity === null || ! $identity->expires instanceof Time || Time::now()->isAfter($identity->expires)) {
+            return null;
+        }
+
+        $user = $this->provider->findById($identity->user_id);
+
+        if (! $user instanceof User || $user->isActivated() || $identities->getIdentityByType($user, Session::ID_TYPE_EMAIL_ACTIVATE) === null) {
+            return null;
+        }
+
+        return $user;
+    }
+
+    /**
+     * Activates the account and replaces its password with a random one
+     * nobody knows, with a forced reset.
+     */
+    private function activateWithNewPassword(User $user): void
+    {
+        model(UserIdentityModel::class)->deleteIdentitiesByType($user, Session::ID_TYPE_EMAIL_ACTIVATE);
+
+        $user->setPassword(bin2hex(random_bytes(32)));
+        $this->provider->save($user);
+        $user->activate();
+        $user->forcePasswordReset();
     }
 
     private function hasPendingInvite(User $user): bool
