@@ -17,6 +17,22 @@ A property starts with the default written in the class. Three things can change
 
     Values are merged with `array_merge()`: a scalar or a string key replaces the value, a list is appended to. Check the result with `php spark config:check SalesStats`.
 
+    **A scalar the platform sets cannot be changed from the installation's Registrar.** CodeIgniter applies the discovered Registrars in turn, the installation's `app/Config/Registrar.php` first (the application's namespace is searched first) and the platform's `IgniterShop\Core\Config\Registrar` after it, and each one is merged over the result of the previous ones. Where the platform returns a scalar (or a string key of an array, such as `globals.before`) it is the last to assign it, so the platform's value wins and the installation's is dropped without a message. Where the platform returns a list or a map, the installation's entries and the platform's are merged by `array_merge()`: list items are appended, a string key is replaced. Keys the platform does not return are the installation's to set. The platform's Registrar sets these keys:
+
+    | Class | Keys |
+    |---|---|
+    | `App` | `indexPage`, `forceGlobalSecureRequests`, `CSPEnabled`, `allowedHostnames`, `proxyIPs` |
+    | `Filters` | `aliases`, `globals` (`before`, `after`) and `filters` |
+    | `ContentSecurityPolicy` | the source directives (`defaultSrc`, `scriptSrc`, `styleSrc`, `imageSrc`, `fontSrc`, `connectSrc`, `frameSrc`, `formAction`, …), `frameAncestors`, `baseURI`, `objectSrc`, `upgradeInsecureRequests` |
+    | `Exceptions` | `errorViewPath` |
+    | `Honeypot` | `container` |
+    | `Session` | `driver`, `savePath` |
+    | `Email` | `mailType`, and in development the SMTP settings and the sender |
+    | `Cookie` | `secure` |
+    | `Security` | `csrfProtection` |
+
+    To change one of these, set it in `.env` (point 2), which is applied after every Registrar: `exceptions.errorViewPath = …`. A default written in the property of a config class does not help, because the Registrars run after the property defaults. Services are not touched by any of this: `app/Config/Services.php` overrides a service. Relying on a Registrar of another package to run later is not an option either, as the order of the namespaces is Composer's and not part of any contract ([Architecture](architecture.md)). Weakening `Security`, `Cookie` or the CSP is a decision the platform keeps for itself; a way for the shop to override a short list of keys from its Registrar may come later ([#50](https://github.com/ignitershop/ignitershop/issues/50)).
+
 2. **`.env`.** The key is the short class name **in lower case**, a dot and the property: `salesstats.chartDays = 14`, `cartreminders.enabled = true`. CodeIgniter lowercases the whole class name, so `salesStats.chartDays` is silently ignored. The fully qualified class name works as a prefix too (`IgniterShop\Orders\Config\SalesStats.chartDays`). Array elements are addressed by key (`feeds.feeds.google.token = …`), but only keys that already exist: `.env` cannot add entries to a list. `true` and `false` become booleans. `.env` is applied after the Registrars, so it wins.
 
 3. **Settings in the admin.** Values marked **Settings** below are edited on an admin page and stored in the database with [codeigniter4/settings](https://github.com/codeigniter4/settings). `setting('Class.property')` returns the stored value and falls back to the config value, so the config (with its Registrar and `.env` overrides) is only the default until the form is saved. Code that reads such a value uses `setting()`, never `config()`. A few settings have no config property at all: `Shop.menu` (Content › Menu) is one.
