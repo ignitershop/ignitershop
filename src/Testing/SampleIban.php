@@ -41,6 +41,33 @@ final class SampleIban
             $bban .= (string) random_int(0, 9);
         }
 
+        return self::build($country, $bban, $grouped);
+    }
+
+    /**
+     * The same valid IBAN every time (the account part counts 1, 2, 3 …), for
+     * a test that compares rendered output and must not change from run to run.
+     */
+    public static function fixed(string $country = 'DE', bool $grouped = true): string
+    {
+        $country = strtoupper($country);
+        $length  = SettingsRules::IBAN_LENGTHS[$country] ?? null;
+
+        if ($length === null) {
+            throw new InvalidArgumentException('No IBAN length is known for "' . $country . '", use one of ' . implode(', ', array_keys(SettingsRules::IBAN_LENGTHS)) . '.');
+        }
+
+        $bban = '';
+
+        for ($i = 0; strlen($bban) < $length - 4; $i++) {
+            $bban .= (string) (($i + 1) % 10);
+        }
+
+        return self::build($country, $bban, $grouped);
+    }
+
+    private static function build(string $country, string $bban, bool $grouped): string
+    {
         $iban = $country . self::checkDigits($country, $bban) . $bban;
 
         return $grouped ? SettingsRules::formatIban($iban) : $iban;

@@ -48,7 +48,7 @@ class ErrorPages extends BaseConfig
     public string $textColor = self::DEFAULTS['text'];
 
     /**
-     * Colour of the message and the status code, a hex colour.
+     * Colour of the message and the status code, a hex colour. Keep at least 4.5:1 against the background or the card.
      */
     public string $mutedColor = self::DEFAULTS['muted'];
 

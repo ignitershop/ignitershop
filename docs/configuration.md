@@ -338,7 +338,7 @@ Paths shown as `WRITEPATH/…` and `FCPATH/…` are relative to CodeIgniter's `w
 |---|---|---|---|---|
 | `backgroundColor` | `string` | `"#ffffff"` |  | Page background of the 404 and production 500 page, a hex colour. |
 | `textColor` | `string` | `"#1c1917"` |  | Colour of the title and the shop name, a hex colour. |
-| `mutedColor` | `string` | `"#57534e"` |  | Colour of the message and the status code, a hex colour. |
+| `mutedColor` | `string` | `"#57534e"` |  | Colour of the message and the status code, a hex colour. Keep at least 4.5:1 against the background or the card. |
 | `accentColor` | `string` | `"#1c1917"` |  | Background of the "Back to the home page" button, a hex colour. |
 | `buttonTextColor` | `string` | `"#ffffff"` |  | Text colour of the button, a hex colour. |
 | `font` | `string` | `''` |  | Font stack (web-safe fonts, names with spaces in single or double quotes, at most 200 characters; in `.env` wrap the value in quotes and use the other kind inside: `errorpages.font = "'Trebuchet MS', sans-serif"`). Empty: the system font. |
