@@ -55,7 +55,7 @@
     </div>
     <div class="flex justify-between">
         <dt><?= esc(lang('Orders.fields.shipping')); ?> (<?= esc($order->shipping_method_name); ?>)</dt>
-        <dd><?= esc(format_money($order->shipping_gross)); ?></dd>
+        <dd><?= esc($order->shipping_gross > 0 ? format_money($order->shipping_gross) : lang('Orders.fields.free')); ?></dd>
     </div>
     <?php if ($order->payment_fee_gross > 0) : ?>
         <div class="flex justify-between">

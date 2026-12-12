@@ -218,6 +218,19 @@ final class OrderPageTest extends DatabaseTestCase
         $this->assertStringNotContainsString('<br>SK', preg_replace('/\s+/', '', $result->getBody()) ?? '');
     }
 
+    public function testFreeShippingIsLabelledNotShownAsAZeroAmount(): void
+    {
+        $order = $this->order();
+        $this->assertGreaterThan(0, (int) $order->shipping_gross);
+        db_connect()->table('orders')->where('id', $order->id)->update(['shipping_gross' => 0]);
+
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertOK();
+        $result->assertSee(lang('Orders.fields.free'));
+        $result->assertDontSee(format_money(0, Locales::default()));
+    }
+
     public function testTheVatBreakdownShowsTheRateWithoutTrailingZeros(): void
     {
         $this->sellerIsVatPayer();
