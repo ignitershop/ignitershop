@@ -8,6 +8,7 @@ use CodeIgniter\Test\FeatureTestTrait;
 use Config\Services;
 use IgniterShop\Catalog\Services\CategoryService;
 use IgniterShop\Catalog\Services\ProductService;
+use IgniterShop\Shop\Libraries\CategoryUrl;
 use IgniterShop\Shop\Services\MenuSettings;
 use IgniterShop\Shop\Services\StorefrontCatalog;
 use IgniterShop\Shop\ViewModels\CategoryView;
@@ -177,12 +178,12 @@ final class HeaderMenuActiveTest extends DatabaseTestCase
 
     /**
      * A category page, by the link the menu gives it (flat or nested URL),
-     * else by its route.
+     * else by its nested path (a grandchild is not in the menu).
      */
     private function categoryPage(string $slug): string
     {
         $home = (string) $this->get('/')->response()->getBody();
-        $url  = preg_match('#href="([^"]*/c/(?:[a-z0-9-]+/)*' . $slug . ')"#', $home, $m) === 1 ? html_entity_decode($m[1]) : url_to('shop-category', $slug);
+        $url  = preg_match('#href="([^"]*/c/(?:[a-z0-9-]+/)*' . $slug . ')"#', $home, $m) === 1 ? html_entity_decode($m[1]) : CategoryUrl::for(['home' => $this->home, 'kitchen' => $this->kitchen, 'pans' => $this->pans][$slug]);
 
         return $this->visit($url);
     }
