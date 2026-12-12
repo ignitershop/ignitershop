@@ -20,7 +20,7 @@ use IgniterShop\Cart\Libraries\StockPolicy;
 $htmx      = static fn (string $url): string => 'hx-post="' . esc($url, 'attr') . '" hx-target="#cart" hx-swap="outerHTML"';
 $lineCards ??= [];
 $step      = 'inline-flex size-9 items-center justify-center text-lg font-bold transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40';
-$choice    = 'flex cursor-pointer items-start justify-between gap-4 rounded-card border-2 border-line bg-surface px-4 py-3 transition hover:border-control has-checked:border-accent has-checked:shadow-[4px_4px_0_var(--color-offset)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink';
+$choice    = 'choice-card flex items-start justify-between gap-4';
 $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppercase';
 ?>
 <div id="cart" class="mt-6">
@@ -160,7 +160,7 @@ $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppe
                             <?php endif; ?>
                             <?php foreach ($shippingOptions as $option) : ?>
                                 <label class="<?= $choice; ?>">
-                                    <input type="radio" name="shipping_method_code" value="<?= esc($option->code, 'attr'); ?>" class="sr-only"
+                                    <input type="radio" name="shipping_method_code" value="<?= esc($option->code, 'attr'); ?>"
                                         <?= $totals->shipping?->code === $option->code ? 'checked' : ''; ?>>
                                     <span>
                                         <span class="block font-bold"><?= esc($option->name); ?></span>
@@ -186,7 +186,7 @@ $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppe
                             <?php endif; ?>
                             <?php foreach ($paymentOptions as $option) : ?>
                                 <label class="<?= $choice; ?>">
-                                    <input type="radio" name="payment_method_code" value="<?= esc($option->code, 'attr'); ?>" class="sr-only"
+                                    <input type="radio" name="payment_method_code" value="<?= esc($option->code, 'attr'); ?>"
                                         <?= $totals->payment?->code === $option->code ? 'checked' : ''; ?>>
                                     <span>
                                         <span class="block font-bold"><?= esc($option->name); ?></span>

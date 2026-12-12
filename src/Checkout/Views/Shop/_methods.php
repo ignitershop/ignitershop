@@ -12,7 +12,7 @@
  * @var list<\IgniterShop\Payments\Data\PaymentOption> $paymentOptions  only those allowed with the chosen shipping
  * @var string|null                                $methodsMessage
  */
-$choice    = 'mt-3 flex cursor-pointer items-start justify-between gap-4 rounded-card border-2 border-line bg-surface px-4 py-3 transition hover:border-control has-checked:border-accent has-checked:shadow-[4px_4px_0_var(--color-offset)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink';
+$choice    = 'choice-card mt-3 flex items-start justify-between gap-4';
 $config    = config('Checkout');
 $logoBase  = base_url('assets/vendor/tabler/payments/');
 $isChecked = static fn (string $name, string $value): string => ($form[$name] ?? '') === $value ? ' checked' : '';
@@ -26,7 +26,7 @@ $isChecked = static fn (string $name, string $value): string => ($form[$name] ??
         <legend class="mb-1 font-bold"><?= esc(lang('Checkout.fields.shipping_method_code')); ?></legend>
         <?php foreach ($shippingOptions as $option) : ?>
             <label class="<?= $choice; ?>">
-                <input type="radio" name="shipping_method_code" value="<?= esc($option->code, 'attr'); ?>" class="sr-only"<?= $isChecked('shipping_method_code', $option->code); ?>>
+                <input type="radio" name="shipping_method_code" value="<?= esc($option->code, 'attr'); ?>"<?= $isChecked('shipping_method_code', $option->code); ?>>
                 <span>
                     <span class="block font-bold"><?= esc($option->name); ?></span>
                     <?php if ($option->description !== null) : ?>
@@ -53,7 +53,7 @@ $isChecked = static fn (string $name, string $value): string => ($form[$name] ??
         <?php endif; ?>
         <?php foreach ($paymentOptions as $option) : ?>
             <label class="<?= $choice; ?>">
-                <input type="radio" name="payment_method_code" value="<?= esc($option->code, 'attr'); ?>" class="sr-only"<?= $isChecked('payment_method_code', $option->code); ?>>
+                <input type="radio" name="payment_method_code" value="<?= esc($option->code, 'attr'); ?>"<?= $isChecked('payment_method_code', $option->code); ?>>
                 <span>
                     <span class="block font-bold"><?= esc($option->name); ?></span>
                     <?php if ($option->description !== null) : ?>
