@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IgniterShop\Shop\Controllers;
 
+use IgniterShop\Settings\Services\SellerSettings;
 use IgniterShop\Shop\Config\Home;
 use IgniterShop\Shop\Libraries\CategoryUrl;
 use IgniterShop\Shop\Services\HomeSettings;
@@ -12,6 +13,7 @@ use IgniterShop\Shop\ViewModels\CategoryView;
 use IgniterShop\Shop\ViewModels\HomeContent;
 use IgniterShop\Shop\ViewModels\PageMeta;
 use IgniterShop\Shop\ViewModels\ProductCard;
+use IgniterShop\Shop\ViewModels\SiteJsonLd;
 
 class HomeController extends ShopController
 {
@@ -28,10 +30,31 @@ class HomeController extends ShopController
                 $this->description(),
                 url_to('home'),
                 $this->localeUrls()->alternates('home', array_fill_keys($this->localeUrls()->locales(), [])),
+                jsonLd: $this->jsonLd(),
             ),
             'products' => $products,
             'home'     => $this->content($categories, $products),
         ]);
+    }
+
+    /**
+     * Organization and WebSite data: the shop's name, the seller's address
+     * and contact, its Instagram profile and the search box.
+     *
+     * @return list<string>
+     */
+    private function jsonLd(): array
+    {
+        $instagram = (new InstagramPosts(config(Home::class)))->profileUrl();
+
+        return SiteJsonLd::blocks(
+            (string) setting('Shop.name'),
+            // The default language's URLs: one organization, whatever language the page is in
+            site_url('/'),
+            (new SellerSettings())->all(),
+            $instagram === null ? [] : [$instagram],
+            site_url('search'),
+        );
     }
 
     /**

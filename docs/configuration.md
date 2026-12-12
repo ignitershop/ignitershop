@@ -312,6 +312,15 @@ Paths shown as `WRITEPATH/…` and `FCPATH/…` are relative to CodeIgniter's `w
 |---|---|---|---|---|
 | `paths` | `array` | see class | registry | Paths the global CSRF filter skips (probes, feeds, downloads, webhooks that verify a signature). |
 
+### PrivatePaths
+
+`IgniterShop\Core\Config\PrivatePaths` · `.env`: `privatepaths.<property>` · Registrar: `PrivatePaths()` · see [Architecture](architecture.md)
+
+| Property | Type | Default | Kind | Meaning |
+|---|---|---|---|---|
+| `paths` | `array` | see class | registry | First path segments of private pages (cart, checkout, sign-in, account, orders, wishlist, withdrawal, complaint, admin). They get `X-Robots-Tag: noindex, nofollow` (unless the page sets its own), also under each language prefix, and stay crawlable so the header is seen. |
+| `disallow` | `array` | `['admin']` | registry | Paths robots.txt forbids, as written (no language prefixes). Add a path only once it is out of the index: a crawler never reads a noindex on a forbidden URL. |
+
 ### Currency
 
 `IgniterShop\Core\Config\Currency` · `.env`: `currency.<property>` · Registrar: `Currency()` · see [Domain model](domain-model.md)

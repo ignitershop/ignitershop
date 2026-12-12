@@ -23,7 +23,7 @@
                 <?= esc($category->name); ?>
                 <?php if ($listing->total > 0): ?>
                     <span class="ml-2 inline-flex h-12 min-w-12 translate-y-[-0.4em] items-center justify-center rounded-full border-2 border-line px-3 align-middle text-2xl" data-category-count>
-                        <span class="sr-only">(</span><?= $listing->total; ?><span class="sr-only"> <?= esc(lang('Shop.category.productsCount')); ?>)</span>
+                        <span aria-hidden="true"><?= $listing->total; ?></span><span class="sr-only">(<?= esc(lang('Shop.category.productsCount', [$listing->total])); ?>)</span>
                     </span>
                 <?php endif; ?>
             </h1>

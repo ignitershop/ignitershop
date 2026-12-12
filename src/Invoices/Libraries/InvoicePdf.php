@@ -9,7 +9,6 @@ use Dompdf\Options;
 use IgniterShop\Core\Libraries\ShopCurrency;
 use IgniterShop\Invoices\Config\Invoices as InvoicesConfig;
 use IgniterShop\Invoices\Entities\Invoice;
-use IgniterShop\Mail\Config\Mail;
 use IgniterShop\Payments\Data\PaymentQr;
 use IgniterShop\Payments\Data\PaymentQrRequest;
 use IgniterShop\Payments\Libraries\PaymentQrCodes;
@@ -25,14 +24,23 @@ use RuntimeException;
  *
  * @internal
  */
-final class InvoicePdf
+final readonly class InvoicePdf
 {
     private const int MAX_LOGO_BYTES = 1_048_576;
 
     /**
-     * The HTML the PDF is rendered from.
+     * @param string $fontDir where dompdf keeps its font cache and the registered fonts
      */
-    public function html(Invoice $invoice): string
+    public function __construct(private string $fontDir = WRITEPATH . 'cache/dompdf')
+    {
+    }
+
+    /**
+     * The HTML the PDF is rendered from.
+     *
+     * @param array<string, mixed>|null $theme `Config\Invoices::pdfTheme()`, read when null
+     */
+    public function html(Invoice $invoice, ?array $theme = null): string
     {
         helper(['money', 'format']);
 
@@ -49,7 +57,7 @@ final class InvoicePdf
                 'invoice'  => $invoice,
                 'data'     => $invoice->data,
                 'locale'   => $locale,
-                'theme'    => config(Mail::class)->emailTheme(),
+                'theme'    => $theme ?? config(InvoicesConfig::class)->pdfTheme(),
                 'logo'     => $this->logo(),
                 'vatPayer' => $invoice->sellerIsVatPayer(),
                 'qr'       => $qr,
@@ -61,16 +69,17 @@ final class InvoicePdf
     }
 
     /**
-     * The e-mail logo (`Config\Mail::$emailLogo`) as a data URI when it is a
-     * path on this site (`/img/mail.png`) to a file under public/, since
-     * dompdf runs without remote access. The storefront logo is not used:
+     * The invoice logo (`Config\Invoices::$pdfLogo`, else the e-mail logo
+     * `Config\Mail::$emailLogo`) as a data URI when it is a path on this
+     * site (`/img/mail.png`) to a file under public/, since dompdf runs
+     * without remote access. The storefront logo is not used:
      * it is made for a dark band and is often white. Null for an address,
      * a missing, oversized (over 1 MB) or linked-out file, and for a raster
      * image without ext-gd: the invoice then shows the supplier's name.
      */
     public function logo(): ?string
     {
-        $logo = trim(config(Mail::class)->emailLogo);
+        $logo = (string) config(InvoicesConfig::class)->pdfTheme()['logoPath'];
 
         if ($logo === '' || ! str_starts_with($logo, '/') || str_starts_with($logo, '//')) {
             return null;
@@ -145,9 +154,9 @@ final class InvoicePdf
      *
      * @throws RuntimeException when dompdf returns nothing
      */
-    public function render(Invoice $invoice): string
+    public function render(Invoice $invoice, bool $compress = true): string
     {
-        $fonts = WRITEPATH . 'cache/dompdf';
+        $fonts = $this->fontDir;
 
         if (! is_dir($fonts)) {
             @mkdir($fonts, 0o750, true);
@@ -164,17 +173,98 @@ final class InvoicePdf
         $options->setFontDir($fonts);
         $options->setFontCache($fonts);
 
+        $config = config(InvoicesConfig::class);
+        $theme  = $config->pdfTheme();
+        $files  = $this->fontFiles($config->pdfFontFiles);
+
         $dompdf = new Dompdf($options);
-        $dompdf->loadHtml($this->html($invoice), 'UTF-8');
+
+        // dompdf reads local files only from inside its chroot: widen it for
+        // the font files, and put it back before any markup is loaded
+        $chroot = $options->getChroot();
+        $options->setChroot(array_values(array_unique([...(array) $chroot, ...array_map(dirname(...), array_column($files, 'path'))])));
+
+        foreach ($files as $file) {
+            $dompdf->getFontMetrics()->registerFont(['family' => $file['family'], 'weight' => $file['weight'], 'style' => $file['style']], $file['path']);
+        }
+
+        $options->setChroot($chroot);
+
+        $dompdf->loadHtml($this->html($invoice, $theme), 'UTF-8');
         $dompdf->addInfo('Title', $invoice->number);
         $dompdf->render();
+        $this->pageNumbers($dompdf, $invoice, (string) $theme['pdfFont'], (string) $theme['muted']);
 
-        $output = $dompdf->output();
+        $output = $dompdf->output(['compress' => $compress ? 1 : 0]);
 
         if ($output === null || $output === '') {
             throw new RuntimeException('Invoice ' . $invoice->number . ': dompdf rendered nothing.');
         }
 
         return $output;
+    }
+
+    /**
+     * "Page 1 of 4" at the bottom right of every page. dompdf cannot fill
+     * `counter(pages)` in a fixed element, so it is drawn on the canvas once
+     * the page count is known.
+     */
+    private function pageNumbers(Dompdf $dompdf, Invoice $invoice, string $family, string $color): void
+    {
+        $canvas  = $dompdf->getCanvas();
+        $metrics = $dompdf->getFontMetrics();
+        $font    = $metrics->getFont($family) ?? $metrics->getFont('DejaVu Sans');
+        $text    = lang('Invoices.pdf.page', ['{PAGE_NUM}', '{PAGE_COUNT}'], $invoice->locale());
+        $size    = 8.0;
+        $width   = $metrics->getTextWidth(str_replace(['{PAGE_NUM}', '{PAGE_COUNT}'], '88', $text), $font, $size);
+        $hex     = ltrim($color, '#');
+        $hex     = strlen($hex) === 3 ? preg_replace('/(.)/', '$1$1', $hex) : $hex;
+        $rgb     = array_map(static fn (string $part): float => hexdec($part) / 255, str_split((string) $hex, 2));
+
+        $canvas->page_text($canvas->get_width() - 40 - $width, $canvas->get_height() - 30, $text, $font, $size, $rgb);
+    }
+
+    /**
+     * The configured font files that exist, with a normalised style.
+     *
+     * @param array<int, array<string, mixed>> $files
+     *
+     * @return list<array{family: string, weight: string, style: string, path: string}>
+     */
+    private function fontFiles(array $files): array
+    {
+        $valid = [];
+
+        foreach ($files as $file) {
+            $path   = is_string($file['path'] ?? null) ? realpath($file['path']) : false;
+            $family = is_string($file['family'] ?? null) ? trim($file['family']) : '';
+
+            if ($path === false || ! is_file($path) || InvoicesConfig::fontFamily($family, '') === ''
+                                || ! in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['ttf', 'otf', 'woff'], true)
+                                || $this->isBroadDirectory(dirname($path))) {
+                continue;
+            }
+
+            $valid[] = [
+                'family' => $family,
+                'weight' => ($file['weight'] ?? 'normal') === 'bold' ? 'bold' : 'normal',
+                'style'  => ($file['style'] ?? 'normal') === 'italic' ? 'italic' : 'normal',
+                'path'   => $path,
+            ];
+        }
+
+        return $valid;
+    }
+
+    /**
+     * Whether a font may not be registered from this directory: it would
+     * widen dompdf's file access to the whole disk, the application or the
+     * writable folder. The directory itself is meant, not its subfolders.
+     */
+    private function isBroadDirectory(string $dir): bool
+    {
+        $normalize = static fn (string $path): string => rtrim($path, DIRECTORY_SEPARATOR) ?: DIRECTORY_SEPARATOR;
+
+        return array_any([DIRECTORY_SEPARATOR, ROOTPATH, WRITEPATH], static fn ($root) => $normalize($dir) === $normalize((string) realpath($root)));
     }
 }
