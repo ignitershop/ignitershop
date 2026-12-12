@@ -611,7 +611,11 @@ document.addEventListener('alpine:init', () => {
             }
         },
         // The header sticks to the top; once the page scrolls it gets
-        // compact and casts a shadow (data-scrolled)
+        // compact and casts a shadow (data-scrolled). The compact header is
+        // shorter, which moves the scroll position (scroll anchoring) by up
+        // to its difference in height, so the two thresholds lie further
+        // apart than that: one threshold would flip the state on every frame
+        // for a page resting near it
         scrolled: false,
         onScroll: null,
         // The menu button is out of view (scrolling down); never while the menu is open
@@ -637,7 +641,11 @@ document.addEventListener('alpine:init', () => {
                 const y = Math.max(0, window.scrollY);
                 const atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 2;
 
-                this.scrolled = y > 24;
+                if (y > 64) {
+                    this.scrolled = true;
+                } else if (y < 8) {
+                    this.scrolled = false;
+                }
 
                 // The floating menu button slides away while the page scrolls
                 // down (past a threshold) and comes back on any scroll up, at
