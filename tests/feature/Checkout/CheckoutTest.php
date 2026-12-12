@@ -161,6 +161,13 @@ final class CheckoutTest extends DatabaseTestCase
         $this->assertStringContainsString(lang('Checkout.shipping') . '</dt><dd>' . lang('Checkout.free') . '</dd>', (string) $result->response()->getBody());
     }
 
+    public function testWithoutACartGoesBackToTheCartInTheVisitorsLanguage(): void
+    {
+        setting('Languages.enabled', [Locales::second()]);
+
+        $this->get(Locales::second() . '/checkout')->assertRedirectTo(url_to(Locales::second() . ':cart'));
+    }
+
     public function testWithoutACartGoesBackToTheCart(): void
     {
         $this->get('checkout')->assertRedirectTo(url_to('cart'));
@@ -342,7 +349,6 @@ final class CheckoutTest extends DatabaseTestCase
         // The swap keeps the scroll position and the focus on the chosen radio (its id survives the swap)
         $result->assertSee('hx-swap="outerHTML show:none focus-scroll:false"');
         $result->assertSee('id="checkout-payment-method-bank_transfer"');
-        $result->assertSee('id="checkout-methods" class="space-y-10 [overflow-anchor:none]"');
         $result->assertSee('value="bank_transfer"');
         $result->assertDontSee('value="cash_on_delivery"');
     }

@@ -19,6 +19,7 @@ use IgniterShop\Cart\Services\CartService;
 use IgniterShop\Payments\Services\PaymentService;
 use IgniterShop\Testing\Cart\CartFixtures;
 use IgniterShop\Testing\DatabaseTestCase;
+use IgniterShop\Testing\Locales;
 use Tests\Support\Settings\VatModeFixtures;
 
 /**
@@ -289,11 +290,47 @@ final class CartRoutesTest extends DatabaseTestCase
         // Every swap of #cart leaves the scroll position alone, also when the focus returns to the radio
         $this->assertStringContainsString('hx-swap="outerHTML show:none focus-scroll:false"', $body);
         $this->assertSame(0, preg_match('/hx-swap="outerHTML"/', $body));
-        // Scroll anchoring would follow the old, removed content and push the page down by the height of the new one
-        $this->assertStringContainsString('<div id="cart" class="mt-6 [overflow-anchor:none]">', $body);
-        // The anchors a plain POST redirects to, below the sticky header
-        $this->assertMatchesRegularExpression('/<form id="cart-shipping-choice" class="scroll-mt-28"/', $body);
-        $this->assertMatchesRegularExpression('/<form id="cart-payment-choice" class="scroll-mt-28"/', $body);
+        // The anchors a plain POST redirects to
+        $this->assertStringContainsString('<form id="cart-shipping-choice" action=', $body);
+        $this->assertStringContainsString('<form id="cart-payment-choice" action=', $body);
+    }
+
+    public function testAPlainPostKeepsTheChoiceInViewInTheVisitorsLanguage(): void
+    {
+        setting('Languages.enabled', [Locales::second()]);
+        [$cart] = $this->cartWithItem('A-1', 2000);
+        $this->useCart($cart);
+
+        $this->post(Locales::second() . '/cart/shipping', $this->csrf(['shipping_method_code' => 'courier']))
+            ->assertRedirectTo(url_to(Locales::second() . ':cart') . '#cart-shipping-choice');
+    }
+
+    public function testAPlainPostThatReplacesThePaymentRedirectsToTheTopWhereTheMessageIs(): void
+    {
+        [$cart] = $this->cartWithItem('A-1', 2000);
+        $this->useCart($cart);
+        $this->post('cart/shipping', $this->csrf(['shipping_method_code' => 'courier']));
+        $this->post('cart/payment', $this->csrf(['payment_method_code' => 'cash_on_delivery']));
+
+        // Pickup leaves bank transfer only: it replaces the cash on delivery, and says so
+        $this->post('cart/shipping', $this->csrf(['shipping_method_code' => 'pickup']))->assertRedirectTo(url_to('cart'));
+        $this->assertSame(
+            lang('Cart.paymentReplaced', [(string) (new PaymentService())->find('bank_transfer')?->name]),
+            session()->getFlashdata('message'),
+        );
+    }
+
+    public function testAPlainPostThatClearsThePaymentRedirectsToTheTopWhereTheMessageIs(): void
+    {
+        [$cart] = $this->cartWithItem('A-1', 2000);
+        $this->useCart($cart);
+        $this->post('cart/shipping', $this->csrf(['shipping_method_code' => 'courier']));
+        $this->post('cart/payment', $this->csrf(['payment_method_code' => 'cash_on_delivery']));
+        // Nothing is left that goes with pickup
+        $this->db->table('payment_methods')->where('code', 'bank_transfer')->update(['is_active' => 0]);
+
+        $this->post('cart/shipping', $this->csrf(['shipping_method_code' => 'pickup']))->assertRedirectTo(url_to('cart'));
+        $this->assertSame(lang('Cart.paymentCleared'), session()->getFlashdata('message'));
     }
 
     public function testShippingAndPaymentAreSavedAndShownInTotals(): void
@@ -353,7 +390,7 @@ final class CartRoutesTest extends DatabaseTestCase
         $this->useCart($cart);
         $this->post('cart/shipping', $this->csrf(['shipping_method_code' => 'pickup']));
 
-        $this->post('cart/payment', $this->csrf(['payment_method_code' => 'cash_on_delivery']))->assertRedirectTo(url_to('cart') . '#cart-payment-choice');
+        $this->post('cart/payment', $this->csrf(['payment_method_code' => 'cash_on_delivery']))->assertRedirectTo(url_to('cart'));
 
         $this->assertSame(['payment_method_code' => lang('Cart.errors.paymentMethod')], session()->getFlashdata('errors'));
         $this->seeInDatabase('carts', ['public_id' => $cart, 'payment_method_code' => null]);

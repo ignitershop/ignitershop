@@ -23,7 +23,7 @@ $step      = 'inline-flex size-9 items-center justify-center text-lg font-bold t
 $choice    = 'choice-card flex items-start justify-between gap-4';
 $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppercase';
 ?>
-<div id="cart" class="mt-6 [overflow-anchor:none]">
+<div id="cart" class="mt-6">
     <?= $this->include('IgniterShop\Cart\Views\Shop\_messages'); ?>
 
     <?php if ($totals === null || $totals->isEmpty()) : ?>
@@ -151,7 +151,7 @@ $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppe
                 </section>
 
                 <?php if ($totals->lines !== []) : ?>
-                    <form id="cart-shipping-choice" class="scroll-mt-28" action="<?= esc(url_to('cart-shipping')); ?>" method="post" <?= $htmx(url_to('cart-shipping')); ?> hx-trigger="change, submit">
+                    <form id="cart-shipping-choice" action="<?= esc(url_to('cart-shipping')); ?>" method="post" <?= $htmx(url_to('cart-shipping')); ?> hx-trigger="change, submit">
                         <?= csrf_field(); ?>
                         <fieldset class="space-y-3">
                             <legend class="<?= $heading; ?> mb-4"><?= esc(lang('Cart.shippingMethods')); ?></legend>
@@ -177,7 +177,7 @@ $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppe
                         <?php endif; ?>
                     </form>
 
-                    <form id="cart-payment-choice" class="scroll-mt-28" action="<?= esc(url_to('cart-payment')); ?>" method="post" <?= $htmx(url_to('cart-payment')); ?> hx-trigger="change, submit">
+                    <form id="cart-payment-choice" action="<?= esc(url_to('cart-payment')); ?>" method="post" <?= $htmx(url_to('cart-payment')); ?> hx-trigger="change, submit">
                         <?= csrf_field(); ?>
                         <fieldset class="space-y-3">
                             <legend class="<?= $heading; ?> mb-4"><?= esc(lang('Cart.paymentMethods')); ?></legend>

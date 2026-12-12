@@ -17,7 +17,7 @@ $config    = config('Checkout');
 $logoBase  = base_url('assets/vendor/tabler/payments/');
 $isChecked = static fn (string $name, string $value): string => ($form[$name] ?? '') === $value ? ' checked' : '';
 ?>
-<div id="checkout-methods" class="space-y-10 [overflow-anchor:none]" hx-post="<?= esc(url_to('checkout-methods'), 'attr'); ?>" hx-trigger="change" hx-target="this" hx-swap="outerHTML show:none focus-scroll:false">
+<div id="checkout-methods" class="space-y-10" hx-post="<?= esc(url_to('checkout-methods'), 'attr'); ?>" hx-trigger="change" hx-target="this" hx-swap="outerHTML show:none focus-scroll:false">
     <?php if (($methodsMessage ?? null) !== null) : ?>
         <p role="status" class="alert alert-warning"><?= esc($methodsMessage); ?></p>
     <?php endif; ?>
