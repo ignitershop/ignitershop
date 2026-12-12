@@ -6,6 +6,7 @@ namespace Tests\Database\Inquiries;
 
 use CodeIgniter\Config\Services;
 use CodeIgniter\I18n\Time;
+use CodeIgniter\Test\Mock\MockCache;
 use CodeIgniter\Test\Mock\MockEmail;
 use Config\Email;
 use IgniterShop\Cart\Entities\CartItem;
@@ -254,6 +255,43 @@ final class InquiryServiceTest extends DatabaseTestCase
         // A request older than a day no longer counts
         db_connect()->table('inquiries')->where('id', $first->id)->update(['submitted_at' => Time::now()->subHours(25)->toDateTimeString()]);
         $this->assertSame('jana@example.com', $this->submitInquiry([], $requests)->email);
+    }
+
+    public function testAttemptsWithPhotosThatCannotBeReadCountAgainstTheBudget(): void
+    {
+        Services::injectMock('cache', new MockCache());
+
+        try {
+            $this->config->perEmailPerDay   = 2;
+            $this->config->anonymousPerHour = 3;
+            $requests                       = new InquiryRequests($this->config, new InquiryPhotos($this->config));
+
+            for ($i = 0; $i < 2; $i++) {
+                try {
+                    $requests->submit(SampleInquiryType::KEY, $this->inquiryInput(), [$this->images->phpRenamedAsJpeg()], null, null, Locales::default());
+                    $this->fail('Expected the photo to be refused');
+                } catch (InquiryException $e) {
+                    $this->assertSame(['photos'], array_keys($e->getErrors()));
+                }
+            }
+
+            // Nothing stored, but the address has used its budget
+            $this->dontSeeInDatabase('inquiries', ['email' => 'jana@example.com']);
+
+            try {
+                $this->submitInquiry([], $requests);
+                $this->fail('Expected the address to be over its budget');
+            } catch (InquiryException $e) {
+                $this->assertSame(['form' => lang('Inquiries.errors.busy')], $e->getErrors());
+            }
+
+            // The shop-wide budget counted both attempts too: one left
+            $this->assertSame('eva@example.com', $this->submitInquiry(['email' => 'eva@example.com'], $requests)->email);
+            $this->expectException(InquiryException::class);
+            $this->submitInquiry(['email' => 'iva@example.com'], $requests);
+        } finally {
+            Services::resetSingle('cache');
+        }
     }
 
     public function testTheShopWideBudgetRefusesFurtherAnonymousRequests(): void

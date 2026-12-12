@@ -61,6 +61,7 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 - **API change:** `ComplaintService::submit()` takes a `list<string>` of files (empty for none) instead of a `?string` as its fifth argument, and `ComplaintPhotoModel::forComplaint()` is new; a code that calls `submit()` with a file or `null` must pass `[$file]` or `[]`.
 - The withdrawal and complaint lookup e-mails an order's entry link as often as an expired order link can be resent: once every `Orders::$linkResendCooldown` seconds (300) and at most `Orders::$linkResendDailyLimit` times a day (5), per order and per form, on top of the per-address limit (`Returns::$attemptsPerMinute`). A lookup in between answers the same, without another e-mail. `OrderLinkRequests::orderAllowed()` holds the shared limit.
+- The request limits of Requests › Settings (`Inquiries::$perEmailPerDay`, `$anonymousPerHour`, `$anonymousPerDay`) also count a request that passed the check but was not stored, for example because a photo could not be read. Stored requests are still counted in the database; such attempts are kept in the cache for the same window.
 
 ### Removed
 
