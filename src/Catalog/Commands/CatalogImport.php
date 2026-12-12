@@ -60,13 +60,13 @@ final class CatalogImport extends BaseCommand
             return EXIT_USER_INPUT;
         }
 
-        $images   = CLI::getOption('images');
+        $images   = $this->option($params, 'images');
         $importer = new CatalogImporter();
         $stats    = $importer->import(
             $catalog,
             is_string($images) && $images !== '' ? $this->resolvePath($images) : dirname($file),
-            CLI::getOption('replace-images') !== null,
-            CLI::getOption('no-settings') === null,
+            $this->option($params, 'replace-images') !== null,
+            $this->option($params, 'no-settings') === null,
         );
 
         foreach ($importer->log as $line) {

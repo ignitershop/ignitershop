@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Tests\Database\Catalog;
 
 use CodeIgniter\Test\StreamFilterTrait;
+use FilesystemIterator;
 use IgniterShop\Testing\DatabaseTestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 
 /**
  * catalog:import and catalog:export take a relative path from the project
@@ -36,8 +39,10 @@ final class CatalogCommandPathsTest extends DatabaseTestCase
     {
         chdir($this->cwd);
 
-        foreach (glob($this->absolute . '/*') ?: [] as $file) {
-            unlink($file);
+        $items = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->absolute, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+
+        foreach ($items as $item) {
+            $item->isDir() ? rmdir($item->getPathname()) : unlink($item->getPathname());
         }
 
         rmdir($this->absolute);
@@ -70,9 +75,6 @@ final class CatalogCommandPathsTest extends DatabaseTestCase
 
         $this->assertFileExists($this->absolute . '/out/catalog.json');
         $this->assertFileDoesNotExist(sys_get_temp_dir() . '/' . $this->relative . '/out/catalog.json');
-
-        unlink($this->absolute . '/out/catalog.json');
-        rmdir($this->absolute . '/out');
     }
 
     public function testAnAbsolutePathIsLeftAlone(): void
@@ -80,5 +82,22 @@ final class CatalogCommandPathsTest extends DatabaseTestCase
         command('catalog:export ' . $this->absolute . ' --no-settings');
 
         $this->assertFileExists($this->absolute . '/catalog.json');
+    }
+
+    public function testImportTakesARelativeImagesDirectory(): void
+    {
+        mkdir($this->absolute . '/pictures');
+        $image = imagecreatetruecolor(40, 40);
+        imagepng($image, $this->absolute . '/pictures/tea.png');
+
+        file_put_contents($this->absolute . '/shop.json', json_encode([
+            'categories' => [['key' => 'tea', 'name' => [config('App')->defaultLocale => 'Tea'], 'image' => 'tea.png']],
+        ], JSON_THROW_ON_ERROR));
+
+        command('catalog:import ' . $this->relative . '/shop.json --images ' . $this->relative . '/pictures --no-settings');
+
+        $path = $this->db->table('categories')->select('image_path')->get()->getRow('image_path');
+        $this->assertNotSame('', (string) $path);
+        $this->assertNotNull($path);
     }
 }

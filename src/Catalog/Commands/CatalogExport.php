@@ -38,7 +38,7 @@ final class CatalogExport extends BaseCommand
     public function run(array $params): int
     {
         $directory = rtrim($this->resolvePath((string) ($params[0] ?? '')), '/');
-        $file      = CLI::getOption('file');
+        $file      = $this->option($params, 'file');
         $file      = is_string($file) && $file !== '' ? basename($file) : 'catalog.json';
 
         if ($directory === '') {
@@ -53,7 +53,7 @@ final class CatalogExport extends BaseCommand
             return EXIT_ERROR;
         }
 
-        $export = (new CatalogExporter())->export(CLI::getOption('all') !== null, CLI::getOption('no-settings') === null);
+        $export = (new CatalogExporter())->export($this->option($params, 'all') !== null, $this->option($params, 'no-settings') === null);
         $copied = 0;
 
         foreach ($export['files'] as $target => $source) {
