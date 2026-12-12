@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Account;
 
-use CodeIgniter\Shield\Entities\UserIdentity;
 use Closure;
 use CodeIgniter\Config\Services;
 use CodeIgniter\Database\Query;
@@ -13,6 +12,7 @@ use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Authentication\Authenticators\Session;
 use CodeIgniter\Shield\Entities\User;
+use CodeIgniter\Shield\Entities\UserIdentity;
 use CodeIgniter\Shield\Models\UserIdentityModel;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
 use CodeIgniter\Test\FeatureTestTrait;
