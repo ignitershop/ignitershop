@@ -128,6 +128,71 @@
         store('tabler-sidebar', folded ? 'folded' : 'default');
     });
 
+    // Focus on a toast that goes away returns to where it was before, or to
+    // the main content, so a keyboard user does not start from the top again.
+    let lastOutside = null;
+
+    document.addEventListener('focusin', (event) => {
+        if (event.target instanceof Element && !event.target.closest('.toast')) {
+            lastOutside = event.target;
+        }
+    });
+
+    const dismiss = (toast) => {
+        const hadFocus = toast.contains(document.activeElement);
+
+        toast.remove();
+
+        if (!hadFocus) {
+            return;
+        }
+
+        const target = lastOutside !== null && document.contains(lastOutside) ? lastOutside : document.querySelector('main, .page-wrapper');
+
+        if (target instanceof HTMLElement) {
+            if (!target.matches('a, button, input, select, textarea, [tabindex]')) {
+                target.setAttribute('tabindex', '-1');
+            }
+
+            target.focus();
+        }
+    };
+
+    // The close button hides the toast (Bootstrap); then it goes
+    document.addEventListener('hidden.bs.toast', (event) => {
+        if (event.target instanceof Element) {
+            dismiss(event.target);
+        }
+    });
+
+    const autohide = (toast) => {
+        if (toast.hasAttribute('data-autohide-armed')) {
+            return;
+        }
+
+        toast.setAttribute('data-autohide-armed', '');
+
+        const delay = Number(toast.getAttribute('data-autohide')) || 5000;
+        let timer = null;
+
+        const start = () => {
+            window.clearTimeout(timer);
+            timer = window.setTimeout(() => dismiss(toast), delay);
+        };
+        const pause = () => window.clearTimeout(timer);
+        const resume = () => {
+            if (!toast.matches(':hover') && !toast.contains(document.activeElement)) {
+                start();
+            }
+        };
+
+        toast.addEventListener('mouseenter', pause);
+        toast.addEventListener('focusin', pause);
+        toast.addEventListener('mouseleave', resume);
+        toast.addEventListener('focusout', () => window.setTimeout(resume, 0));
+        start();
+    };
+
     const enhance = (element) => {
         // Names of the menu entries while the folded sidebar shows only icons
         if (window.tabler && window.tabler.Tooltip) {
@@ -136,14 +201,34 @@
             });
         }
 
-        // Flash messages: a success hides itself, an error stays until closed.
-        // An htmx answer adds the toast itself (_htmx_feedback), so the
-        // element may be the toast.
+        // Flash messages: a success or an info hides itself, an error stays
+        // until closed. The timer waits while the pointer or the focus is on
+        // the toast. An htmx answer adds the toast itself (_htmx_feedback), so
+        // the element may be the toast.
+        //
+        // A live region announces what is added to it, not what it already
+        // holds when the page appears, so the "Saved." the server rendered
+        // after a redirect would stay silent. When the page brings its own
+        // #admin-toasts, the success and info toasts in it are taken out and
+        // put back after a short tick, which the screen readers announce.
+        // Without JavaScript they simply stay as visible content. An error is
+        // role="alert" and is announced on its own, so it stays where it is
+        // and is not announced twice.
+        const container = element.id === 'admin-toasts' ? element : element.querySelector('#admin-toasts');
+        const held = container === null ? [] : Array.from(container.querySelectorAll(':scope > .toast[data-autohide]:not([role="alert"])'));
+
+        held.forEach((toast) => toast.remove());
+
+        if (held.length > 0) {
+            window.requestAnimationFrame(() => window.setTimeout(() => {
+                container.prepend(...held);
+                held.forEach(autohide);
+            }, 100));
+        }
+
         const toasts = element.matches('.toast[data-autohide]') ? [element] : element.querySelectorAll('.toast[data-autohide]');
 
-        toasts.forEach((toast) => {
-            window.setTimeout(() => toast.remove(), Number(toast.getAttribute('data-autohide')) || 5000);
-        });
+        toasts.forEach(autohide);
     };
 
     if (window.htmx) {

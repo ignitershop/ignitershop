@@ -32,7 +32,7 @@ Each variant has an `availability` (`Enums\Availability`):
 - `in_stock` (the default): the stock decides what the customer sees and may buy (`track_stock`, `allow_backorder`, `stock_on_hand`).
 - `made_to_order`: made for each order. It can always be bought, its stock is neither checked nor taken, and the storefront, cart, checkout, JSON-LD and feeds say it ships within `lead_time_days` working days (Google gets `backorder` with a date).
 
-The catalog importer reads `availability` and `lead_time_days` per product or variant.
+The catalog importer reads `availability` and `lead_time_days` per product or variant. The order page uses the lead time too: the line keeps it when the order is placed, and the order's expected dispatch date counts the longest one (see [Order management](order-management.md)).
 
 ## Admin
 
@@ -51,6 +51,6 @@ The catalog importer reads `availability` and `lead_time_days` per product or va
 | `historyLimit` | 50 | movements on a variant's page |
 | `productSummaryLimit` | 10 | movements in the summary on a product's page |
 | `referenceRoutes` | `order => admin-order-show` | where a reference type links to |
-| `maxLeadTimeDays` | 365 | the longest lead time a variant may have |
+| `maxLeadTimeDays` | 250 | the longest lead time a variant may have |
 
 The seller's low-stock e-mail after an order keeps its own threshold, `Orders::$lowStockThreshold`.

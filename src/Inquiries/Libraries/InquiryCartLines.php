@@ -74,6 +74,8 @@ class InquiryCartLines implements InquiryLineProviderInterface
                 taxClassId: (int) $inquiry->tax_class_id,
                 purchasable: $this->purchasable($inquiry, isset($ordered[$inquiry->id])),
                 inquiryId: $inquiry->id,
+                // The confirmed production time; not madeToOrder, which would change the line's stock handling
+                leadTimeDays: $inquiry->production_days,
                 personalization: $inquiry->personalization($locale),
             );
         }
