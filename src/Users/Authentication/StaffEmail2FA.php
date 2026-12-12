@@ -336,7 +336,8 @@ final class StaffEmail2FA extends Email2FA implements ConditionalActionInterface
      */
     private function replaceCode(User $user, string $code): bool
     {
-        $db = db_connect(config('Auth')->DBGroup);
+        $db    = db_connect(config('Auth')->DBGroup);
+        $outer = $db->transDepth === 0;
         $db->transBegin();
 
         try {
@@ -344,6 +345,12 @@ final class StaffEmail2FA extends Email2FA implements ConditionalActionInterface
         } catch (DatabaseException|ShieldDatabaseException) {
             // A failed query (debug mode) or Shield's check of its result
             $db->transRollback();
+
+            // The failed query marked the connection; later transactions in
+            // this request must not inherit that
+            if ($outer) {
+                $db->resetTransStatus();
+            }
 
             return false;
         }
