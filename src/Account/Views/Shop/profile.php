@@ -67,7 +67,11 @@ $buttonClass = 'btn btn-primary';
 <section class="panel mt-6 p-5 sm:p-6">
     <h2 class="eyebrow"><?= esc(lang('Account.password.title')); ?></h2>
     <?php if ($passwordless && ! $mayChoosePassword) : ?>
-        <p class="mt-4 text-sm text-ink-muted" data-passwordless-locked><?= esc(lang('Account.password.useLoginLink')); ?> <a href="<?= esc(url_to('magic-link'), 'attr'); ?>" class="underline underline-offset-4"><?= esc(lang('Auth.useMagicLink')); ?></a></p>
+        <p class="mt-4 text-sm text-ink-muted" data-passwordless-locked><?= esc(lang('Account.password.useLoginLink')); ?></p>
+        <form action="<?= esc(url_to('account-login-link'), 'attr'); ?>" method="post" class="mt-4">
+            <?= csrf_field(); ?>
+            <button type="submit" class="<?= $buttonClass; ?>"><?= esc(lang('Account.password.signOutForLink')); ?></button>
+        </form>
     <?php else : ?>
     <form action="<?= esc(url_to('account-password'), 'attr'); ?>" method="post" class="mt-4 grid max-w-sm gap-5" novalidate>
         <?= csrf_field(); ?>

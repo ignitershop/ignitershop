@@ -17,6 +17,7 @@ LocalisedRoutes::add($routes, static function (RouteCollection $routes, string $
         $routes->get('profile', 'ProfileController::index', ['as' => $as . 'account-profile']);
         $routes->post('profile', 'ProfileController::update', ['as' => $as . 'account-profile-update']);
         $routes->post('profile/consent', 'ProfileController::consent', ['as' => $as . 'account-consent']);
+        $routes->post('profile/login-link', 'ProfileController::loginLink', ['as' => $as . 'account-login-link', 'filter' => 'account-throttle']);
         $routes->post('profile/password', 'ProfileController::password', ['as' => $as . 'account-password', 'filter' => 'account-throttle']);
 
         $routes->get('addresses', 'AddressController::index', ['as' => $as . 'account-addresses']);

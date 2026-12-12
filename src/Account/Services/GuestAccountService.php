@@ -149,7 +149,7 @@ final readonly class GuestAccountService
      */
     public function binding(Order $order): string
     {
-        return hash_hmac('sha256', $this->emailOf($order) . "\n" . $order->customer_id, (string) config(Encryption::class)->key);
+        return hash_hmac('sha256', 'guest-account|' . $this->emailOf($order) . "\n" . $order->customer_id, (string) config(Encryption::class)->key);
     }
 
     public function bindingMatches(Order $order, string $binding): bool

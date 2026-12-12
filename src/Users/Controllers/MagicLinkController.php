@@ -83,6 +83,12 @@ class MagicLinkController extends ShieldMagicLinkController
             return $this->refuseBanned($user);
         }
 
+        // A valid link opened by someone already signed in replaces that session: the old one is not kept
+        if ($user instanceof User && auth()->loggedIn()) {
+            auth()->logout();
+            session()->regenerate(true);
+        }
+
         if ($user instanceof User && ! $user->isActivated()) {
             $this->activateWithNewPassword($user);
 
@@ -92,11 +98,13 @@ class MagicLinkController extends ShieldMagicLinkController
             session()->regenerate(true);
         }
 
+        $signedIn = auth()->loggedIn();
         $response = parent::verify();
 
-        // A link used proves the address: a passwordless account may choose its first password now
-        if (auth()->loggedIn()) {
-            PasswordlessAccount::addressProven();
+        // A link that was used proves the address: a passwordless account may choose its first
+        // password now. Only when nobody was signed in, and the link's own user is now.
+        if (! $signedIn && $user instanceof User && auth()->loggedIn() && (int) auth()->id() === (int) $user->id) {
+            PasswordlessAccount::addressProven($user);
         }
 
         return $response;

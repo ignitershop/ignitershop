@@ -35,21 +35,24 @@ final class PasswordlessAccountTest extends DatabaseTestCase
         $this->assertFalse(PasswordlessAccount::is($user));
     }
 
-    public function testTheProofOfTheAddressExpires(): void
+    public function testTheProofOfTheAddressExpiresAndCountsForOneUserOnly(): void
     {
-        $this->assertFalse(PasswordlessAccount::recentlyProven());
+        $user  = $this->markedUser();
+        $other = $this->markedUser('eva@example.com');
+        $this->assertFalse(PasswordlessAccount::recentlyProven($user));
 
-        PasswordlessAccount::addressProven();
-        $this->assertTrue(PasswordlessAccount::recentlyProven());
+        PasswordlessAccount::addressProven($user);
+        $this->assertTrue(PasswordlessAccount::recentlyProven($user));
+        $this->assertFalse(PasswordlessAccount::recentlyProven($other));
 
-        session()->set('passwordless_proven_until', time() - 1);
-        $this->assertFalse(PasswordlessAccount::recentlyProven());
+        session()->set('passwordless_proven', ['user' => (int) $user->id, 'until' => time() - 1]);
+        $this->assertFalse(PasswordlessAccount::recentlyProven($user));
     }
 
-    private function markedUser(): User
+    private function markedUser(string $email = 'jana@example.com'): User
     {
         $users = model(UserModel::class);
-        $users->save(new User(['email' => 'jana@example.com', 'password' => 'Trieda-Lipa-4821', 'active' => true]));
+        $users->save(new User(['email' => $email, 'password' => 'Trieda-Lipa-4821', 'active' => true]));
         /** @var User $user */
         $user = $users->findById($users->getInsertID());
         PasswordlessAccount::mark($user);

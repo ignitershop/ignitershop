@@ -36,7 +36,7 @@ class ProfileController extends AccountBaseController
             'active'            => 'profile',
             'email'             => (string) $this->user()->getEmail(),
             'passwordless'      => PasswordlessAccount::is($this->user()),
-            'mayChoosePassword' => PasswordlessAccount::recentlyProven(),
+            'mayChoosePassword' => PasswordlessAccount::recentlyProven($this->user()),
             'customer'          => $customer,
             'form'              => $this->formValues(),
             'examples'          => (new BusinessIdFormats())->examples($this->billingCountry()),
@@ -80,6 +80,22 @@ class ProfileController extends AccountBaseController
     }
 
     /**
+     * POST account/profile/login-link: an account that has no password can
+     * only choose one soon after a login link was used. Signs out and leads
+     * to the login link form with the address filled in.
+     */
+    public function loginLink(): RedirectResponse
+    {
+        $email = (string) $this->user()->getEmail();
+
+        auth()->logout();
+        session()->regenerate(true);
+        session()->setFlashdata('_ci_old_input', ['post' => ['email' => $email]]);
+
+        return redirect()->route('magic-link');
+    }
+
+    /**
      * POST account/profile/password (rate limited): the current password,
      * then a new one that passes Shield's validators (composition, nothing
      * personal, dictionary, Have I Been Pwned).
@@ -91,7 +107,7 @@ class ProfileController extends AccountBaseController
         // An account made from a guest order has no password anyone knows: its first one needs no current password
         $passwordless = PasswordlessAccount::is($user);
 
-        if ($passwordless && ! PasswordlessAccount::recentlyProven()) {
+        if ($passwordless && ! PasswordlessAccount::recentlyProven($user)) {
             return $this->backWithErrors('account-profile', ['password' => lang('Account.password.useLoginLink')], [], false);
         }
 

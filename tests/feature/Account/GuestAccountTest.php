@@ -6,6 +6,8 @@ namespace Tests\Feature\Account;
 
 use Closure;
 use CodeIgniter\Config\Services;
+use CodeIgniter\Database\Query;
+use CodeIgniter\Events\Events;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Authentication\Authenticators\Session;
@@ -50,6 +52,13 @@ final class GuestAccountTest extends DatabaseTestCase
     use SignsUrls;
 
     private const string EMAIL = 'jana@example.com';
+
+    /**
+     * The rollback of the account's own transaction is the point of this one.
+     *
+     * @var list<string>
+     */
+    protected array $testsWithoutTransaction = ['testAFailedLinkOfTheAccountToTheOrdersCustomerRollsBackEverything'];
 
     /**
      * @var MockEmail&object{sent: list<string>, bodies: list<string>}
@@ -393,9 +402,9 @@ final class GuestAccountTest extends DatabaseTestCase
         $user   = $this->createdAccount();
         $before = $this->mailer->sent;
 
-        $this->actingAs($user)->withSession(['passwordless_proven_until' => time() + 60])->get('account/profile')->assertSee(lang('Account.password.passwordless'));
+        $this->actingAs($user)->withSession(['passwordless_proven' => ['user' => (int) $user->id, 'until' => time() + 60]])->get('account/profile')->assertSee(lang('Account.password.passwordless'));
 
-        $result = $this->postAs($user, 'account/profile/password', ['password' => 'Trieda-Lipa-4821-x', 'password_confirm' => 'Trieda-Lipa-4821-x'], ['passwordless_proven_until' => time() + 60]);
+        $result = $this->postAs($user, 'account/profile/password', ['password' => 'Trieda-Lipa-4821-x', 'password_confirm' => 'Trieda-Lipa-4821-x'], ['passwordless_proven' => ['user' => (int) $user->id, 'until' => time() + 60]]);
 
         $result->assertRedirectTo(url_to('account-profile'));
         $this->assertFalse(PasswordlessAccount::is($user));
@@ -413,7 +422,7 @@ final class GuestAccountTest extends DatabaseTestCase
         $before = $this->mailer->sent;
         $data   = ['password' => 'Trieda-Lipa-4821-x', 'password_confirm' => 'Trieda-Lipa-4821-x'];
 
-        foreach ([[], ['passwordless_proven_until' => time() - 1]] as $session) {
+        foreach ([[], ['passwordless_proven' => ['user' => (int) $user->id, 'until' => time() - 1]]] as $session) {
             $result = $this->postAs($user, 'account/profile/password', $data, $session);
 
             $result->assertSessionHas('errors');
@@ -443,7 +452,89 @@ final class GuestAccountTest extends DatabaseTestCase
 
         $this->withSession([])->get('login/verify-magic-link?token=' . $token);
 
-        $this->assertTrue(PasswordlessAccount::recentlyProven());
+        $this->assertTrue(PasswordlessAccount::recentlyProven($user));
+    }
+
+    public function testABogusLoginLinkOpenedWhileSignedInDoesNotOpenTheWindow(): void
+    {
+        $user = $this->createdAccount();
+        $data = ['password' => 'Trieda-Lipa-4821-x', 'password_confirm' => 'Trieda-Lipa-4821-x'];
+
+        $this->actingAs($user)->get('login/verify-magic-link?token=bogus-token');
+        $this->assertFalse(PasswordlessAccount::recentlyProven($user));
+
+        $this->postAs($user, 'account/profile/password', $data)->assertSessionHas('errors');
+        $this->assertTrue(PasswordlessAccount::is($user));
+    }
+
+    public function testTheProofOfOneUserDoesNotOpenTheWindowForAnother(): void
+    {
+        $user  = $this->createdAccount();
+        $other = $this->account('other@example.com', 'customer');
+        PasswordlessAccount::mark($other);
+
+        $result = $this->postAs($other, 'account/profile/password', ['password' => 'Trieda-Lipa-4821-x', 'password_confirm' => 'Trieda-Lipa-4821-x'], ['passwordless_proven' => ['user' => (int) $user->id, 'until' => time() + 60]]);
+
+        $result->assertSessionHas('errors');
+        $this->assertTrue(PasswordlessAccount::is($other));
+    }
+
+    public function testAValidLoginLinkOpenedWhileSignedInReplacesTheSession(): void
+    {
+        $user  = $this->createdAccount();
+        $other = $this->account('other@example.com', 'customer');
+
+        helper('text');
+        $token = random_string('crypto', 20);
+        model(UserIdentityModel::class)->insert(['user_id' => $user->id, 'type' => Session::ID_TYPE_MAGIC_LINK, 'secret' => $token, 'expires' => Time::now()->addMinutes(10)]);
+
+        $result = $this->actingAs($other)->get('login/verify-magic-link?token=' . $token);
+
+        $this->assertNotSame(500, $result->response()->getStatusCode());
+        $this->assertSame((int) $user->id, (int) auth()->id());
+        $this->assertTrue(PasswordlessAccount::recentlyProven($user));
+        $this->assertFalse(PasswordlessAccount::recentlyProven($other));
+    }
+
+    public function testTheLockedPasswordFormOffersToSignOutAndGetALoginLink(): void
+    {
+        $user = $this->createdAccount();
+
+        $page = $this->actingAs($user)->get('account/profile');
+        $this->assertStringContainsString(url_to('account-login-link'), html_entity_decode($this->html($page)));
+
+        $result = $this->postAs($user, 'account/profile/login-link', []);
+
+        $result->assertRedirectTo(url_to('magic-link'));
+        $this->assertFalse($this->signedIn());
+    }
+
+    public function testAFailedLinkOfTheAccountToTheOrdersCustomerRollsBackEverything(): void
+    {
+        $order = $this->guestOrder();
+        $url   = (new GuestAccountService())->confirmUrl($order);
+        $users = model(UserModel::class)->countAllResults();
+        $done  = false;
+
+        // The address's customer disappears while the account is made (what a race would do)
+        $race = static function (Query $query) use (&$done): void {
+            if (! $done && str_contains((string) $query, 'auth_identities') && str_contains((string) $query, 'passwordless')) {
+                $done = true;
+                db_connect()->table('customers')->where('email', self::EMAIL)->update(['anonymised_at' => date('Y-m-d H:i:s')]);
+            }
+        };
+        Events::on('DBQuery', $race);
+
+        try {
+            $this->postSigned($url)->assertStatus(410);
+        } finally {
+            Events::removeListener('DBQuery', $race);
+        }
+
+        $this->assertTrue($done, 'The race was not triggered.');
+        $this->assertSame($users, model(UserModel::class)->countAllResults());
+        $this->assertNull(model(UserModel::class)->findByCredentials(['email' => self::EMAIL]));
+        $this->assertFalse($this->signedIn());
     }
 
     public function testALinkStopsWorkingWhenTheOrderAddressChanges(): void
@@ -631,7 +722,7 @@ final class GuestAccountTest extends DatabaseTestCase
 
     /**
      * @param array<string, string> $data
-     * @param array<string, int>    $session
+     * @param array<string, mixed>  $session
      */
     private function postAs(User $user, string $uri, array $data, array $session = []): TestResponse
     {

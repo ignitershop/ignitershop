@@ -28,24 +28,28 @@ final class PasswordlessAccount
      */
     public const int WINDOW = 15 * MINUTE;
 
-    private const string SESSION_KEY = 'passwordless_proven_until';
+    private const string SESSION_KEY = 'passwordless_proven';
 
     /**
-     * Notes in this session that the address was just proven.
+     * Notes in this session that the user's address was just proven. It
+     * counts for that user only.
      */
-    public static function addressProven(): void
+    public static function addressProven(User $user): void
     {
-        session()->set(self::SESSION_KEY, time() + self::WINDOW);
+        session()->set(self::SESSION_KEY, ['user' => (int) $user->id, 'until' => time() + self::WINDOW]);
     }
 
     /**
-     * Whether the address was proven recently in this session.
+     * Whether this user's address was proven recently in this session.
      */
-    public static function recentlyProven(): bool
+    public static function recentlyProven(User $user): bool
     {
-        $until = session()->get(self::SESSION_KEY);
+        $proof = session()->get(self::SESSION_KEY);
 
-        return is_int($until) && $until >= time();
+        return is_array($proof)
+            && ($proof['user'] ?? null) === (int) $user->id
+            && is_int($proof['until'] ?? null)
+            && $proof['until'] >= time();
     }
 
     public static function mark(User $user): void

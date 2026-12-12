@@ -111,7 +111,7 @@ class GuestAccountController extends BaseController
         session()->remove(setting('Auth.sessionConfig')['field']);
         session()->regenerate(true);
         auth()->login($user);
-        PasswordlessAccount::addressProven();
+        PasswordlessAccount::addressProven($user);
 
         return redirect()->to(url_to('account-orders'))->with('message', lang('Account.guest.created'));
     }
