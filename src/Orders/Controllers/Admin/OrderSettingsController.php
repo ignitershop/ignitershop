@@ -25,7 +25,7 @@ class OrderSettingsController extends BaseController
         $values   = $settings->normalize((array) $this->request->getPost());
 
         if (! $this->validateData($values, $settings->rules())) {
-            return $this->form($values, $this->validator->getErrors());
+            return $this->form(array_merge($settings->all(), $values), $this->validator->getErrors());
         }
 
         $settings->save($values);
