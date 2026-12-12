@@ -112,7 +112,8 @@ try {
         .card { padding: 2rem 1.5rem; border-radius: <?= $theme['radius']; ?>; background: <?= $theme['card']; ?>; border: 1px solid <?= $theme['border']; ?>; }
         <?php endif; ?>
         .brand { margin: 0 0 2rem; font-weight: 600; letter-spacing: .02em; }
-        .logo { display: block; width: auto; height: auto; max-width: min(100%, <?= $logoWidth; ?>px); max-height: <?= $logoHeight; ?>px; margin: 0 auto 2rem; }
+        .logo { display: block; width: auto; height: auto; max-width: min(100%, <?= $logoWidth; ?>px); max-height: min(<?= $logoHeight; ?>px, 3rem); margin: 0 auto 2rem; }
+        @media (min-width: 40rem) { .logo { max-height: min(<?= $logoHeight; ?>px, 4rem); } }
         .code { margin: 0; font-size: 4rem; font-weight: <?= $headingWeight; ?>; line-height: 1; color: <?= $theme['muted']; ?>; opacity: .6; font-family: <?= $headingFont; ?>; text-transform: <?= $theme['headingCase']; ?>; }
         h1 { margin: 1rem 0 .5rem; font-size: 1.5rem; font-weight: <?= $headingWeight; ?>; font-family: <?= $headingFont; ?>; text-transform: <?= $theme['headingCase']; ?>; }
         p { margin: 0; color: <?= $theme['muted']; ?>; }
