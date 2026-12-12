@@ -883,9 +883,11 @@ CodeIgniter's own `Config\Email` (`.env`: `email.*`) is where the default `env` 
 | `email2FAMaxAttempts` | `int` | `5` |  | Wrong codes allowed before the code is discarded. |
 | `emailActivateLifetime` | `int` | `1800` |  | Seconds an account activation code is valid after it is created. |
 | `emailActivateMaxAttempts` | `int` | `5` |  | Wrong activation codes allowed before the code is discarded. Counted per user; only a newly mailed code gives new tries. |
-| `authMailCooldown` | `int` | `120` |  | Seconds after a login link or activation code is mailed to an address before another one is sent to it. Requests in between get the same answer but no mail. |
-| `authMailDailyLimit` | `int` | `10` |  | Login links and activation codes mailed to one address a day at most. |
-| `inactiveAccountDays` | `int` | `7` |  | Days an account that was never activated is kept after registering; `users:prune-inactive` (daily, in the platform's schedule) deletes older ones, which frees their e-mail. |
+| `authMailCooldown` | `int` | `120` |  | Seconds after a login link is mailed to an address before another one is sent to it. Requests in between get the same answer but no mail. |
+| `authMailDailyLimit` | `int` | `10` |  | Login links mailed to one address a day at most. |
+| `activationMailCooldown` | `int` | `120` |  | Seconds after an account activation code is mailed to an address before another one is sent to it; counted apart from login links. |
+| `activationMailDailyLimit` | `int` | `10` |  | Account activation codes mailed to one address a day at most. |
+| `inactiveAccountDays` | `?int` | `7` |  | Days an account that was never activated is kept after registering; `users:prune-inactive` (daily, in the platform's schedule) deletes older ones, which frees their e-mail. Staff accounts and accounts with orders are kept. Null or 0 turns it off. |
 | `staffInviteLifetime` | `int` | `259200` |  | Seconds the link in a staff invite e-mail is valid. |
 | `mailQueue` | `string` | `"emails"` |  | Queue the staff invite e-mails are pushed to. |
 | `views` | `array` | see class |  | Storefront-styled views. |

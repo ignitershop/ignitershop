@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace IgniterShop\Users\Models;
 
+use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Shield\Authentication\Authenticators\Session;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Models\UserModel as ShieldUserModel;
 use Faker\Generator;
 use IgniterShop\Core\Config\Dev;
+use IgniterShop\Users\Config\AuthGroups;
 
 class UserModel extends ShieldUserModel
 {
@@ -107,17 +109,42 @@ class UserModel extends ShieldUserModel
     }
 
     /**
-     * Deletes, for good, accounts that were never activated and were
-     * created before the cutoff, with their identities and groups. Returns
-     * how many were deleted.
+     * Ids of accounts that were never activated and were created before the
+     * cutoff, in id order. Staff accounts and accounts with an order are
+     * left out.
+     *
+     * @return list<int>
      */
-    public function pruneInactive(string $cutoff): int
+    public function findInactiveIds(string $cutoff): array
     {
-        $this->builder()
+        $groupsUsers = $this->tables['groups_users'];
+
+        $rows = $this->builder()
+            ->select('id')
             ->where('active', 0)
-            ->where('last_active')
             ->where('created_at <', $cutoff)
-            ->delete();
+            ->whereNotIn('id', static fn (BaseBuilder $staff): BaseBuilder => $staff->select('user_id')->from($groupsUsers)->whereIn('group', AuthGroups::STAFF_GROUPS))
+            ->whereNotIn('id', static fn (BaseBuilder $orders): BaseBuilder => $orders->select('user_id')->from('orders')->where('user_id IS NOT NULL'))
+            ->orderBy('id')
+            ->get()
+            ->getResultArray();
+
+        return array_map(static fn (array $row): int => (int) $row['id'], $rows);
+    }
+
+    /**
+     * Deletes the accounts for good, with their identities and groups
+     * (foreign keys). Returns how many were deleted.
+     *
+     * @param list<int> $ids
+     */
+    public function deleteForGood(array $ids): int
+    {
+        if ($ids === []) {
+            return 0;
+        }
+
+        $this->builder()->whereIn('id', $ids)->delete();
 
         return $this->db->affectedRows();
     }

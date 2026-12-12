@@ -26,6 +26,8 @@ return [
         'tooManyAttempts' => 'Príliš veľa nesprávnych kódov. Nový vám posielame e-mailom; ak nepríde, o pár minút túto stránku obnovte.',
     ],
     'prune' => [
+        'off'         => 'Mazanie nikdy neaktivovaných účtov je vypnuté (Auth::$inactiveAccountDays).',
+        'dryRun'      => 'Účtov na odstránenie: {0} (nikdy neaktivované, registrované pred viac ako {1} dňami).',
         'done'        => 'Odstránených účtov: {0} (nikdy neaktivované, registrované pred viac ako {1} dňami).',
         'invalidDays' => 'Počet dní musí byť celé číslo väčšie ako 0.',
     ],

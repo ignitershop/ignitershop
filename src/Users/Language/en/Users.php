@@ -26,6 +26,8 @@ return [
         'tooManyAttempts' => 'Too many wrong codes. A new one is on its way to your e-mail; if it does not arrive, reload this page in a few minutes.',
     ],
     'prune' => [
+        'off'         => 'Pruning accounts that were never activated is off (Auth::$inactiveAccountDays).',
+        'dryRun'      => 'Accounts that would be deleted: {0} (never activated, registered more than {1} days ago).',
         'done'        => 'Accounts deleted: {0} (never activated, registered more than {1} days ago).',
         'invalidDays' => 'The number of days must be a whole number above 0.',
     ],

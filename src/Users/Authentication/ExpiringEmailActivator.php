@@ -25,8 +25,8 @@ use Override;
  *   has to request a new one. The tries are counted per user, not per
  *   session, and only a mailed code starts the count over, so logging in
  *   again or a code Shield creates without sending it gives no new tries;
- * - a new code is mailed only as often as AuthMailThrottle allows for the
- *   address. Otherwise the page is the same but no mail is sent and the
+ * - a new code is mailed only as often as AuthMailThrottle allows
+ *   activation codes to the address. Otherwise the page is the same but no mail is sent and the
  *   current code stays.
  *
  * @internal
@@ -41,7 +41,7 @@ final class ExpiringEmailActivator extends EmailActivator
     {
         $user = $this->pendingUser();
 
-        if (! (new AuthMailThrottle())->allow((string) $user->email)) {
+        if (! (new AuthMailThrottle())->allowActivationCode((string) $user->email)) {
             return $this->view(setting('Auth.views')['action_email_activate_show'], ['user' => $user]);
         }
 

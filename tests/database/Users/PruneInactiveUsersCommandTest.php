@@ -8,13 +8,17 @@ use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Test\StreamFilterTrait;
 use IgniterShop\Testing\DatabaseTestCase;
+use IgniterShop\Testing\Orders\OrderFixtures;
+use IgniterShop\Users\Config\Auth;
 use IgniterShop\Users\Models\UserModel;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * @internal
  */
 final class PruneInactiveUsersCommandTest extends DatabaseTestCase
 {
+    use OrderFixtures;
     use StreamFilterTrait;
 
     protected function tearDown(): void
@@ -44,6 +48,80 @@ final class PruneInactiveUsersCommandTest extends DatabaseTestCase
 
         // The address can register again
         $this->assertNull(model(UserModel::class, false)->findByCredentials(['email' => $old->email]));
+    }
+
+    public function testKeepsStaffAndAccountsWithOrders(): void
+    {
+        Time::setTestNow('2026-01-01 10:00:00');
+        $staff = $this->user(false);
+        $staff->addGroup('admin');
+        $buyer   = $this->user(false);
+        $orderId = $this->insertOrderRow((string) $buyer->email);
+        db_connect()->table('orders')->where('id', $orderId)->update(['user_id' => $buyer->id]);
+        $plain = $this->user(false);
+
+        Time::setTestNow('2026-02-01 10:00:00');
+        command('users:prune-inactive');
+
+        $this->assertStringContainsString(lang('Users.prune.done', [1, 7]), $this->getStreamFilterBuffer());
+        $this->seeInDatabase('users', ['id' => $staff->id]);
+        $this->seeInDatabase('users', ['id' => $buyer->id]);
+        $this->dontSeeInDatabase('users', ['id' => $plain->id]);
+    }
+
+    public function testEachDeletedAccountIsAudited(): void
+    {
+        Time::setTestNow('2026-01-01 10:00:00');
+        $user = $this->user(false);
+
+        Time::setTestNow('2026-02-01 10:00:00');
+        command('users:prune-inactive');
+
+        $this->seeInDatabase('audit_logs', ['action' => 'user.pruned', 'subject_type' => 'user', 'subject_id' => $user->id, 'user_id' => null]);
+    }
+
+    public function testDryRunOnlyCounts(): void
+    {
+        Time::setTestNow('2026-01-01 10:00:00');
+        $user = $this->user(false);
+
+        Time::setTestNow('2026-02-01 10:00:00');
+        command('users:prune-inactive --dry-run');
+
+        $this->assertStringContainsString(lang('Users.prune.dryRun', [1, 7]), $this->getStreamFilterBuffer());
+        $this->seeInDatabase('users', ['id' => $user->id]);
+        $this->dontSeeInDatabase('audit_logs', ['action' => 'user.pruned']);
+    }
+
+    #[DataProvider('provideZeroOrNullDaysTurnItOff')]
+    public function testZeroOrNullDaysTurnItOff(?int $days): void
+    {
+        $config                      = config(Auth::class);
+        $before                      = $config->inactiveAccountDays;
+        $config->inactiveAccountDays = $days;
+
+        try {
+            Time::setTestNow('2026-01-01 10:00:00');
+            $user = $this->user(false);
+
+            Time::setTestNow('2026-06-01 10:00:00');
+            command('users:prune-inactive');
+        } finally {
+            $config->inactiveAccountDays = $before;
+        }
+
+        $this->assertStringContainsString(lang('Users.prune.off'), $this->getStreamFilterBuffer());
+        $this->seeInDatabase('users', ['id' => $user->id]);
+    }
+
+    /**
+     * @return iterable<string, array{int|null}>
+     */
+    public static function provideZeroOrNullDaysTurnItOff(): iterable
+    {
+        yield 'zero' => [0];
+
+        yield 'null' => [null];
     }
 
     public function testDaysOption(): void

@@ -115,6 +115,7 @@ return [
             'passwordSet'         => 'Password set',
             'passwordChanged'     => 'Password changed',
             'deleted'             => 'Account deleted',
+            'pruned'              => 'Never-activated account deleted',
             'login'               => 'Login',
             'logout'              => 'Logout',
             'loginFailed'         => 'Failed login',

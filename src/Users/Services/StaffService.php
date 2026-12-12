@@ -174,8 +174,8 @@ final readonly class StaffService
 
     /**
      * Bans the account: it can't log in, its login links (a pending invite
-     * included) are deleted and its sessions end on the next request
-     * (Shield's session filter).
+     * included) and a pending login code are deleted, and its sessions end
+     * on the next request (Shield's session filter).
      *
      * @throws StaffException
      */
@@ -192,9 +192,14 @@ final readonly class StaffService
             $this->assertNotLastSuperadmin($target);
         }
 
-        $target->ban(lang('Users.staff.banMessage'));
-        // Login links and a pending invite stop working too
-        model(UserIdentityModel::class, false)->deleteIdentitiesByType($target, Session::ID_TYPE_MAGIC_LINK);
+        $this->transaction(static function () use ($target): void {
+            $target->ban(lang('Users.staff.banMessage'));
+
+            // Login links, a pending invite and a pending login code stop working too
+            $identities = model(UserIdentityModel::class, false);
+            $identities->deleteIdentitiesByType($target, Session::ID_TYPE_MAGIC_LINK);
+            $identities->deleteIdentitiesByType($target, Session::ID_TYPE_EMAIL_2FA);
+        });
 
         Events::trigger('staff.deactivated', $target);
     }

@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace IgniterShop\Users\Controllers;
 
+use CodeIgniter\Events\Events;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Authentication\Authenticators\Session;
 use CodeIgniter\Shield\Controllers\MagicLinkController as ShieldMagicLinkController;
 use CodeIgniter\Shield\Entities\User;
+use CodeIgniter\Shield\Models\LoginModel;
 use CodeIgniter\Shield\Models\UserIdentityModel;
 use IgniterShop\Users\Libraries\AuthMailThrottle;
 use IgniterShop\Users\Libraries\StaffInviteMailer;
+use IgniterShop\Users\Models\RememberModel;
 use Override;
 
 /**
@@ -30,11 +33,12 @@ use Override;
  * - One address gets at most as many links as AuthMailThrottle allows,
  *   however many IPs ask for them. The answer stays the same.
  *
- * Verifying a link is Shield's own, except for an account that was never
- * activated: the link proves the address, so it activates the account,
- * but whoever opened the link did not necessarily choose the password
- * given at registration. That password stops working and the user sets a
- * new one (a forced reset) before going on.
+ * Verifying a link is Shield's own, except that:
+ *
+ * - a link for an account not yet activated activates it, as the link
+ *   proves the address, and the user sets a password (a forced reset)
+ *   before going on;
+ * - a banned user's link is used up without logging in.
  */
 class MagicLinkController extends ShieldMagicLinkController
 {
@@ -74,12 +78,10 @@ class MagicLinkController extends ShieldMagicLinkController
         $user = $this->linkedUser();
 
         if ($user instanceof User && $user->isBanned()) {
-            model(UserIdentityModel::class)->deleteIdentitiesByType($user, Session::ID_TYPE_MAGIC_LINK);
-
-            return redirect()->route('login')->with('error', $user->getBanMessage() ?? lang('Auth.bannedUser'));
+            return $this->refuseBanned($user);
         }
 
-        if ($user instanceof User && $this->awaitsActivation($user)) {
+        if ($user instanceof User && ! $user->isActivated()) {
             $this->activateWithNewPassword($user);
         }
 
@@ -116,21 +118,36 @@ class MagicLinkController extends ShieldMagicLinkController
     }
 
     /**
-     * An account never activated, with a pending activation code.
+     * Uses up the link without logging in, as a password login of a banned
+     * user fails.
      */
-    private function awaitsActivation(User $user): bool
+    private function refuseBanned(User $user): RedirectResponse
     {
-        return ! $user->isActivated()
-            && model(UserIdentityModel::class)->getIdentityByType($user, Session::ID_TYPE_EMAIL_ACTIVATE) !== null;
+        model(UserIdentityModel::class)->deleteIdentitiesByType($user, Session::ID_TYPE_MAGIC_LINK);
+
+        $request = $this->request;
+        model(LoginModel::class)->recordLoginAttempt(
+            Session::ID_TYPE_MAGIC_LINK,
+            (string) $request->getGet('token'),
+            false,
+            $request->getIPAddress(),
+            $request instanceof IncomingRequest ? (string) $request->getUserAgent() : '',
+            $user->id,
+        );
+        Events::trigger('failedLogin', ['email' => (string) $user->email]);
+
+        return redirect()->route('login')->with('error', $user->getBanMessage() ?? lang('Auth.bannedUser'));
     }
 
     /**
-     * Activates the account and replaces its password with a random one
-     * nobody knows, with a forced reset.
+     * Activates the account and asks the user to set a password: the
+     * password stored so far is replaced with a random one, with a forced
+     * reset, and remember-me tokens of the account are deleted.
      */
     private function activateWithNewPassword(User $user): void
     {
         model(UserIdentityModel::class)->deleteIdentitiesByType($user, Session::ID_TYPE_EMAIL_ACTIVATE);
+        model(RememberModel::class, false)->purgeRememberTokens($user);
 
         $user->setPassword(bin2hex(random_bytes(32)));
         $this->provider->save($user);

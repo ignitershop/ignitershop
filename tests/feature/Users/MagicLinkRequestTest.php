@@ -209,17 +209,27 @@ final class MagicLinkRequestTest extends DatabaseTestCase
         $result->assertSessionHas('error', lang('Auth.bannedUser'));
         $this->assertFalse(auth('session')->loggedIn());
         $this->assertNull($this->magicLink($user));
+        $this->seeInDatabase('auth_logins', ['id_type' => Session::ID_TYPE_MAGIC_LINK, 'user_id' => $user->id, 'success' => 0]);
     }
 
-    public function testDeactivatingStaffDeletesTheirLinks(): void
+    public function testDeactivatingStaffDeletesTheirLinksAndCodes(): void
     {
         $staff = $this->user('admin');
         (new StaffInviteMailer())->send((int) $staff->id);
         $this->assertInstanceOf(UserIdentity::class, $this->magicLink($staff));
+        model(UserIdentityModel::class)->insert([
+            'user_id' => $staff->id,
+            'type'    => Session::ID_TYPE_EMAIL_2FA,
+            'name'    => 'login',
+            'secret'  => '123456',
+            'expires' => Time::now()->addMinutes(10)->format('Y-m-d H:i:s'),
+        ]);
 
         (new StaffService())->deactivate($this->user('superadmin'), $staff);
 
         $this->assertNull($this->magicLink($staff));
+        $this->assertNull(model(UserIdentityModel::class)->getIdentityByType($staff, Session::ID_TYPE_EMAIL_2FA));
+        $this->assertTrue($this->reload($staff)->isBanned());
     }
 
     private function request(string $email): TestResponse
@@ -236,6 +246,12 @@ final class MagicLinkRequestTest extends DatabaseTestCase
     private function magicLink(User $user): ?UserIdentity
     {
         return model(UserIdentityModel::class)->getIdentityByType($user, Session::ID_TYPE_MAGIC_LINK);
+    }
+
+    private function reload(User $user): User
+    {
+        /** @var User */
+        return model(UserModel::class)->findById($user->id);
     }
 
     private function user(string $group): User

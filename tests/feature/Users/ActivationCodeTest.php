@@ -163,7 +163,7 @@ final class ActivationCodeTest extends DatabaseTestCase
         $this->assertSame(1, $this->email->sent);
         $this->assertSame($code, $this->code($user));
 
-        Time::setTestNow(Time::now()->addSeconds((int) setting('Auth.authMailCooldown') + 1));
+        Time::setTestNow(Time::now()->addSeconds((int) setting('Auth.activationMailCooldown') + 1));
 
         try {
             $this->show()->assertOK();

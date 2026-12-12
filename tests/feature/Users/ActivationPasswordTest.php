@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Users;
 
 use CodeIgniter\Config\Services;
+use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Authentication\Authenticators\Session;
 use CodeIgniter\Shield\Authentication\Passwords\PwnedValidator;
 use CodeIgniter\Shield\Entities\User;
+use CodeIgniter\Shield\Models\RememberModel as ShieldRememberModel;
 use CodeIgniter\Shield\Models\UserIdentityModel;
 use CodeIgniter\Test\FeatureTestTrait;
 use CodeIgniter\Test\Mock\MockEmail;
@@ -19,9 +21,9 @@ use IgniterShop\Testing\Orders\OrderFixtures;
 use IgniterShop\Users\Models\UserModel;
 
 /**
- * The password chosen at registration is kept only when the account is
- * activated in the session that registered it. An account activated
- * elsewhere (after a login link) needs a new password first.
+ * Activating a new account: with the code in the session that registered,
+ * the password stays; with a login link, the account is activated and the
+ * user sets a password before going on.
  *
  * Each browser is a separate session array; every request starts from the
  * session that browser's previous request left, with fresh services.
@@ -64,6 +66,7 @@ final class ActivationPasswordTest extends DatabaseTestCase
         Services::resetSingle('auth');
         Services::resetSingle('email');
         Services::resetSingle('passwords');
+        Services::resetSingle('request');
 
         parent::tearDown();
     }
@@ -86,33 +89,100 @@ final class ActivationPasswordTest extends DatabaseTestCase
         $this->assertTrue($this->loggedIn($other));
     }
 
-    public function testActivatingAfterALoginLinkRequiresANewPassword(): void
+    public function testALoginLinkActivatesTheAccountAndAsksForAPassword(): void
     {
         $this->insertOrderRow(self::EMAIL);
 
         $registering = [];
         $this->register($registering);
+
+        $linked = $this->openLoginLink();
+
+        $this->assertActivatedWithNewPassword($registering, $linked);
+    }
+
+    public function testALoginLinkActivatesTheAccountAfterTheCodeIsUsedUp(): void
+    {
+        $this->insertOrderRow(self::EMAIL);
+
+        $registering = [];
+        $this->register($registering);
+        $code  = $this->code($this->user());
+        $wrong = $code === '111111' ? '222222' : '111111';
+
+        for ($i = 0; $i < (int) setting('Auth.emailActivateMaxAttempts'); $i++) {
+            $this->postIn($registering, 'auth/a/verify', ['token' => $wrong]);
+        }
+
+        $this->assertSame('', $this->code($this->user()));
+
+        // Some time later, when the request limits for this client are over
+        cache()->clean();
+        $linked = $this->openLoginLink();
+
+        $this->assertActivatedWithNewPassword($registering, $linked);
+    }
+
+    public function testARememberMeTokenDoesNotOutliveTheActivation(): void
+    {
+        $registering = [];
+        $this->register($registering);
         $user = $this->user();
 
-        // Later, past the mail cooldown, another browser opens a login link
-        // for the address: that proves the address and activates the account
-        cache()->clean();
+        // No token for an account not yet activated
+        $other = [];
+        $this->postIn($other, 'login', ['email' => self::EMAIL, 'password' => self::PASSWORD, 'remember' => '1']);
+        $this->seeNumRecords(0, 'auth_remember_tokens', ['user_id' => $user->id]);
+
+        // One stored before (an older install) is deleted by the activation
+        $selector  = bin2hex(random_bytes(12));
+        $validator = bin2hex(random_bytes(20));
+        model(ShieldRememberModel::class)->rememberUser($user, $selector, hash('sha256', $validator), Time::now()->addDays(1)->toDateTimeString());
+
+        $this->openLoginLink();
+
+        $this->seeNumRecords(0, 'auth_remember_tokens', ['user_id' => $user->id]);
+        $this->assertFalse($this->loggedInWithCookie($selector . ':' . $validator));
+    }
+
+    /**
+     * Requests a login link for the address in a new browser and opens it.
+     *
+     * @return array<array-key, mixed> The browser's session
+     */
+    private function openLoginLink(): array
+    {
         $linked = [];
         $this->postIn($linked, 'login/magic-link', ['email' => self::EMAIL]);
-        $this->getIn($linked, 'login/verify-magic-link?token=' . $this->loginToken($user))->assertRedirect();
+        $token = $this->loginToken($this->user());
+        $this->assertNotSame('', $token);
 
-        $this->assertTrue($this->user()->active);
-        $this->assertTrue($this->user()->requiresPasswordReset());
+        $this->getIn($linked, 'login/verify-magic-link?token=' . $token)->assertRedirect();
+
+        return $linked;
+    }
+
+    /**
+     * @param array<array-key, mixed> $registering
+     * @param array<array-key, mixed> $linked
+     */
+    private function assertActivatedWithNewPassword(array $registering, array $linked): void
+    {
+        $user = $this->user();
+
+        $this->assertTrue($user->active);
+        $this->assertTrue($user->requiresPasswordReset());
         $this->assertSame('', $this->code($user));
-        $this->assertFalse(service('passwords')->verify(self::PASSWORD, (string) $this->user()->getEmailIdentity()?->secret2));
+        $this->assertFalse(service('passwords')->verify(self::PASSWORD, (string) $user->getEmailIdentity()?->secret2));
 
-        // The registration password no longer opens the account
+        // The earlier password no longer opens the account
         $third = [];
-        $this->postIn($third, 'login', ['email' => self::EMAIL, 'password' => self::PASSWORD]);
+        $this->postIn($third, 'login', ['email' => self::EMAIL, 'password' => self::PASSWORD])
+            ->assertSessionHas('error', lang('Auth.badAttempt'));
         $this->assertFalse($this->loggedIn($third));
         $this->assertFalse($this->loggedIn($registering));
 
-        // The browser that activated the account sets a new password
+        // The browser with the link sets a password
         $this->getIn($linked, 'account')->assertRedirectTo(site_url('password/set'));
         $this->postIn($linked, 'password/set', ['password' => 'Lantern-Quietly-Drifts-58', 'password_confirm' => 'Lantern-Quietly-Drifts-58'])
             ->assertRedirect();
@@ -125,6 +195,18 @@ final class ActivationPasswordTest extends DatabaseTestCase
         $customer = model(CustomerModel::class, false)->where('email', self::EMAIL)->first();
         $this->assertNotNull($customer);
         $this->assertSame((int) $user->id, (int) $customer->user_id);
+    }
+
+    /**
+     * Whether a new browser with only this remember-me cookie is logged in.
+     */
+    private function loggedInWithCookie(string $cookie): bool
+    {
+        $request = service('incomingrequest', null, false);
+        $request->setGlobal('cookie', [setting('Cookie.prefix') . setting('Auth.sessionConfig')['rememberCookieName'] => $cookie]);
+        Services::injectMock('request', $request);
+
+        return $this->loggedIn([]);
     }
 
     /**
