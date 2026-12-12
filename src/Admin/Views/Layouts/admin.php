@@ -28,6 +28,7 @@ $errors = session('errors');
 $errors = ($showsErrors ?? false) === true ? [] : (is_array($errors) ? array_values($errors) : [$errors]);
 $toasts = [
     'success' => array_filter([session('message')], is_string(...)),
+    'info'    => array_filter([session('info')], is_string(...)),
     'danger'  => array_filter([session('error'), ...$errors], is_string(...)),
 ];
 ?>
