@@ -525,6 +525,23 @@ final class ReturnsPagesTest extends DatabaseTestCase
         $this->get('withdrawal/' . $order->public_id);
     }
 
+    public function testTheLookupMailsAnOrderOnlyOnceInTheCooldown(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+
+        for ($i = 0; $i < 3; $i++) {
+            $result = $this->postForm('withdrawal', ['number' => $order->number, 'email' => 'jana@example.com']);
+            $result->assertRedirectTo(url_to('withdrawal'));
+            $result->assertSessionHas('message', lang('Returns.linkSent'));
+        }
+
+        $this->assertSame([['kind' => 'withdrawal', 'id' => $order->id, 'mail' => ReturnsMailer::ACCESS]], $this->queuedJobs(ReturnsMailer::JOB));
+
+        // The other form has its own link and its own cooldown
+        $this->postForm('complaint', ['number' => $order->number, 'email' => 'jana@example.com'])->assertRedirectTo(url_to('complaint'));
+        $this->assertCount(2, $this->queuedJobs(ReturnsMailer::JOB));
+    }
+
     public function testTheLookupAnswersTheSameWhenNothingMatches(): void
     {
         $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
