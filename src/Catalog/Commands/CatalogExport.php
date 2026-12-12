@@ -20,6 +20,8 @@ use IgniterShop\Catalog\Services\CatalogImporter;
  */
 final class CatalogExport extends BaseCommand
 {
+    use ResolvesPath;
+
     protected $group       = 'Catalog';
     protected $name        = 'catalog:export';
     protected $description = 'Exports categories and products with their images, and the shop\'s settings, content and pages, into a directory, for catalog:import.';
@@ -35,7 +37,7 @@ final class CatalogExport extends BaseCommand
 
     public function run(array $params): int
     {
-        $directory = rtrim((string) ($params[0] ?? ''), '/');
+        $directory = rtrim($this->resolvePath((string) ($params[0] ?? '')), '/');
         $file      = CLI::getOption('file');
         $file      = is_string($file) && $file !== '' ? basename($file) : 'catalog.json';
 
