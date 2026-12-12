@@ -30,6 +30,7 @@ return [
     'noShipping'            => 'Pre tento košík nie je dostupná žiadna doprava.',
     'noPayment'             => 'So zvolenou dopravou nie je možný žiadny spôsob platby.',
     'paymentCleared'        => 'Spôsob dopravy sme uložili. Zvolený spôsob platby s ním nie je možný, vyberte si prosím iný.',
+    'paymentReplaced'       => 'Spôsob dopravy sme uložili. Zvolený spôsob platby s ním nie je možný, preto sme vybrali platbu: {0}.',
     'freeShippingRemaining' => 'Do dopravy zadarmo zostáva {0}',
     'freeShippingReached'   => 'Máte dopravu zadarmo.',
     'freeShippingProgress'  => 'Postup k doprave zadarmo',

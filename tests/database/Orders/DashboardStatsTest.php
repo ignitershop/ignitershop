@@ -9,6 +9,7 @@ use IgniterShop\Admin\Config\Dashboard;
 use IgniterShop\Admin\Data\DashboardOrder;
 use IgniterShop\Orders\Config\Orders as OrdersConfig;
 use IgniterShop\Orders\Services\DashboardStats;
+use IgniterShop\Payments\Database\Seeds\PaymentMethodSeeder;
 use IgniterShop\Testing\Cart\CartFixtures;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Testing\Locales;
@@ -94,6 +95,8 @@ final class DashboardStatsTest extends DatabaseTestCase
 
     public function testUnpaidBankTransfersAndOrdersToShip(): void
     {
+        // To ship leaves out prepaid methods, which the payment methods say
+        $this->seed(PaymentMethodSeeder::class);
         $stats = new DashboardStats();
 
         $this->orderAt('2026-01-01 08:00:00', 1000);                                                            // bank, pending: unpaid, not to ship

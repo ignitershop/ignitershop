@@ -12,6 +12,7 @@ use IgniterShop\Orders\Services\OrderStatus;
 use IgniterShop\Testing\AdminFeatureTestCase;
 use IgniterShop\Testing\Cart\CartFixtures;
 use IgniterShop\Testing\Orders\OrderFixtures;
+use IgniterShop\Testing\Payments\OnlineGatewayFixtures;
 use Tests\Support\Settings\VatModeFixtures;
 
 /**
@@ -20,6 +21,7 @@ use Tests\Support\Settings\VatModeFixtures;
 final class AdminOrdersTest extends AdminFeatureTestCase
 {
     use CartFixtures;
+    use OnlineGatewayFixtures;
     use OrderFixtures;
     use VatModeFixtures;
 
@@ -34,6 +36,7 @@ final class AdminOrdersTest extends AdminFeatureTestCase
     protected function tearDown(): void
     {
         $this->forgetVatMode();
+        $this->forgetOnlineGateway();
 
         parent::tearDown();
     }
@@ -144,9 +147,91 @@ final class AdminOrdersTest extends AdminFeatureTestCase
 
         $counts = model(OrderModel::class, false)->quickFilterCounts();
 
-        // Bank transfers waiting for the money are neither to ship nor shipped
-        $this->assertSame(['toProcess' => 2, 'toShip' => 0, 'unpaid' => 3], $counts);
-        $this->actingAs($this->admin())->get('admin/orders')->assertSee('data-quick-count>2<');
+        // Bank transfers waiting for the money are neither to process, to ship nor shipped
+        $this->assertSame(['toProcess' => 0, 'toShip' => 0, 'unpaid' => 3], $counts);
+        $this->actingAs($this->admin())->get('admin/orders')->assertSee('data-quick-count>0<');
+    }
+
+    public function testToProcessAndToShipLeaveOutUnpaidPrepaidOrders(): void
+    {
+        $orders = [];
+
+        for ($i = 0; $i < 5; $i++) {
+            $orders[] = $this->order('buyer' . $i . '@example.com');
+        }
+
+        $db = db_connect();
+        // 0: bank transfer, payment pending; 1: bank transfer, payment failed;
+        // 2: bank transfer, paid; 3: cash on delivery, payment pending;
+        // 4: bank transfer, authorized
+        $db->table('orders')->where('id', $orders[1]->id)->update(['payment_status' => 'failed']);
+        $db->table('orders')->where('id', $orders[2]->id)->update(['payment_status' => 'paid']);
+        $db->table('orders')->where('id', $orders[3]->id)->update(['payment_method_code' => 'cash_on_delivery']);
+        $db->table('orders')->where('id', $orders[4]->id)->update(['payment_status' => 'authorized']);
+
+        $counts  = model(OrderModel::class, false)->quickFilterCounts();
+        $process = $this->actingAs($this->admin())->get('admin/orders?quick=toProcess');
+        $ship    = $this->actingAs($this->admin())->get('admin/orders?quick=toShip');
+
+        // To process: only the pending payment is left out, a failed one stays for the staff
+        $this->assertSame(4, $counts['toProcess']);
+        $process->assertSee(lang('Orders.admin.total', [4]));
+        $process->assertDontSee($orders[0]->number);
+
+        foreach ([1, 2, 3, 4] as $i) {
+            $process->assertSee($orders[$i]->number);
+        }
+
+        // To ship: neither a pending nor a failed prepaid payment
+        $this->assertSame(3, $counts['toShip']);
+        $this->assertSame($counts['toShip'], (new DashboardStats())->ordersToShip());
+        $ship->assertSee(lang('Orders.admin.total', [3]));
+        $ship->assertDontSee($orders[0]->number);
+        $ship->assertDontSee($orders[1]->number);
+
+        foreach ([2, 3, 4] as $i) {
+            $ship->assertSee($orders[$i]->number);
+        }
+    }
+
+    public function testAnUnpaidGatewayOrderIsNotListedAsToProcessOrToShip(): void
+    {
+        $this->enableOnlineGateway();
+        $pending = $this->order('pending@example.com');
+        $failed  = $this->order('failed@example.com');
+        $paid    = $this->order('paid@example.com');
+
+        $db = db_connect();
+        $db->table('orders')->whereIn('id', [$pending->id, $failed->id, $paid->id])->update(['payment_method_code' => 'online']);
+        $db->table('orders')->where('id', $failed->id)->update(['payment_status' => 'failed']);
+        $db->table('orders')->where('id', $paid->id)->update(['payment_status' => 'paid']);
+
+        $process = $this->actingAs($this->admin())->get('admin/orders?quick=toProcess');
+        $process->assertDontSee($pending->number);
+        $process->assertSee($failed->number);
+        $process->assertSee($paid->number);
+
+        $ship = $this->actingAs($this->admin())->get('admin/orders?quick=toShip');
+        $ship->assertDontSee($pending->number);
+        $ship->assertDontSee($failed->number);
+        $ship->assertSee($paid->number);
+    }
+
+    public function testOrdersOfAnUnknownOrBrokenPaymentMethodStayListed(): void
+    {
+        $gone   = $this->order('gone@example.com');
+        $broken = $this->order('broken@example.com');
+
+        $db = db_connect();
+        $db->table('payment_methods')->insert(['code' => 'broken', 'driver' => 'not-registered', 'fee_gross' => 0, 'is_active' => 1, 'position' => 9]);
+        $db->table('orders')->where('id', $gone->id)->update(['payment_method_code' => 'no_such_method']);
+        $db->table('orders')->where('id', $broken->id)->update(['payment_method_code' => 'broken']);
+
+        foreach (['toProcess', 'toShip'] as $quick) {
+            $list = $this->actingAs($this->admin())->get('admin/orders?quick=' . $quick);
+            $list->assertSee($gone->number);
+            $list->assertSee($broken->number);
+        }
     }
 
     public function testDashboardCardsCountWhatTheirQuickFilterLists(): void

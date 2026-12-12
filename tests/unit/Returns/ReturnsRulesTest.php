@@ -24,6 +24,14 @@ use ReflectionClass;
  */
 final class ReturnsRulesTest extends CIUnitTestCase
 {
+    protected function tearDown(): void
+    {
+        // A mocked calendar would otherwise reach later tests.
+        Services::resetSingle('workingDayCalendar');
+
+        parent::tearDown();
+    }
+
     public function testTheDeadlineIsTheEndOfTheFourteenthDay(): void
     {
         $deadline = WithdrawalWindow::deadlineFrom(Time::parse('2026-11-02 10:15:00'), 14, $this->weekendCalendar());
