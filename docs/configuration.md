@@ -844,8 +844,8 @@ CodeIgniter's own `Config\Email` (`.env`: `email.*`) is where the default `env` 
 | `description` | `string` | `''` | Settings | Meta description of the home page, set in Settings › Shop (default: `shop.description` in .env). |
 | `logo` | `string` | `''` | Settings | Logo in the storefront header: a path under public/, e.g. `assets/brand/logo.svg` (`shop.logo` in .env). |
 | `shareImage` | `string` | `''` | Settings | Default share picture: a path under public/ (JPEG or PNG, usually 1200 x 630; WebP works but some apps do not show it), set in Settings › Shop. It is the og:image of every storefront page without a picture of its own (home page, about page, search, pages, categories and products without an image). Empty: those pages send none. |
-| `homeTitle` | `string` | `''` | Settings | Title of the home page (the browser tab and the search result), set in Settings › Shop. Empty: the shop name alone. |
-| `returnDays` | `int` | `14` | Settings | Days a customer may return goods, sent to search engines as the Organization's `hasMerchantReturnPolicy` (Settings › Shop). Products flagged "made to measure" are announced as not returnable. |
+| `homeTitle` | `string` | `''` | Settings | Title of the home page (the browser tab and the search result), set in Settings › Shop; one value for all languages. Empty: the shop name alone. |
+| `returnDays` | `int` | `14` | Settings | Days a customer may return goods, sent to search engines as the Organization's `hasMerchantReturnPolicy` (Settings › Shop). 0 announces no policy. Products flagged "made to measure" are announced as not returnable. Both need the seller's country (Settings › Seller). |
 | `deliveryNote` | `string` | `''` | Settings | Shipping and returns in a sentence or two, shown under every product (Settings › Shop), e.g. delivery times, prices and the return period. |
 | `logoWidth` | `int` | `160` |  | Intrinsic size of the logo in pixels, so the header does not jump while it loads. |
 | `logoHeight` | `int` | `40` |  | Intrinsic height of the logo in pixels. |

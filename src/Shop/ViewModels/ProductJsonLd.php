@@ -23,7 +23,7 @@ final class ProductJsonLd
 
     /**
      * @param list<array<string, mixed>> $reviews schema.org Review objects, used only with a published rating
-     * @param string                     $country the seller's ISO country, for the return policy of a made-to-measure product
+     * @param string                     $country the seller's ISO country (SellerSettings::homeCountry()); without it no return policy is sent, as Google requires it
      *
      * @return array<string, mixed>
      */
@@ -78,10 +78,10 @@ final class ProductJsonLd
             }
 
             // The shop's general policy (Organization) does not apply to goods made to order
-            if ($product->isMadeToMeasure) {
+            if ($product->isMadeToMeasure && $country !== '') {
                 $offers[array_key_last($offers)]['hasMerchantReturnPolicy'] = [
-                    '@type' => 'MerchantReturnPolicy',
-                    ...($country !== '' ? ['applicableCountry' => strtoupper($country)] : []),
+                    '@type'                => 'MerchantReturnPolicy',
+                    'applicableCountry'    => $country,
                     'returnPolicyCategory' => 'https://schema.org/MerchantReturnNotPermitted',
                 ];
             }

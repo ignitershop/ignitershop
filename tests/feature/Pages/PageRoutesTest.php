@@ -61,6 +61,24 @@ final class PageRoutesTest extends DatabaseTestCase
         $this->assertInBody($this->get('page/platba'), '<title>Ako zaplatit</title>');
     }
 
+    public function testTheTitleSuffixFollowsTheCatalogRule(): void
+    {
+        setting('Shop.name', 'Klapak');
+        $long = str_repeat('Dlhy nazov ', 6);
+        $this->pages->create(['is_published' => true], [Locales::default() => ['title' => 'O obchode Klapak', 'body' => 'x']]);
+        $this->pages->create(['is_published' => true], [Locales::default() => ['title' => trim($long), 'body' => 'x']]);
+
+        // Already ends with the shop name: no second one
+        $this->assertInBody($this->get('page/o-obchode-klapak'), '<title>O obchode Klapak</title>');
+        // Too long with the shop name: the title alone, as for categories and products
+        $result = $this->get('page/' . url_title(trim($long), '-', true));
+        $result->assertOK();
+        $this->assertNotInBody($result, '| Klapak</title>');
+        // Cut to the title length, as the catalog does
+        $this->assertInBody($result, '<title>Dlhy nazov Dlhy nazov');
+        $this->assertInBody($result, '…</title>');
+    }
+
     public function testShowsAPublishedPageWithItsBodyEscaped(): void
     {
         $this->pages->create(['is_published' => true], [

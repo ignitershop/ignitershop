@@ -57,7 +57,13 @@ class DefaultMetaSuggester implements MetaSuggesterInterface
         return rtrim($cut, ' ,.;:-–|') . '…';
     }
 
-    protected function title(string $name, string $site, string $locale): string
+    /**
+     * "Name | Site" (the translatable `Catalog.seo.title`) when it fits $length
+     * characters, otherwise the name alone, cut at a word if even that is too
+     * long. Empty name: empty. Shared with other pages that are titled the
+     * same way (the CMS pages).
+     */
+    public static function titleWithSite(string $name, string $site, string $locale, int $length): string
     {
         if ($name === '') {
             return '';
@@ -66,12 +72,17 @@ class DefaultMetaSuggester implements MetaSuggesterInterface
         if ($site !== '') {
             $withSite = lang('Catalog.seo.title', [$name, $site], $locale);
 
-            if (mb_strlen($withSite) <= $this->config->titleLength) {
+            if (mb_strlen($withSite) <= $length) {
                 return $withSite;
             }
         }
 
-        return self::shorten($name, $this->config->titleLength);
+        return self::shorten($name, $length);
+    }
+
+    protected function title(string $name, string $site, string $locale): string
+    {
+        return self::titleWithSite($name, $site, $locale, $this->config->titleLength);
     }
 
     protected function description(MetaSubject $subject, string $name, string $site): string

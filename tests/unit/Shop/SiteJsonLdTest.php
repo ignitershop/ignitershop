@@ -47,7 +47,7 @@ final class SiteJsonLdTest extends CIUnitTestCase
 
     public function testLogoAndReturnPolicy(): void
     {
-        $data = SiteJsonLd::organization('Shop', 'https://shop.test/', ['countryCode' => 'sk'], [], 'https://shop.test/img/mail.png', 30);
+        $data = SiteJsonLd::organization('Shop', 'https://shop.test/', ['countryCode' => 'sk'], [], 'https://shop.test/img/mail.png', 30, 'SK');
 
         $this->assertSame('https://shop.test/img/mail.png', $data['logo']);
         $this->assertSame(30, $data['hasMerchantReturnPolicy']['merchantReturnDays']);
@@ -61,7 +61,11 @@ final class SiteJsonLdTest extends CIUnitTestCase
 
         $this->assertArrayNotHasKey('logo', $data);
         $this->assertArrayNotHasKey('hasMerchantReturnPolicy', $data);
-        $this->assertArrayNotHasKey('applicableCountry', SiteJsonLd::returnPolicy(14, ''));
+    }
+
+    public function testNoPolicyWithoutASellerCountry(): void
+    {
+        $this->assertArrayNotHasKey('hasMerchantReturnPolicy', SiteJsonLd::organization('Shop', 'https://shop.test/', ['countryCode' => 'SK'], [], '', 14, ''));
     }
 
     public function testALogoCannotBreakOutOfTheScriptElement(): void

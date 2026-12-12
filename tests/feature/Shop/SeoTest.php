@@ -245,6 +245,27 @@ final class SeoTest extends DatabaseTestCase
         $this->assertStringNotContainsString('data-product-specs', (string) $this->get('p/taska')->response()->getBody());
     }
 
+    public function testMadeToMeasureProductIsAnnouncedAsNotReturnable(): void
+    {
+        setting('Seller.countryCode', 'sk');
+        $productId = $this->product('Pero na mieru', 'Custom pen', 'PEN-M', 96);
+        $this->product('Obycajne pero', 'Plain pen', 'PEN-P', 96);
+        $this->db->table('products')->where('id', $productId)->update(['is_made_to_measure' => 1]);
+
+        $made  = $this->jsonLd((string) $this->get('p/pero-na-mieru')->response()->getBody());
+        $plain = $this->jsonLd((string) $this->get('p/obycajne-pero')->response()->getBody());
+
+        $this->assertSame(
+            ['@type' => 'MerchantReturnPolicy', 'applicableCountry' => 'SK', 'returnPolicyCategory' => 'https://schema.org/MerchantReturnNotPermitted'],
+            $made['offers'][0]['hasMerchantReturnPolicy'],
+        );
+        $this->assertArrayNotHasKey('hasMerchantReturnPolicy', $plain['offers'][0]);
+
+        // Google needs the country: without a seller country nothing is sent
+        setting('Seller.countryCode', '');
+        $this->assertArrayNotHasKey('hasMerchantReturnPolicy', $this->jsonLd((string) $this->get('p/pero-na-mieru')->response()->getBody())['offers'][0]);
+    }
+
     public function testJsonLdCannotBreakOutOfItsScript(): void
     {
         $this->product('Zlé </script><script>alert(1)</script> meno', 'Bad', 'BAD-1', 990);

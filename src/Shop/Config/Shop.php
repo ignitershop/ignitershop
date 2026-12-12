@@ -37,7 +37,9 @@ class Shop extends BaseConfig
     /**
      * Days a customer may return goods, as the search engines are told
      * (schema.org `hasMerchantReturnPolicy`), set in Settings › Shop.
-     * Products flagged "made to measure" are announced as not returnable.
+     * 0 (e.g. `shop.returnDays = 0` in .env) announces no policy. Products
+     * flagged "made to measure" are announced as not returnable, when the
+     * seller's country is set.
      */
     public int $returnDays = 14;
 

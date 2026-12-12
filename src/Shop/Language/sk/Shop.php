@@ -220,7 +220,7 @@ return [
             'name'          => 'Zobrazí sa v hlavičke webu, v titulku domovskej stránky, v e-mailoch, v administrácii a ako značka produktov vo feedoch.',
             'description'   => 'Krátky popis pre vyhľadávače (meta description domovskej stránky), ideálne do 160 znakov. Prázdne: „Online obchod <názov>.“',
             'homeTitle'     => 'Titulok domovskej stránky v karte prehliadača a vo výsledkoch vyhľadávania. Prázdne: samotný názov obchodu.',
-            'returnDays'    => 'Koľko dní môžu zákazníci vrátiť tovar; vyhľadávače ju zobrazia pri obchode (predvolene 14). Výrobky označené „Výrobok na mieru“ sa uvádzajú ako nevratné.',
+            'returnDays'    => 'Počet dní, počas ktorých môžu zákazníci vrátiť tovar; vyhľadávače ho zobrazia pri obchode (predvolene 14). Výrobky označené „Výrobok na mieru“ sa uvádzajú ako nevratné.',
             'logo'          => 'V hlavičke webu, na tmavom pruhu. Bez loga sa v hlavičke zobrazí názov obchodu.',
             'shareImage'    => 'V odkazoch na obchod zdieľaných na Facebooku, WhatsAppe a podobne, na stránkach bez vlastného obrázka (úvodná stránka, vyhľadávanie, stránky, produkty a kategórie bez obrázka). JPEG alebo PNG, najlepšie 1200 × 630 pixelov; niektoré aplikácie WebP nezobrazia. Prázdne: odkaz sa zobrazí bez obrázka.',
             'adminLogo'     => 'V bočnom paneli administrácie, ktorý je v svetlom režime svetlý a v tmavom tmavý. Bez neho sa zobrazí logo IgniterShop.',

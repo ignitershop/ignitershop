@@ -66,14 +66,16 @@ final class ProductJsonLdTest extends CIUnitTestCase
         $variants = [new VariantView(10, 'SKU-1', 'SKU-1', new PriceTag(2490), StockState::InStock)];
         $made     = new ProductView(1, 'Mug', 'mug', '', '', 'Mug', '', $variants, isMadeToMeasure: true);
 
-        $offer = ProductJsonLd::data($made, 'u', 'b', [], 'sk')['offers'][0];
+        $offer = ProductJsonLd::data($made, 'u', 'b', [], 'SK')['offers'][0];
 
         $this->assertSame(
             ['@type' => 'MerchantReturnPolicy', 'applicableCountry' => 'SK', 'returnPolicyCategory' => 'https://schema.org/MerchantReturnNotPermitted'],
             $offer['hasMerchantReturnPolicy'],
         );
 
-        $this->assertArrayNotHasKey('hasMerchantReturnPolicy', ProductJsonLd::data($this->product('Mug', ''), 'u', 'b')['offers'][0]);
+        $this->assertArrayNotHasKey('hasMerchantReturnPolicy', ProductJsonLd::data($this->product('Mug', ''), 'u', 'b', [], 'SK')['offers'][0]);
+        // No seller country: no policy, as Google requires one
+        $this->assertArrayNotHasKey('hasMerchantReturnPolicy', ProductJsonLd::data($made, 'u', 'b')['offers'][0]);
     }
 
     private function product(string $name, string $description): ProductView

@@ -25,6 +25,13 @@ final readonly class ShopSettings
     public const array FIELDS = ['name', 'description', 'homeTitle', 'returnDays', 'logo', 'shareImage', 'deliveryNote'];
 
     /**
+     * Fields a form may leave out; they are then kept as they are.
+     *
+     * @var list<string>
+     */
+    private const array OPTIONAL = ['homeTitle', 'returnDays'];
+
+    /**
      * A share image path: a PNG, WebP or JPEG under public/, never outside it
      * (not SVG: share networks do not show it).
      */
@@ -108,14 +115,22 @@ final readonly class ShopSettings
     }
 
     /**
-     * Days a customer may return goods (Settings › Shop, default 14).
+     * Days a customer may return goods: Settings › Shop, else
+     * `Shop::$returnDays` (`.env`). 0 means no return policy is announced.
      */
     public static function returnDays(): int
     {
-        $days = setting('Shop.returnDays');
-        $days = is_numeric($days) ? (int) $days : config(Shop::class)->returnDays;
+        $stored = setting('Shop.returnDays');
 
-        return $days > 0 ? $days : 14;
+        if (is_int($stored) && $stored > 0) {
+            return $stored;
+        }
+
+        if (is_string($stored) && ctype_digit($stored) && (int) $stored > 0) {
+            return (int) $stored;
+        }
+
+        return max(0, config(Shop::class)->returnDays);
     }
 
     /**
@@ -164,6 +179,11 @@ final readonly class ShopSettings
         $values = [];
 
         foreach ([...self::FIELDS, ...array_keys(self::ADMIN_FIELDS)] as $field) {
+            // A form without the newer inputs (an override) must not wipe them
+            if (in_array($field, self::OPTIONAL, true) && ! array_key_exists($field, $input)) {
+                continue;
+            }
+
             $value          = $input[$field] ?? '';
             $values[$field] = trim(is_scalar($value) ? (string) $value : '');
         }
@@ -172,8 +192,12 @@ final readonly class ShopSettings
             $values[$field] = ltrim($values[$field], '/');
         }
 
-        $values['description']  = (string) preg_replace('/\s+/u', ' ', $values['description']);
-        $values['homeTitle']    = (string) preg_replace('/\s+/u', ' ', $values['homeTitle']);
+        $values['description'] = (string) preg_replace('/\s+/u', ' ', $values['description']);
+
+        if (array_key_exists('homeTitle', $values)) {
+            $values['homeTitle'] = (string) preg_replace('/\s+/u', ' ', $values['homeTitle']);
+        }
+
         $values['deliveryNote'] = (string) preg_replace('/\s+/u', ' ', $values['deliveryNote']);
 
         return $values;

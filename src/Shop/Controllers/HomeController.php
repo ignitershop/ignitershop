@@ -35,6 +35,7 @@ class HomeController extends ShopController
                 url_to('home'),
                 $this->localeUrls()->alternates('home', array_fill_keys($this->localeUrls()->locales(), [])),
                 jsonLd: $this->jsonLd(),
+                socialTitle: (string) setting('Shop.name'),
             ),
             'products' => $products,
             'home'     => $this->content($categories, $products),
@@ -61,6 +62,7 @@ class HomeController extends ShopController
             site_url('search'),
             config(Mail::class)->emailTheme()['logo'],
             ShopSettings::returnDays(),
+            SellerSettings::homeCountry(),
         );
     }
 

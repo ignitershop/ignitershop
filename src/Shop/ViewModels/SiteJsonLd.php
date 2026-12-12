@@ -21,18 +21,19 @@ final class SiteJsonLd
      * @param list<string>               $sameAs     the shop's profiles on other sites (absolute https URLs, others are dropped)
      * @param string                     $searchUrl  the search page, without a query
      * @param string                     $logo       an absolute http(s) URL of a raster logo, empty for none
+     * @param string                     $country    the seller's ISO country (SellerSettings::homeCountry()), required for the return policy
      * @param int                        $returnDays days a customer may return goods, 0 for no policy
      *
      * @return list<string> the blocks, each encoded to be safe inside <script>; none while the shop has no name
      */
-    public static function blocks(string $name, string $url, array $seller, array $sameAs, string $searchUrl, string $logo = '', int $returnDays = 0): array
+    public static function blocks(string $name, string $url, array $seller, array $sameAs, string $searchUrl, string $logo = '', int $returnDays = 0, string $country = ''): array
     {
         if (trim($name) === '') {
             return [];
         }
 
         return [
-            json_encode(self::organization($name, $url, $seller, $sameAs, $logo, $returnDays), ProductJsonLd::FLAGS),
+            json_encode(self::organization($name, $url, $seller, $sameAs, $logo, $returnDays, $country), ProductJsonLd::FLAGS),
             json_encode(self::website($name, $url, $searchUrl), ProductJsonLd::FLAGS),
         ];
     }
@@ -43,7 +44,7 @@ final class SiteJsonLd
      *
      * @return array<string, mixed>
      */
-    public static function organization(string $name, string $url, array $seller, array $sameAs, string $logo = '', int $returnDays = 0): array
+    public static function organization(string $name, string $url, array $seller, array $sameAs, string $logo = '', int $returnDays = 0, string $country = ''): array
     {
         $field = static fn (string $key): string => trim((string) ($seller[$key] ?? ''));
 
@@ -81,8 +82,9 @@ final class SiteJsonLd
             $data['telephone'] = $field('phone');
         }
 
-        if ($returnDays > 0) {
-            $data['hasMerchantReturnPolicy'] = self::returnPolicy($returnDays, strtoupper($field('countryCode')));
+        // Google requires the country, so without one there is no policy
+        if ($returnDays > 0 && $country !== '') {
+            $data['hasMerchantReturnPolicy'] = self::returnPolicy($returnDays, $country);
         }
 
         $profiles = array_values(array_filter($sameAs, static fn (string $profile): bool => str_starts_with(strtolower($profile), 'https://') && filter_var($profile, FILTER_VALIDATE_URL) !== false));
@@ -95,16 +97,15 @@ final class SiteJsonLd
     }
 
     /**
-     * A finite return window of $days days; the country is left out when the
-     * seller has none set.
+     * A finite return window of $days days in the seller's country.
      *
      * @return array<string, mixed>
      */
     public static function returnPolicy(int $days, string $country): array
     {
         return [
-            '@type' => 'MerchantReturnPolicy',
-            ...($country !== '' ? ['applicableCountry' => $country] : []),
+            '@type'                => 'MerchantReturnPolicy',
+            'applicableCountry'    => $country,
             'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
             'merchantReturnDays'   => $days,
         ];
