@@ -278,7 +278,7 @@ final readonly class InvoiceSnapshot
         foreach ($items as $item) {
             $rate           = self::rate((string) $item->vat_rate);
             $weights[$rate] = ($weights[$rate] ?? 0) + $item->line_total_gross;
-            $lines[]        = self::line('item', $item->name, $item->sku, $item->variant_label, $item->quantity, $item->unit_price_gross, $rate, $item->line_total_gross, $item->line_vat);
+            $lines[]        = self::line('item', $item->name, $item->sku, $item->variant_label, $item->quantity, $item->unit_price_gross, $rate, $item->line_total_gross, $item->line_vat, $item->personalization);
         }
 
         // Highest rate first, as CartCalculator does, so the rounding cents
@@ -366,7 +366,7 @@ final readonly class InvoiceSnapshot
         $lines = [];
 
         foreach ($items as $item) {
-            $lines[] = self::line('item', $item->name, $item->sku, $item->variant_label, $item->quantity, $item->unit_price_gross, null, $item->line_total_gross, 0);
+            $lines[] = self::line('item', $item->name, $item->sku, $item->variant_label, $item->quantity, $item->unit_price_gross, null, $item->line_total_gross, 0, $item->personalization);
         }
 
         foreach ($this->extras($order) as [$kind, $name, $amount, $sign]) {
@@ -412,7 +412,7 @@ final readonly class InvoiceSnapshot
     /**
      * @return array<string, mixed>
      */
-    private static function line(string $kind, string $name, ?string $sku, ?string $variantLabel, int $quantity, int $unitPriceGross, ?string $rate, int $gross, int $vat): array
+    private static function line(string $kind, string $name, ?string $sku, ?string $variantLabel, int $quantity, int $unitPriceGross, ?string $rate, int $gross, int $vat, ?string $personalization = null): array
     {
         $net = $gross - $vat;
 
@@ -421,6 +421,7 @@ final readonly class InvoiceSnapshot
             'name'             => $name,
             'sku'              => $sku,
             'variant_label'    => $variantLabel,
+            'personalization'  => $personalization,
             'quantity'         => $quantity,
             'unit_code'        => self::UNIT_CODE,
             'unit_price_gross' => $unitPriceGross,

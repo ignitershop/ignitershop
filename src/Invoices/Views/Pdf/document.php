@@ -35,7 +35,7 @@ $family    = static fn (string $name): string => "'" . $name . "', 'DejaVu Sans'
 $bodyFont  = $family((string) $theme['pdfFont']);
 $titleFont = $family((string) $theme['pdfHeadingFont']);
 $cell      = 'padding: 5px 6px; border-bottom: 1px solid ' . $border . ';';
-$right     = $cell . ' text-align: right;';
+$right     = $cell . ' text-align: right; white-space: nowrap;';
 $head      = 'padding: 5px 6px; border-bottom: 2px solid ' . $accent . '; text-align: left; font-weight: bold; font-size: 8pt; color: ' . $muted . ';';
 $headRight = $head . ' text-align: right;';
 ?>
@@ -45,25 +45,26 @@ $headRight = $head . ' text-align: right;';
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <title><?= esc($invoice->number); ?></title>
     <style>
-        @page { margin: 36pt 40pt 56pt 40pt; }
+        @page { margin: 118pt 40pt 56pt 40pt; }
     </style>
 </head>
 <body style="font-family: <?= $bodyFont; ?>; font-size: 9pt; color: <?= $ink; ?>;">
-    <table style="width: 100%; border-collapse: collapse;">
+    <?php // Fixed: dompdf repeats it in the top margin of every page ?>
+    <table style="width: 100%; border-collapse: collapse; table-layout: fixed; position: fixed; top: -94pt; left: 0; right: 0; height: 80pt;" data-page-header>
         <tr>
-            <td style="vertical-align: top;">
+            <td style="width: 40%; height: 80pt; vertical-align: top; overflow: hidden;">
                 <?php if ($logo !== null) : ?>
-                    <img src="<?= esc($logo); ?>" alt="<?= esc($text($seller, 'name'), 'attr'); ?>" style="width: <?= (int) $theme['logoWidth']; ?>px; max-height: 60px;" data-logo>
+                    <img src="<?= esc($logo); ?>" alt="<?= esc($text($seller, 'name'), 'attr'); ?>" style="max-width: <?= (int) $theme['logoWidth']; ?>px; max-height: 60px;" data-logo>
                 <?php else : ?>
-                    <div style="font-family: <?= $titleFont; ?>; font-size: 14pt; font-weight: bold;"><?= esc($text($seller, 'company') !== '' ? $text($seller, 'company') : $text($seller, 'name')); ?></div>
+                    <div style="height: 60pt; overflow: hidden; font-family: <?= $titleFont; ?>; font-size: 13pt; font-weight: bold; line-height: 1.2;"><?= esc($text($seller, 'company') !== '' ? $text($seller, 'company') : $text($seller, 'name')); ?></div>
                 <?php endif; ?>
             </td>
-            <td style="vertical-align: top; text-align: right;">
-                <div style="font-family: <?= $titleFont; ?>; font-size: 18pt; font-weight: bold; color: <?= $accent; ?>;" data-title><?= esc($t($invoice->isCreditNote() ? 'creditNoteTitle' : 'invoiceTitle', [$invoice->number])); ?></div>
+            <td style="width: 60%; height: 80pt; vertical-align: top; text-align: right; overflow: hidden;">
+                <div style="font-family: <?= $titleFont; ?>; font-size: 16pt; font-weight: bold; color: <?= $accent; ?>; white-space: nowrap; overflow: hidden;" data-title><?= esc($t($invoice->isCreditNote() ? 'creditNoteTitle' : 'invoiceTitle', [$invoice->number])); ?></div>
                 <?php if ($preceding !== null) : ?>
-                    <div style="margin-top: 4px; color: <?= $muted; ?>;"><?= esc($t('references', [$text($preceding, 'number'), $date($preceding['issue_date'] ?? '')])); ?></div>
+                    <div style="margin-top: 3px; color: <?= $muted; ?>; white-space: nowrap; overflow: hidden;"><?= esc($t('references', [$text($preceding, 'number'), $date($preceding['issue_date'] ?? '')])); ?></div>
                 <?php endif; ?>
-                <div style="margin-top: 4px; color: <?= $muted; ?>;"><?= esc($t('order', [$text((array) ($data['order'] ?? []), 'number')])); ?></div>
+                <div style="margin-top: 3px; color: <?= $muted; ?>; white-space: nowrap; overflow: hidden;"><?= esc($t('order', [$text((array) ($data['order'] ?? []), 'number')])); ?></div>
             </td>
         </tr>
     </table>
@@ -156,6 +157,7 @@ $headRight = $head . ' text-align: right;';
                     <td style="<?= $cell; ?> width: 100%;">
                         <?= esc($text($line, 'name')); ?>
                         <?php if ($text($line, 'variant_label') !== '') : ?><br><span style="color: <?= $muted; ?>;"><?= esc($text($line, 'variant_label')); ?></span><?php endif; ?>
+                        <?php if ($text($line, 'personalization') !== '') : ?><br><span style="color: <?= $muted; ?>;" data-personalization><?= esc($t('personalization')); ?>: <?= nl2br(esc($text($line, 'personalization'))); ?></span><?php endif; ?>
                         <?php if ($text($line, 'sku') !== '') : ?><br><span style="color: <?= $muted; ?>; font-size: 7.5pt;"><?= esc($text($line, 'sku')); ?></span><?php endif; ?>
                     </td>
                     <td style="<?= $right; ?>"><?= esc($text($line, 'quantity')); ?> <?= esc($t('pieces')); ?></td>

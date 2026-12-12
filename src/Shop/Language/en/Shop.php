@@ -24,6 +24,8 @@ return [
         'cart'       => 'Cart',
         'cartCount'  => 'Items in cart: {0}',
         'menu'       => 'Menu',
+        'back'       => 'Back: ',
+        'help'       => 'Help',
         'skip'       => 'Skip to content',
     ],
     'breadcrumbs' => [
