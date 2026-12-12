@@ -21,7 +21,18 @@ final readonly class CategoryView
         public ?ImageView $image = null,
         // A section for businesses (or a category in one): prices without VAT
         public bool $business = false,
+        // The slugs from the top category down to this one ("home/kitchen"); the slug alone when empty
+        public string $path = '',
     ) {
+    }
+
+    /**
+     * The path of the storefront URL: see CategoryUrl.
+     */
+    public function urlPath(): string
+    {
+        // A view built by hand (a test, an add-on) has no tree to take a path from; a top category's path is its slug
+        return $this->path !== '' ? $this->path : $this->slug;
     }
 
     /**

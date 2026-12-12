@@ -16,6 +16,10 @@ Admin forms with translations use `enabled()`: the catalog, pages, discounts, pa
 
 Admin forms, tabs and notices name a language with `IgniterShop\Core\Libraries\LanguageNames::name($locale)`: its name from PHP's intl in the current language, with a capital first letter ("Slovak" in English, "Slovenčina" in Slovak). A second argument names it in another language. No language file lists the names, so every locale a shop adds gets one; without intl, or for a code intl does not know, the upper-cased code stands in.
 
+## Storefront URLs
+
+The default language has no prefix, the others live under `/<locale>/`. A product is `/p/<slug>`; a category is the path of its slugs from the top down, `/c/home/kitchen/pans`, each language using its own slugs (`/en/c/home/kitchen/pans`). Slugs are unique per language, so the last one finds the category; a path that is not its real one (the old flat `/c/pans`, a wrong parent, a category moved to another parent) redirects with 301 to the real one and keeps the query string. Build the link with `CategoryUrl::for()`.
+
 ## Missing translations
 
 - **Overview:** the settings page shows, per enabled language, how many records of each kind still lack a translation, with a progress bar and a link to fill them in. Products link to the product list filtered with `?missing=<locale>`.

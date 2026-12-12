@@ -21,6 +21,7 @@
 $row     = 'flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-muted';
 $chevron = '<svg class="size-4 shrink-0 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg>';
 $wishlistUrl = route_to('wishlist');
+$ariaOf      = static fn (bool $current, bool $active): string => $current ? ' aria-current="page"' : ($active ? ' aria-current="true"' : '');
 $isRight     = static fn (IgniterShop\Shop\ViewModels\MenuItem $item): bool => $item->side === IgniterShop\Shop\ViewModels\MenuItem::RIGHT;
 $mainItems   = array_values(array_filter($menu, static fn ($item): bool => ! $isRight($item)));
 $moreItems   = array_values(array_filter($menu, $isRight));
@@ -58,7 +59,7 @@ if ($mainItems === []) {
             <?php foreach ($mainItems as $item): ?>
                 <li class="menu-sheet-item border-b-2 border-line">
                     <?php if ($item->url !== null): ?>
-                        <a href="<?= esc($item->url); ?>" class="group/row flex items-center justify-between gap-4 py-4 font-display text-[1.75rem] leading-none tracking-[0.04em] uppercase transition-colors hover:text-accent-ink<?= $item->current ? ' text-accent-ink' : ''; ?>"<?= $item->current ? ' aria-current="page"' : ''; ?>>
+                        <a href="<?= esc($item->url); ?>" class="group/row flex items-center justify-between gap-4 py-4 font-display text-[1.75rem] leading-none tracking-[0.04em] uppercase transition-colors hover:text-accent-ink<?= $item->active || $item->current ? ' text-accent-ink' : ''; ?>"<?= $ariaOf($item->current, $item->active); ?>>
                             <span><?= esc($item->label); ?></span>
                             <span aria-hidden="true" class="font-sans text-xl transition-transform group-hover/row:translate-x-1">→</span>
                         </a>
@@ -69,7 +70,7 @@ if ($mainItems === []) {
                         <ul class="-mt-1 flex flex-wrap gap-2 pb-4">
                             <?php foreach ($item->children as $child): ?>
                                 <li>
-                                    <a href="<?= esc($child['url']); ?>" class="inline-flex rounded-full border-2 border-line bg-surface px-3.5 py-1.5 text-sm transition-colors hover:border-control<?= $child['current'] ? ' border-control font-bold' : ''; ?>"<?= $child['current'] ? ' aria-current="page"' : ''; ?>><?= esc($child['label']); ?></a>
+                                    <a href="<?= esc($child['url']); ?>" class="inline-flex rounded-full border-2 border-line bg-surface px-3.5 py-1.5 text-sm transition-colors hover:border-control<?= $child['current'] || ($child['active'] ?? false) ? ' border-control font-bold' : ''; ?>"<?= $ariaOf($child['current'], $child['active'] ?? false); ?>><?= esc($child['label']); ?></a>
                                 </li>
                             <?php endforeach; ?>
                         </ul>
@@ -81,7 +82,7 @@ if ($mainItems === []) {
             <ul class="mt-5 flex flex-wrap gap-2">
                 <?php foreach ($moreItems as $item): ?>
                     <?php if ($item->url !== null): ?>
-                        <li class="menu-sheet-item"><a href="<?= esc($item->url); ?>" class="inline-flex rounded-full border-2 border-line px-4 py-2 text-sm caps transition-colors hover:border-control<?= $item->current ? ' border-control text-accent-ink' : ''; ?>"<?= $item->current ? ' aria-current="page"' : ''; ?>><?= esc($item->label); ?></a></li>
+                        <li class="menu-sheet-item"><a href="<?= esc($item->url); ?>" class="inline-flex rounded-full border-2 border-line px-4 py-2 text-sm caps transition-colors hover:border-control<?= $item->active || $item->current ? ' border-control text-accent-ink' : ''; ?>"<?= $ariaOf($item->current, $item->active); ?>><?= esc($item->label); ?></a></li>
                     <?php endif; ?>
                 <?php endforeach; ?>
             </ul>
@@ -122,7 +123,7 @@ if ($mainItems === []) {
     </nav>
 </div>
 
-<?php // The menu button of small screens, at the bottom in the middle, within reach of either thumb ?>
+<?php // The menu button of small screens, at the bottom in the middle, within reach of either thumb; storefront.css sets its bottom offset (lifted above the consent banner), the utility here is the fallback ?>
 <button type="button" data-menu-button class="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 inline-flex -translate-x-1/2 size-14 items-center justify-center rounded-full bg-ink text-canvas shadow-[0_10px_24px_-8px_rgb(0_0_0/0.45)] transition-transform active:scale-95 active:-translate-x-1/2 lg:hidden"
         x-ref="menuButton" x-on:click="toggle" x-bind:aria-expanded="expanded" aria-expanded="false" aria-controls="site-menu">
     <span class="sr-only"><?= esc(lang('Shop.nav.menu')); ?></span>

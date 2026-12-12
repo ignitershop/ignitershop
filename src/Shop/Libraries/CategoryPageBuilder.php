@@ -27,10 +27,10 @@ final readonly class CategoryPageBuilder
     }
 
     /**
-     * A category URL; the default sort, page 1 and no filters stay out of
+     * A category URL from its path of slugs; the default sort, page 1 and no filters stay out of
      * the query.
      */
-    public static function url(string $slug, ProductSort $sort, int $page, ?ProductFilters $filters = null): string
+    public static function url(string $path, ProductSort $sort, int $page, ?ProductFilters $filters = null): string
     {
         $query = $filters?->toQuery() ?? [];
 
@@ -42,7 +42,7 @@ final readonly class CategoryPageBuilder
             $query['page'] = $page;
         }
 
-        return url_to('shop-category', $slug) . ($query === [] ? '' : '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986));
+        return CategoryUrl::fromPath($path) . ($query === [] ? '' : '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986));
     }
 
     /**
@@ -57,7 +57,7 @@ final readonly class CategoryPageBuilder
         $sortUrls = [];
 
         foreach (ProductSort::cases() as $option) {
-            $sortUrls[$option->value] = self::url($category->slug, $option, 1, $filters);
+            $sortUrls[$option->value] = self::url($category->urlPath(), $option, 1, $filters);
         }
 
         $breadcrumbs = Breadcrumbs::to(
@@ -72,9 +72,9 @@ final readonly class CategoryPageBuilder
             'meta' => new PageMeta(
                 $category->metaTitle,
                 $category->metaDescription,
-                self::url($category->slug, ProductSort::default(), $page),
+                self::url($category->urlPath(), ProductSort::default(), $page),
                 // Only the first page has a counterpart worth linking.
-                $page === 1 ? $this->localeUrls->alternates('shop-category', array_map(static fn (string $slug): array => [$slug], $this->catalog->categorySlugs($category->id))) : [],
+                $page === 1 ? $this->localeUrls->alternates('shop-category', array_map(static fn (string $path): array => [$path], $this->catalog->categoryPaths($category->id))) : [],
                 jsonLd: [$breadcrumbs->jsonLd()],
                 image: $category->image,
                 // A category without any product yet is no page to find
@@ -82,16 +82,18 @@ final readonly class CategoryPageBuilder
                 socialTitle: $category->name,
             ),
             'breadcrumbs' => $breadcrumbs,
-            'category'    => $category,
-            'pills'       => $this->pills($category, $locale),
-            'listing'     => $listing,
-            'filters'     => $filters,
-            'pagination'  => $pagination,
-            'sort'        => $sort,
-            'sortUrls'    => $sortUrls,
-            'clearUrl'    => self::url($category->slug, $sort, 1),
-            'previousUrl' => $pagination->hasPrevious() ? self::url($category->slug, $sort, $page - 1, $filters) : null,
-            'nextUrl'     => $pagination->hasNext() ? self::url($category->slug, $sort, $page + 1, $filters) : null,
+            // The header marks the sections above it
+            'menuCategoryId' => $category->id,
+            'category'       => $category,
+            'pills'          => $this->pills($category, $locale),
+            'listing'        => $listing,
+            'filters'        => $filters,
+            'pagination'     => $pagination,
+            'sort'           => $sort,
+            'sortUrls'       => $sortUrls,
+            'clearUrl'       => self::url($category->urlPath(), $sort, 1),
+            'previousUrl'    => $pagination->hasPrevious() ? self::url($category->urlPath(), $sort, $page - 1, $filters) : null,
+            'nextUrl'        => $pagination->hasNext() ? self::url($category->urlPath(), $sort, $page + 1, $filters) : null,
         ];
     }
 
@@ -122,10 +124,10 @@ final readonly class CategoryPageBuilder
             return [];
         }
 
-        $pills = [['label' => lang('Shop.category.all'), 'url' => url_to('shop-category', $parent->slug), 'current' => $parent === $category]];
+        $pills = [['label' => lang('Shop.category.all'), 'url' => CategoryUrl::for($parent), 'current' => $parent === $category]];
 
         foreach ($children as $child) {
-            $pills[] = ['label' => $child->name, 'url' => url_to('shop-category', $child->slug), 'current' => $child->id === $category->id];
+            $pills[] = ['label' => $child->name, 'url' => CategoryUrl::for($child), 'current' => $child->id === $category->id];
         }
 
         return $pills;

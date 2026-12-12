@@ -151,6 +151,10 @@ the top categories. It is stored as JSON in `Shop.menu` (`MenuSettings`). Withou
 header lists the top categories with their subcategories, as before. On small screens every
 entry is in the menu behind the button.
 
+On a category or product page the entry whose categories contain the page is marked as the
+section (`MenuItem::$active`, `aria-current="true"`); the page itself is `current`
+(`aria-current="page"`).
+
 The header sticks to the top; once the page scrolls it gets compact and casts a shadow
 (`siteHeader`, `data-scrolled`). `scroll-padding-top` keeps in-page targets below it.
 

@@ -396,7 +396,12 @@
     }
 
     /* The running band of the home page: two copies of the items slide
-       left forever; still for visitors who prefer less motion */
+       left forever; still for visitors who prefer less motion. Each copy
+       lists the items until it is wider than any screen (home.php), so the
+       band is always full. --marquee-duration is set from the measured
+       width (shop-ui.js) for a constant speed of about 50 px/s; the value
+       here is the fallback without JavaScript: 60 s suits a track of about
+       3000 px, so a longer band is faster and a shorter one slower */
     .marquee {
         display: flex;
         overflow: hidden;
@@ -409,10 +414,11 @@
         align-items: center;
         gap: 2rem;
         padding-right: 2rem;
-        animation: shop-marquee 40s linear infinite;
+        animation: shop-marquee var(--marquee-duration, 60s) linear infinite;
     }
 
-    .marquee:hover .marquee-track {
+    .marquee:hover .marquee-track,
+    .marquee:focus-within .marquee-track {
         animation-play-state: paused;
     }
 
@@ -422,12 +428,14 @@
         }
 
         .marquee-track {
+            flex-shrink: 1;
             flex-wrap: wrap;
             justify-content: center;
             animation: none;
         }
 
-        .marquee-track[aria-hidden="true"] {
+        .marquee-track[aria-hidden="true"],
+        .marquee-repeat {
             display: none;
         }
     }
@@ -1096,6 +1104,25 @@
  */
 html:not([data-menu-open]) body:has(main :is(textarea, select, input:is([type="text"], [type="email"], [type="tel"], [type="number"], [type="search"], [type="url"], [type="password"], :not([type]))):focus) [data-menu-button] {
     display: none;
+}
+
+/*
+ * The consent banner (IgniterShop\Consent) is fixed to the bottom and not
+ * modal, so the floating menu button is lifted above it while it is shown.
+ * consent.js sets --consent-banner-h on <html> to the banner's height (a
+ * ResizeObserver) and removes it when the banner is gone. While the banner
+ * is on the page and the property is not set (no JavaScript), the button is
+ * lifted by an estimate, --consent-banner-guess. The lift is capped so the
+ * button stays on screen in landscape. Unlayered, like the rule above, to win
+ * over the button's own `bottom-*` utility (which stays as the fallback for a
+ * stylesheet built without this rule).
+ */
+body:has([data-consent-banner]) {
+    --consent-banner-guess: 11rem;
+}
+
+[data-menu-button] {
+    bottom: min(calc(1rem + env(safe-area-inset-bottom) + var(--consent-banner-h, var(--consent-banner-guess, 0px))), calc(100dvh - 4.5rem));
 }
 
 /* The full-screen menu of small screens (IgniterShop\Shop\Views\Shop\_mobile_menu):

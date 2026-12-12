@@ -63,9 +63,11 @@ final readonly class ProductPageBuilder
             ),
             'product' => $product,
             // Quantity prices for the live "at N pcs" line
-            'tierData'     => $product->tierData(),
-            'breadcrumbs'  => $breadcrumbs,
-            'manufacturer' => Manufacturer::fromSeller((new SellerSettings())->all(), $locale),
+            'tierData'    => $product->tierData(),
+            'breadcrumbs' => $breadcrumbs,
+            // The header marks the sections above it
+            'menuCategoryId' => $primary,
+            'manufacturer'   => Manufacturer::fromSeller((new SellerSettings())->all(), $locale),
             // The Cart domain owns the cart-add route; until it is
             // installed the form is shown disabled.
             'cartEnabled' => route_to('cart-add') !== false,
