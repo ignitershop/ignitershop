@@ -6,6 +6,7 @@ namespace IgniterShop\Account\Config;
 
 use IgniterShop\Account\Cells\AdminCustomerActions;
 use IgniterShop\Account\Cells\DashboardAddresses;
+use IgniterShop\Account\Cells\GuestAccountCard;
 use IgniterShop\Account\Filters\AccountThrottle;
 
 /**
@@ -31,7 +32,8 @@ final class Registrar
 
     /**
      * The GDPR export and erasure buttons on the admin customer detail and
-     * the default addresses on the account dashboard, see
+     * the default addresses on the account dashboard and the guest's
+     * "create an account" card on the order page, see
      * IgniterShop\Core\Config\Slots.
      *
      * @return array{cells: list<array{slot: string, cell: string, order: int}>}
@@ -41,6 +43,7 @@ final class Registrar
         return [
             'cells' => [
                 ['slot' => 'customers.admin.actions', 'cell' => AdminCustomerActions::class . '::admin', 'order' => 10],
+                ['slot' => 'orders.shop.show', 'cell' => GuestAccountCard::class . '::shop', 'order' => 30],
                 ['slot' => 'account.dashboard', 'cell' => DashboardAddresses::class . '::dashboard', 'order' => 15],
             ],
         ];

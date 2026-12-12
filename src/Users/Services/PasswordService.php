@@ -6,6 +6,7 @@ namespace IgniterShop\Users\Services;
 
 use CodeIgniter\Events\Events;
 use CodeIgniter\Shield\Entities\User;
+use IgniterShop\Users\Libraries\PasswordlessAccount;
 use IgniterShop\Users\Models\UserModel;
 
 /**
@@ -41,6 +42,7 @@ final readonly class PasswordService
         $user->setPassword($password);
         $this->users->save($user);
         $user->undoForcePasswordReset();
+        PasswordlessAccount::clear($user);
 
         Events::trigger(self::EVENT, $user);
     }
@@ -53,6 +55,7 @@ final readonly class PasswordService
     {
         $user->setPassword($password);
         $this->users->save($user);
+        PasswordlessAccount::clear($user);
 
         Events::trigger(self::CHANGED_EVENT, $user);
     }

@@ -48,7 +48,7 @@ public static function Slots(): array
 | Slot | Page | Parameters | Cells |
 |---|---|---|---|
 | `orders.admin.show` | admin order detail, side column | `order` (`Order`) | Invoices: documents and "issue now" (10); Returns: withdrawal and complaints (20) |
-| `orders.shop.show` | the customer's order page, after the order | `order` (`Order`) | Invoices: download links (10); Returns: withdrawal button and complaints (20) |
+| `orders.shop.show` | the customer's order page, after the order | `order` (`Order`) | Invoices: download links (10); Returns: withdrawal button and complaints (20); Account: "Create an account" for a guest (30) |
 | `orders.mail.item` | the item rows of the order confirmation e-mail, under the item's name, its variant label and the platform's own personalisation line | `order` (`Order`), `item` (`OrderItem`) | none (an add-on's line for the item, e.g. a delivery estimate; it cannot hide or restyle the built-in variant label and personalisation lines, so it should not repeat them; inline styles only, `''` for an item it has nothing for) |
 | `catalog.admin.product` | admin product edit, under the name | `productId` (`int`) | Wishlist: "on N wishlists" (10) |
 | `shop.product.details` | storefront product page, above the buy box (after the short description and the made-to-measure notice) | `product` (`ProductPageContext`) | none (a package's call to action, e.g. a link to its request form) |
