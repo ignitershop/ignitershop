@@ -124,6 +124,44 @@ final class PruneInactiveUsersCommandTest extends DatabaseTestCase
         yield 'null' => [null];
     }
 
+    public function testTheDeleteChecksEachAccountAgain(): void
+    {
+        $users     = model(UserModel::class, false);
+        $activated = $this->user(false);
+        $staff     = $this->user(false);
+        $plain     = $this->user(false);
+        $ids       = [(int) $activated->id, (int) $staff->id, (int) $plain->id];
+
+        // Changed after the accounts were found
+        $activated->activate();
+        $staff->addGroup('admin');
+
+        $this->assertSame([(int) $plain->id], $users->deleteInactive($ids, 1));
+        $this->seeInDatabase('users', ['id' => $activated->id]);
+        $this->seeInDatabase('users', ['id' => $staff->id]);
+        $this->dontSeeInDatabase('users', ['id' => $plain->id]);
+    }
+
+    public function testDeletesTheLoginRecordsOfDeletedAccounts(): void
+    {
+        Time::setTestNow('2026-01-01 10:00:00');
+        $old  = $this->user(false);
+        $kept = $this->user(true);
+
+        $logins = db_connect()->table(config(Auth::class)->tables['logins']);
+        $now    = Time::now()->toDateTimeString();
+
+        foreach ([[$old, $old->id], [$old, null], [$kept, $kept->id]] as [$user, $userId]) {
+            $logins->insert(['ip_address' => '0.0.0.0', 'id_type' => 'email_password', 'identifier' => $user->email, 'user_id' => $userId, 'date' => $now, 'success' => 0]);
+        }
+
+        Time::setTestNow('2026-02-01 10:00:00');
+        command('users:prune-inactive');
+
+        $this->dontSeeInDatabase('auth_logins', ['identifier' => $old->email]);
+        $this->seeInDatabase('auth_logins', ['identifier' => $kept->email]);
+    }
+
     public function testDaysOption(): void
     {
         Time::setTestNow('2026-01-01 10:00:00');

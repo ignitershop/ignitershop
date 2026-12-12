@@ -13,6 +13,7 @@ use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Entities\UserIdentity;
 use CodeIgniter\Shield\Exceptions\RuntimeException;
 use CodeIgniter\Shield\Models\UserIdentityModel;
+use IgniterShop\Users\Libraries\ActivationAttempts;
 use IgniterShop\Users\Libraries\AuthMailThrottle;
 use Override;
 
@@ -22,12 +23,13 @@ use Override;
  *
  * - a code is valid for Auth::$emailActivateLifetime seconds;
  * - Auth::$emailActivateMaxAttempts wrong tries discard it, and the user
- *   has to request a new one. The tries are counted per user, not per
- *   session, and only a mailed code starts the count over, so logging in
- *   again or a code Shield creates without sending it gives no new tries;
+ *   has to request a new one. The tries are counted per user in the
+ *   database (ActivationAttempts), not per session, and only a mailed code
+ *   starts the count over, so logging in again or a code Shield creates
+ *   without sending it gives no new tries;
  * - a new code is mailed only as often as AuthMailThrottle allows
- *   activation codes to the address. Otherwise the page is the same but no mail is sent and the
- *   current code stays.
+ *   activation codes to the address. Otherwise the page is the same but
+ *   no mail is sent and the current code stays.
  *
  * @internal
  */
@@ -47,7 +49,7 @@ final class ExpiringEmailActivator extends EmailActivator
 
         $page = parent::show();
 
-        cache()->delete($this->attemptsKey($user));
+        (new ActivationAttempts())->reset((int) $user->id);
 
         return $page;
     }
@@ -86,7 +88,12 @@ final class ExpiringEmailActivator extends EmailActivator
             return redirect()->route('auth-action-show')->with('error', lang('Users.activation.expired'));
         }
 
-        if ($this->attempts($user) >= (int) setting('Auth.emailActivateMaxAttempts')) {
+        // The try is taken before the code is checked, so requests at once
+        // cannot share the last one
+        $max   = (int) setting('Auth.emailActivateMaxAttempts');
+        $tries = (new ActivationAttempts())->take((int) $user->id, $max);
+
+        if ($tries === null) {
             return $this->discard($user);
         }
 
@@ -95,30 +102,18 @@ final class ExpiringEmailActivator extends EmailActivator
         if (! is_string($token) || trim($token) === '') {
             session()->setFlashdata('error', lang('Auth.invalidActivateToken'));
 
-            return $this->failedAttempt($user) ?? $this->view(setting('Auth.views')['action_email_activate_show']);
+            return $tries < $max ? $this->view(setting('Auth.views')['action_email_activate_show']) : $this->discard($user);
         }
 
         $response = parent::verify($request);
 
         if ($this->authenticator()->isPending()) {
-            return $this->failedAttempt($user) ?? $response;
+            return $tries < $max ? $response : $this->discard($user);
         }
 
-        cache()->delete($this->attemptsKey($user));
+        (new ActivationAttempts())->reset((int) $user->id);
 
         return $response;
-    }
-
-    /**
-     * Counts a wrong code. Returns a redirect once the code is used up.
-     */
-    private function failedAttempt(User $user): ?RedirectResponse
-    {
-        $attempts = $this->attempts($user) + 1;
-
-        cache()->save($this->attemptsKey($user), $attempts, DAY);
-
-        return $attempts < (int) setting('Auth.emailActivateMaxAttempts') ? null : $this->discard($user);
     }
 
     /**
@@ -129,16 +124,6 @@ final class ExpiringEmailActivator extends EmailActivator
         model(UserIdentityModel::class)->deleteIdentitiesByType($user, $this->getType());
 
         return redirect()->route('auth-action-show')->with('error', lang('Users.activation.tooManyAttempts'));
-    }
-
-    private function attempts(User $user): int
-    {
-        return (int) cache($this->attemptsKey($user));
-    }
-
-    private function attemptsKey(User $user): string
-    {
-        return 'email-activate-attempts-' . $user->id;
     }
 
     private function expired(UserIdentity $identity): bool

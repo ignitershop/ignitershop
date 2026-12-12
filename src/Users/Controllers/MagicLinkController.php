@@ -17,6 +17,7 @@ use IgniterShop\Users\Libraries\AuthMailThrottle;
 use IgniterShop\Users\Libraries\StaffInviteMailer;
 use IgniterShop\Users\Models\RememberModel;
 use Override;
+use RuntimeException;
 
 /**
  * Shield's magic-link login, with these changes to requesting a link:
@@ -83,6 +84,11 @@ class MagicLinkController extends ShieldMagicLinkController
 
         if ($user instanceof User && ! $user->isActivated()) {
             $this->activateWithNewPassword($user);
+
+            // A fresh login: nothing pending from earlier in this browser
+            // carries over into it
+            session()->remove(setting('Auth.sessionConfig')['field']);
+            session()->regenerate(true);
         }
 
         return parent::verify();
@@ -146,6 +152,9 @@ class MagicLinkController extends ShieldMagicLinkController
      */
     private function activateWithNewPassword(User $user): void
     {
+        $db = db_connect(config('Auth')->DBGroup);
+        $db->transStart();
+
         model(UserIdentityModel::class)->deleteIdentitiesByType($user, Session::ID_TYPE_EMAIL_ACTIVATE);
         model(RememberModel::class, false)->purgeRememberTokens($user);
 
@@ -153,6 +162,12 @@ class MagicLinkController extends ShieldMagicLinkController
         $this->provider->save($user);
         $user->activate();
         $user->forcePasswordReset();
+
+        $db->transComplete();
+
+        if (! $db->transStatus()) {
+            throw new RuntimeException('The account could not be activated.');
+        }
     }
 
     private function hasPendingInvite(User $user): bool

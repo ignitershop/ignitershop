@@ -33,7 +33,7 @@ The storefront is at `/`, the admin at `/admin`. Until the shop builds its own C
 php spark staff:create you@example.com [--group superadmin|admin]
 ```
 
-It prints a one-time password; the first login asks for a new one. Staff confirm every login with a code sent by e-mail, so configure mail first (`email.*` in `.env` or Settings › E-mail, see [Mail](mail.md)). Further staff are invited from the admin, under Staff.
+It prints a one-time password; the first login asks for a new one. Staff confirm every login with a code sent by e-mail, so configure mail first (`email.*` in `.env` or Settings › E-mail, see [Mail](mail.md)). Further staff are invited from the admin, under Staff. An invite needs an address without an account: one that registered in the shop but was never activated blocks the invite until `users:prune-inactive` deletes it (after `Auth::$inactiveAccountDays` days), or until it is activated.
 
 ## Make it yours
 

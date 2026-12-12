@@ -13,6 +13,7 @@ use CodeIgniter\Shield\Models\RememberModel as ShieldRememberModel;
 use CodeIgniter\Shield\Models\UserIdentityModel;
 use CodeIgniter\Test\FeatureTestTrait;
 use CodeIgniter\Test\Mock\MockEmail;
+use CodeIgniter\Test\Mock\MockSession;
 use CodeIgniter\Test\TestResponse;
 use Config\Email;
 use IgniterShop\Customers\Models\CustomerModel;
@@ -121,6 +122,24 @@ final class ActivationPasswordTest extends DatabaseTestCase
         $linked = $this->openLoginLink();
 
         $this->assertActivatedWithNewPassword($registering, $linked);
+    }
+
+    public function testALoginLinkStartsAFreshLoginInTheSameBrowser(): void
+    {
+        $browser = [];
+        $this->register($browser);
+        $field = setting('Auth.sessionConfig')['field'];
+        $this->assertArrayHasKey('auth_action', $browser[$field]);
+
+        $this->postIn($browser, 'login/magic-link', ['email' => self::EMAIL]);
+        $this->getIn($browser, 'login/verify-magic-link?token=' . $this->loginToken($this->user()))->assertRedirect();
+
+        $session = session();
+        $this->assertInstanceOf(MockSession::class, $session);
+        $this->assertTrue($session->didRegenerate);
+        $this->assertArrayNotHasKey('auth_action', $browser[$field] ?? []);
+        $this->assertTrue($this->loggedIn($browser));
+        $this->assertTrue($this->user()->requiresPasswordReset());
     }
 
     public function testARememberMeTokenDoesNotOutliveTheActivation(): void

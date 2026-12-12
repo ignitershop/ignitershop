@@ -64,17 +64,23 @@ final class PruneInactiveUsers extends BaseCommand
             return EXIT_SUCCESS;
         }
 
-        $db = db_connect();
+        $db = db_connect(config('Auth')->DBGroup);
         $db->transStart();
-        $deleted = $users->deleteForGood($ids);
+        $deleted = $users->deleteInactive($ids);
 
-        foreach ($ids as $id) {
+        foreach ($deleted as $id) {
             Events::trigger(self::EVENT, $id);
         }
 
         $db->transComplete();
 
-        CLI::write(lang('Users.prune.done', [$deleted, (int) $days]), 'green');
+        if (! $db->transStatus()) {
+            CLI::error(lang('Users.prune.failed'));
+
+            return EXIT_ERROR;
+        }
+
+        CLI::write(lang('Users.prune.done', [count($deleted), (int) $days]), 'green');
 
         return EXIT_SUCCESS;
     }
