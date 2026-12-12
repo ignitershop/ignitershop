@@ -51,11 +51,25 @@ final class FixedRatesTest extends DatabaseTestCase
 
     public function testCountryListIsUsedAsIs(): void
     {
-        $this->method('nordic', ['countries' => '["se","NO"]', 'price_gross' => 900]);
+        $this->method('nordic', ['countries' => '["SE","NO"]', 'price_gross' => 900]);
 
         $countries = array_map(static fn (FixedRate $rate): string => $rate->countryCode, (new ShippingService())->fixedRates(''));
 
         $this->assertSame(['SK', 'SE', 'NO'], $countries);
+    }
+
+    public function testCountriesTheCheckoutDoesNotOfferAreLeftOut(): void
+    {
+        $this->method('nordic', ['countries' => '["SE","NO","SK"]', 'price_gross' => 900]);
+        $this->method('anywhere', ['countries' => null, 'price_gross' => 700]);
+
+        $service = new ShippingService();
+
+        $this->assertSame([['SK', 490, 6000], ['SK', 900, null], ['SK', 700, null]], $this->plain($service->fixedRates('SK', ['SK'])));
+        $this->assertSame([['SE', 900, null], ['NO', 900, null]], $this->plain($service->fixedRates('SK', ['SE', 'NO'])));
+        // The home country is not offered: a method that ships anywhere has no country left
+        $this->assertSame([['SE', 900, null]], $this->plain($service->fixedRates('SK', ['SE'])));
+        $this->assertSame([], $service->fixedRates('SK', []));
     }
 
     public function testInvalidCountryCodesAreDropped(): void

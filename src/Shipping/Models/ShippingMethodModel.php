@@ -66,6 +66,20 @@ class ShippingMethodModel extends Model
     }
 
     /**
+     * Active methods in display order, without their names, for callers
+     * that only need the prices and limits.
+     *
+     * @return list<ShippingMethod>
+     */
+    public function findActiveWithoutTranslations(): array
+    {
+        return $this->where('is_active', 1)
+            ->orderBy('position', 'ASC')
+            ->orderBy('id', 'ASC')
+            ->findAll();
+    }
+
+    /**
      * Every method, active or not, with all translations, for the admin.
      *
      * @return list<ShippingMethod>

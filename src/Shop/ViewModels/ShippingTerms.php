@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace IgniterShop\Shop\ViewModels;
 
-use IgniterShop\Orders\Config\Orders as OrdersConfig;
+use IgniterShop\Core\Libraries\OfferedCountries;
 use IgniterShop\Shipping\Data\FixedRate;
 use IgniterShop\Shipping\Services\ShippingService;
 
@@ -30,8 +30,10 @@ final readonly class ShippingTerms
      */
     public static function current(string $homeCountry): self
     {
-        $days = OrdersConfig::current()->shipWithinWorkingDays;
+        // Orders › Settings, stored by codeigniter4/settings (the config default behind it): empty or 0 is off
+        $days = setting('Orders.shipWithinWorkingDays');
+        $days = is_numeric($days) && (int) $days > 0 ? (int) $days : null;
 
-        return new self((new ShippingService())->fixedRates($homeCountry), $days !== null && $days > 0 ? $days : null);
+        return new self((new ShippingService())->fixedRates($homeCountry, OfferedCountries::current($homeCountry)), $days);
     }
 }

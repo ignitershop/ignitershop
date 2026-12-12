@@ -78,7 +78,7 @@ final class ShippingDetailsJsonLdTest extends CIUnitTestCase
 
         $this->assertSame([
             '@type'        => 'ShippingDeliveryTime',
-            'handlingTime' => ['@type' => 'QuantitativeValue', 'minValue' => 0, 'maxValue' => 2, 'unitCode' => 'DAY'],
+            'handlingTime' => ['@type' => 'QuantitativeValue', 'minValue' => 1, 'maxValue' => 2, 'unitCode' => 'DAY'],
         ], $details[0]['deliveryTime']);
         $this->assertArrayNotHasKey('transitTime', $details[0]['deliveryTime']);
     }
@@ -96,9 +96,13 @@ final class ShippingDetailsJsonLdTest extends CIUnitTestCase
 
         $withLead = ShippingDetailsJsonLd::for($terms, $this->variant(StockState::MadeToOrder, 10), 2490, 'EUR');
         $without  = ShippingDetailsJsonLd::for($terms, $this->variant(StockState::MadeToOrder), 2490, 'EUR');
+        $none     = ShippingDetailsJsonLd::for(new ShippingTerms([new FixedRate('SK', 490)]), $this->variant(StockState::MadeToOrder), 2490, 'EUR');
 
         $this->assertSame(10, $withLead[0]['deliveryTime']['handlingTime']['maxValue']);
-        $this->assertArrayNotHasKey('deliveryTime', $without[0]);
+        $this->assertSame(1, $withLead[0]['deliveryTime']['handlingTime']['minValue']);
+        // As the order page counts: without a lead time, the shop-wide days
+        $this->assertSame(2, $without[0]['deliveryTime']['handlingTime']['maxValue']);
+        $this->assertArrayNotHasKey('deliveryTime', $none[0]);
     }
 
     public function testNoDeliveryTimeForGoodsThatDoNotShipFromStock(): void
@@ -111,7 +115,11 @@ final class ShippingDetailsJsonLdTest extends CIUnitTestCase
 
         $personalized = new VariantView(10, 'SKU-1', 'SKU-1', new PriceTag(2490), StockState::InStock, personalized: true);
 
-        $this->assertArrayNotHasKey('deliveryTime', ShippingDetailsJsonLd::for($terms, $personalized, 2490, 'EUR')[0]);
+        $details = ShippingDetailsJsonLd::for($terms, $personalized, 2490, 'EUR');
+
+        // A personalised variant still has a rate, only no delivery time
+        $this->assertSame('4.90', $details[0]['shippingRate']['value']);
+        $this->assertArrayNotHasKey('deliveryTime', $details[0]);
     }
 
     public function testOffersCarryShippingDetailsOnlyWhenTermsAreGiven(): void

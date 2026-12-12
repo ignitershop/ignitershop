@@ -108,17 +108,18 @@ final readonly class ShippingService
      * and only a method without an order value or weight limit, which
      * would make the price depend on the cart. A method that ships
      * anywhere is stated for the home country only; without one it is
-     * left out.
+     * left out. Countries the checkout does not offer are left out too.
      *
-     * @param string $homeCountry ISO 3166-1 alpha-2, '' for none
+     * @param string            $homeCountry ISO 3166-1 alpha-2, '' for none
+     * @param list<string>|null $offered     the countries the shop sells to (Core\Libraries\OfferedCountries), null for every country
      *
      * @return list<FixedRate>
      */
-    public function fixedRates(string $homeCountry = ''): array
+    public function fixedRates(string $homeCountry = '', ?array $offered = null): array
     {
         $rates = [];
 
-        foreach ($this->methods->findActive() as $method) {
+        foreach ($this->methods->findActiveWithoutTranslations() as $method) {
             if ($method->minOrderGross() !== null || $method->maxOrderGross() !== null || $method->maxWeightGrams() !== null) {
                 continue;
             }
@@ -133,12 +134,8 @@ final readonly class ShippingService
                 continue;
             }
 
-            $countries = $method->countries() ?? ($homeCountry === '' ? [] : [$homeCountry]);
-
-            foreach ($countries as $country) {
-                $country = strtoupper($country);
-
-                if (preg_match('/\A[A-Z]{2}\z/', $country) === 1) {
+            foreach ($method->countries() ?? ($homeCountry === '' ? [] : [$homeCountry]) as $country) {
+                if (preg_match('/\A[A-Z]{2}\z/', $country) === 1 && ($offered === null || in_array($country, $offered, true))) {
                     $rates[] = new FixedRate($country, $method->priceGross(), $method->freeFromGross());
                 }
             }
