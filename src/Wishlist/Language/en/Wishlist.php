@@ -7,7 +7,7 @@ return [
     'removed' => 'The product was removed from your wishlist.',
     'errors'  => [
         'productUnavailable' => 'This product cannot be saved to your wishlist.',
-        'full'               => 'Your wishlist can hold at most {0} products. Remove one first.',
+        'full'               => 'Your wishlist can hold at most {0, plural, one {# product} other {# products}}. Remove one first.',
         'signIn'             => 'Sign in to save products to your wishlist.',
         'tooMany'            => 'Too many changes at once. Please try again in a moment.',
     ],
@@ -141,6 +141,6 @@ return [
     ],
     'prune' => [
         'invalidDays' => 'The number of days must be a positive whole number.',
-        'done'        => 'Guest wishlists deleted: {0} (unchanged for {1} days).',
+        'done'        => 'Guest wishlists deleted: {0} (unchanged for {1, plural, one {# day} other {# days}}).',
     ],
 ];

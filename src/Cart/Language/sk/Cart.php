@@ -130,7 +130,7 @@ return [
         'fixedQuantity'      => 'Množstvo cenovej ponuky na mieru nie je možné meniť.',
     ],
     'prune' => [
-        'done'        => 'Odstránených košíkov: {0} (bez objednávky, nezmenené {1} dní).',
+        'done'        => 'Odstránených košíkov: {0} (bez objednávky, bez zmeny aspoň {1, plural, one {# deň} few {# dni} other {# dní}}).',
         'invalidDays' => 'Počet dní musí byť celé číslo väčšie ako 0.',
     ],
     'reminder' => [

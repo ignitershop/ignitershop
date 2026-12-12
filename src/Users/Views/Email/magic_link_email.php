@@ -9,7 +9,8 @@ $link = url_to('verify-magic-link') . '?token=' . urlencode($token);
 <?= $this->section('customer'); ?>1<?= $this->endSection(); ?>
 
 <?= $this->section('content'); ?>
-<p style="margin: 0 0 24px;"><?= esc(lang('Users.magicLinkMailBody', [setting('Auth.magicLinkLifetime') / 60])); ?></p>
+<?php // The lifetime is rounded up to whole minutes, the plural needs a whole number. ?>
+<p style="margin: 0 0 24px;"><?= esc(lang('Users.magicLinkMailBody', [(int) ceil(setting('Auth.magicLinkLifetime') / 60)])); ?></p>
 <?php $theme = config('Mail')->emailTheme(); ?>
 <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin: 0 auto;">
     <tr>

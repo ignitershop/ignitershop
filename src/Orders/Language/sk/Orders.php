@@ -39,7 +39,7 @@ return [
         'line_total'       => 'Spolu',
         'subtotal'         => 'Tovar',
         'shipping'         => 'Doprava',
-        'free'             => 'Zadarmo',
+        'free'             => 'zadarmo',
         'payment_fee'      => 'Poplatok za platbu',
         'discount'         => 'Zľava',
         'total'            => 'Spolu',
@@ -387,7 +387,7 @@ return [
         'confirmDelete' => 'Zmazať túto poznámku?',
         'deleted'       => 'Poznámka bola zmazaná.',
         'empty'         => 'Napíšte poznámku.',
-        'tooLong'       => 'Poznámka môže mať najviac {0} znakov.',
+        'tooLong'       => 'Poznámka môže mať najviac {0, plural, one {# znak} few {# znaky} other {# znakov}}.',
         'notYours'      => 'Zmazať môžete iba vlastné poznámky.',
     ],
     'timeline' => [
