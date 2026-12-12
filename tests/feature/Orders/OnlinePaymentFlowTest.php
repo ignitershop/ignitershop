@@ -21,6 +21,7 @@ use IgniterShop\Testing\Orders\OrderFixtures;
 use IgniterShop\Testing\Orders\SignsUrls;
 use IgniterShop\Testing\Payments\FakeGateway;
 use IgniterShop\Testing\Payments\OnlineGatewayFixtures;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The customer's side of an online payment and the gateway's notification,
@@ -158,6 +159,42 @@ final class OnlinePaymentFlowTest extends DatabaseTestCase
             ->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
         $page->assertSee(lang('Orders.online.result.paid'));
         $page->assertDontSee('data-pay-online');
+
+        // Paid: Cart, Checkout, Confirmation, all done, and no Payment step.
+        $body  = (string) $page->response()->getBody();
+        $steps = substr($body, (int) strpos($body, 'data-order-steps'), 1500);
+        $steps = substr($steps, 0, (int) strpos($steps, '</nav>'));
+        $this->assertSame(3, substr_count($steps, '<li'));
+        $this->assertSame(3, substr_count($steps, '✓'));
+        $this->assertStringNotContainsString(lang('Cart.steps.payment'), $steps);
+        $this->assertStringNotContainsString('aria-current', $steps);
+    }
+
+    #[DataProvider('provideComingBackWithoutPayingKeepsPaymentAsTheCurrentStep')]
+    public function testComingBackWithoutPayingKeepsPaymentAsTheCurrentStep(string $result): void
+    {
+        $order = $this->startedOrder();
+
+        $page = $this->withSession(['paymentResult' => $result, '__ci_vars' => ['paymentResult' => 'new']])
+            ->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $body  = (string) $page->response()->getBody();
+        $steps = substr($body, (int) strpos($body, 'data-order-steps'), 2000);
+        $steps = substr($steps, 0, (int) strpos($steps, '</nav>'));
+        $this->assertSame(4, substr_count($steps, '<li'));
+        $this->assertSame(2, substr_count($steps, '✓'));
+        $this->assertStringContainsString('aria-current="step">' . esc(lang('Cart.steps.payment')), $steps);
+        $page->assertSee('data-pay-online');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideComingBackWithoutPayingKeepsPaymentAsTheCurrentStep(): iterable
+    {
+        yield 'pending' => ['pending'];
+
+        yield 'cancelled' => ['cancelled'];
     }
 
     public function testAnotherBrowserComingBackSeesNothingOfTheOrder(): void
