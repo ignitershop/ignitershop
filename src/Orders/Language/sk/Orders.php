@@ -95,7 +95,6 @@ return [
         'shippingAddress'  => 'Pre tento spôsob dopravy je potrebná dodacia adresa.',
         'pickupPoint'      => 'Vyberte výdajné miesto pre zvolený spôsob dopravy.',
         'terms'            => 'Je potrebné súhlasiť s obchodnými podmienkami.',
-        'staffAccount'     => 'Účty zamestnancov nenakupujú. Ak chcete nakupovať, prihláste sa samostatným zákazníckym účtom s iným e-mailom.',
         'stock'            => 'Produktu „{0}“ už nie je na sklade dosť. Skontrolujte, prosím, košík.',
         'transition'       => 'Objednávka nemôže prejsť zo stavu „{0}“ do stavu „{1}“.',
         'payment'          => 'Stav platby sa takto zmeniť nedá.',

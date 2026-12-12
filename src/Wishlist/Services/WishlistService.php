@@ -245,7 +245,13 @@ final class WishlistService
     public function handleLogin(User $user): void
     {
         // A staff account never takes over a guest list: staff and customer accounts are kept apart.
-        if ($user->id === null || StaffAccount::is($user)) {
+        if ($user->id === null) {
+            return;
+        }
+
+        if (StaffAccount::is($user)) {
+            $this->cookie->forget();
+
             return;
         }
 

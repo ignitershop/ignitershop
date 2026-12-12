@@ -7,11 +7,11 @@ namespace IgniterShop\Account\Controllers;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use IgniterShop\Account\Config\Account as AccountConfig;
+use IgniterShop\Core\Libraries\StaffAccount;
 use IgniterShop\Customers\Entities\Customer;
 use IgniterShop\Customers\Models\CustomerModel;
 use IgniterShop\Orders\Entities\Order;
 use IgniterShop\Orders\Libraries\OrderLinks;
-use IgniterShop\Users\Services\StaffService;
 
 /**
  * account/orders: the customer's order history. The detail is the Orders
@@ -73,6 +73,6 @@ class OrderController extends AccountBaseController
     {
         $user = $this->user();
 
-        return StaffService::isStaff($user) && ! model(CustomerModel::class, false)->findByUserId((int) $user->id) instanceof Customer;
+        return StaffAccount::is($user) && ! model(CustomerModel::class, false)->findByUserId((int) $user->id) instanceof Customer;
     }
 }

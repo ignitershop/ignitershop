@@ -6,6 +6,7 @@ namespace Tests\Feature\Checkout;
 
 use IgniterShop\Testing\AdminFeatureTestCase;
 use IgniterShop\Testing\Cart\CartFixtures;
+use IgniterShop\Users\Config\AuthGroups;
 
 /**
  * Staff do not buy from their staff account: the checkout sends them back
@@ -29,11 +30,8 @@ final class StaffCheckoutTest extends AdminFeatureTestCase
         foreach (['admin', 'superadmin'] as $group) {
             $user = $this->userInGroup($group);
 
-            foreach (['checkout', 'sk/checkout'] as $path) {
-                // The request language may carry over from the localised path of an earlier request
-                $this->assertMatchesRegularExpression('~/cart$~', (string) $this->actingAs($user)->get($path)->getRedirectUrl(), $path);
-                $this->assertSame(lang('App.staffCheckout'), session()->getFlashdata('error'), $path);
-            }
+            $this->actingAs($user)->get('checkout')->assertRedirectTo(url_to('cart'));
+            $this->assertSame(lang('App.staffCheckout'), session()->getFlashdata('error'));
 
             foreach (['checkout', 'checkout/methods', 'checkout/contact', 'checkout/pickup-point', 'checkout/coupon', 'checkout/coupon/remove'] as $path) {
                 $this->assertMatchesRegularExpression('~/cart$~', (string) $this->postAs($user, $path, ['terms' => '1'])->getRedirectUrl(), $path);
@@ -42,6 +40,34 @@ final class StaffCheckoutTest extends AdminFeatureTestCase
         }
 
         $this->seeNumRecords(0, 'orders', []);
+    }
+
+    public function testTheRedirectKeepsTheLanguageOfTheCheckoutUrl(): void
+    {
+        $this->actingAs($this->admin())->get('sk/checkout')->assertRedirectTo(site_url('sk/cart'));
+    }
+
+    public function testAnHtmxPartialGetsAnHxRedirectInsteadOfA302(): void
+    {
+        $result = $this->withHeaders(['HX-Request' => 'true'])->actingAs($this->admin())->get('checkout');
+
+        $this->assertNull($result->getRedirectUrl());
+        $this->assertSame(url_to('cart'), $result->response()->getHeaderLine('HX-Redirect'));
+        $this->assertSame(lang('App.staffCheckout'), session()->getFlashdata('error'));
+    }
+
+    public function testAnyGroupThatMayOpenTheAdminIsStaffNotJustTheBuiltInOnes(): void
+    {
+        $config                    = config(AuthGroups::class);
+        $config->groups['support'] = ['title' => 'Support', 'description' => 'Custom group'];
+        $config->matrix['support'] = ['admin.access'];
+
+        try {
+            $this->actingAs($this->userInGroup('support'))->get('checkout')->assertRedirectTo(url_to('cart'));
+            $this->assertSame(lang('App.staffCheckout'), session()->getFlashdata('error'));
+        } finally {
+            unset($config->groups['support'], $config->matrix['support']);
+        }
     }
 
     public function testStaffCanStillAddToTheCartAndOpenIt(): void

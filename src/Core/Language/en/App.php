@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'staffAccount'  => 'Staff accounts have no customer account. This is your profile; to shop, use a separate customer account with another e-mail.',
-    'staffCheckout' => 'Staff accounts do not place orders. To shop, sign in with a separate customer account that uses another e-mail.',
+    'staffCheckout' => 'Orders cannot be placed from a staff account. To shop, use a customer account with another e-mail address.',
     'admin'         => [
         'close'         => 'Close',
         'logout'        => 'Log out',

@@ -65,7 +65,7 @@ class OrderException extends RuntimeException
 
     public static function forStaffAccount(): static
     {
-        return static::withErrors(['cart' => lang('Orders.errors.staffAccount')]);
+        return static::withErrors(['cart' => lang('App.staffCheckout')]);
     }
 
     public static function forStock(string $name): static

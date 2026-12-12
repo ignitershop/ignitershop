@@ -7,6 +7,7 @@ namespace IgniterShop\Account\Services;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Shield\Entities\User;
 use IgniterShop\Account\Exceptions\AccountException;
+use IgniterShop\Core\Libraries\StaffAccount;
 use IgniterShop\Customers\Entities\Customer;
 use IgniterShop\Customers\Entities\CustomerAddress;
 use IgniterShop\Customers\Exceptions\CustomerException;
@@ -15,7 +16,6 @@ use IgniterShop\Customers\Models\CustomerModel;
 use IgniterShop\Customers\Services\CustomerService;
 use IgniterShop\Orders\Entities\Order;
 use IgniterShop\Orders\Models\OrderModel;
-use IgniterShop\Users\Services\StaffService;
 use Throwable;
 
 /**
@@ -73,7 +73,7 @@ final readonly class AccountService
         $customer = $this->customerService->linkUser($user);
         $email    = (string) $user->getEmail();
 
-        if (! $customer instanceof Customer && $user->isActivated() && $email !== '' && ! StaffService::isStaff($user)) {
+        if (! $customer instanceof Customer && $user->isActivated() && $email !== '' && ! StaffAccount::is($user)) {
             try {
                 $this->customerService->findOrCreateForEmail($email);
             } catch (CustomerException $e) {

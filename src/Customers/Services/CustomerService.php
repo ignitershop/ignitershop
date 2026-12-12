@@ -8,12 +8,12 @@ use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Events\Events;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Entities\User;
+use IgniterShop\Core\Libraries\StaffAccount;
 use IgniterShop\Customers\Entities\Customer;
 use IgniterShop\Customers\Entities\CustomerAddress;
 use IgniterShop\Customers\Exceptions\CustomerException;
 use IgniterShop\Customers\Models\CustomerAddressModel;
 use IgniterShop\Customers\Models\CustomerModel;
-use IgniterShop\Users\Services\StaffService;
 use Throwable;
 
 /**
@@ -144,7 +144,7 @@ final readonly class CustomerService
 
         // Staff and customer accounts are kept apart: a staff account never
         // gets a guest's orders. A record linked earlier stays as it is.
-        if (StaffService::isStaff($user)) {
+        if (StaffAccount::is($user)) {
             return null;
         }
 

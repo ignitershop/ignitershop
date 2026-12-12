@@ -25,13 +25,31 @@ final class StaffEmailIsNotACustomerTest extends DatabaseTestCase
 {
     use FeatureTestTrait;
 
+    /**
+     * @var MockEmail&object{sent: list<string>}
+     */
+    private MockEmail $mailer;
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $_SESSION = [];
         Services::resetSingle('throttler');
-        Services::injectMock('email', new MockEmail(config(Email::class)));
+        $this->mailer = new class (config(Email::class)) extends MockEmail {
+            /**
+             * @var list<string>
+             */
+            public array $sent = [];
+
+            public function send($autoClear = true)
+            {
+                $this->sent[] = implode(',', (array) $this->recipients);
+
+                return parent::send($autoClear);
+            }
+        };
+        Services::injectMock('email', $this->mailer);
     }
 
     protected function tearDown(): void
@@ -94,6 +112,17 @@ final class StaffEmailIsNotACustomerTest extends DatabaseTestCase
         $this->assertSame(['admin'], $reloaded->getGroups());
         $this->assertTrue(StaffService::isStaff($reloaded));
         $this->dontSeeInDatabase('customers', []);
+    }
+
+    public function testALoginLinkIsMailedToAStaffAddressAsToACustomerOne(): void
+    {
+        $staff    = $this->user('admin');
+        $customer = $this->user('customer');
+
+        $this->requestLink((string) $staff->email)->assertOK();
+        $this->requestLink((string) $customer->email)->assertOK();
+
+        $this->assertSame([(string) $staff->email, (string) $customer->email], $this->mailer->sent);
     }
 
     private function register(string $email): TestResponse

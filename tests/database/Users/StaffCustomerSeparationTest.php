@@ -16,6 +16,7 @@ use IgniterShop\Orders\Services\OrderPlacementService;
 use IgniterShop\Testing\Cart\CartFixtures;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Testing\Orders\OrderFixtures;
+use IgniterShop\Users\Config\AuthGroups;
 use IgniterShop\Users\Models\UserModel;
 use Tests\Support\Wishlist\WishlistFixtures;
 
@@ -49,6 +50,44 @@ final class StaffCustomerSeparationTest extends DatabaseTestCase
         Events::trigger('login', $staff);
 
         $this->seeInDatabase('carts', ['id' => $guest->id, 'user_id' => null]);
+    }
+
+    public function testLoggingInAsStaffForgetsTheGuestCartCookie(): void
+    {
+        $staff = $this->staff('admin');
+        $guest = (new CartService())->create();
+        $this->withCartCookie($guest->public_id);
+
+        Events::trigger('login', $staff);
+
+        $this->assertSame('', (string) service('response')->getCookie('cart')?->getValue());
+    }
+
+    public function testACustomGroupThatMayOpenTheAdminIsStaffToo(): void
+    {
+        $config                    = config(AuthGroups::class);
+        $config->groups['support'] = ['title' => 'Support', 'description' => 'Custom group'];
+        $config->matrix['support'] = ['admin.access'];
+
+        try {
+            $user  = $this->staff('support', 'help@example.com');
+            $guest = (new CustomerService())->findOrCreateForEmail('help@example.com');
+            $cart  = (new CartService())->create();
+            $this->withCartCookie($cart->public_id);
+
+            Events::trigger('login', $user);
+
+            $this->assertNull((new CustomerService())->linkUser($user));
+            $this->seeInDatabase('customers', ['id' => $guest->id, 'user_id' => null]);
+            $this->seeInDatabase('carts', ['id' => $cart->id, 'user_id' => null]);
+
+            $this->assertAccountRefused($user);
+
+            $this->expectException(OrderException::class);
+            (new OrderPlacementService())->place($this->cartWith([$this->makeVariant('B-1', 1000) => 1]), $this->checkoutData(['userId' => (int) $user->id]));
+        } finally {
+            unset($config->groups['support'], $config->matrix['support']);
+        }
     }
 
     public function testLoggingInAsACustomerStillMergesTheGuestCart(): void
@@ -115,7 +154,7 @@ final class StaffCustomerSeparationTest extends DatabaseTestCase
             (new OrderPlacementService())->place($this->cartWith([$variantId => 1]), $this->checkoutData(['userId' => (int) $staff->id]));
             $this->fail('Placing an order as staff must be refused.');
         } catch (OrderException $e) {
-            $this->assertSame(lang('Orders.errors.staffAccount'), $e->getErrors()['cart']);
+            $this->assertSame(lang('App.staffCheckout'), $e->getErrors()['cart']);
         }
 
         $this->seeNumRecords(0, 'orders', []);
@@ -132,6 +171,19 @@ final class StaffCustomerSeparationTest extends DatabaseTestCase
         $this->placeOrder([$variantId => 1], ['userId' => (int) $customer->id, 'email' => 'other@example.com']);
 
         $this->seeNumRecords(2, 'orders', []);
+    }
+
+    private function assertAccountRefused(User $user): void
+    {
+        try {
+            (new AccountService())->customerFor($user);
+        } catch (AccountException) {
+            $this->seeNumRecords(1, 'customers', ['email' => (string) $user->email]);
+
+            return;
+        }
+
+        $this->fail('A staff account must have no customer.');
     }
 
     private function staff(string $group, string $email = 'staff@example.com'): User

@@ -27,11 +27,20 @@ final class StaffCheckoutBlock implements FilterInterface
     #[Override]
     public function before(RequestInterface $request, $arguments = null)
     {
-        if (! StaffAccount::is(auth()->user()) || ! is_string(route_to('cart'))) {
+        if (! StaffAccount::is(auth()->user())) {
             return null;
         }
 
-        return redirect()->route('cart')->with('error', lang('App.staffCheckout'));
+        $cart = url_to('cart');
+
+        // A partial the page asked for (htmx) cannot follow a 302 into a full page
+        if ($request->getHeaderLine('HX-Request') === 'true') {
+            session()->setFlashdata('error', lang('App.staffCheckout'));
+
+            return service('response')->setStatusCode(200)->setHeader('HX-Redirect', $cart);
+        }
+
+        return redirect()->to($cart)->with('error', lang('App.staffCheckout'));
     }
 
     #[Override]

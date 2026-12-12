@@ -95,7 +95,6 @@ return [
         'shippingAddress'  => 'This shipping method needs a shipping address.',
         'pickupPoint'      => 'Choose a pickup point for the selected shipping method.',
         'terms'            => 'You need to accept the terms and conditions.',
-        'staffAccount'     => 'Staff accounts do not place orders. To shop, sign in with a separate customer account that uses another e-mail.',
         'stock'            => 'There is not enough "{0}" in stock any more. Please check your cart.',
         'transition'       => 'An order cannot go from "{0}" to "{1}".',
         'payment'          => 'The payment status cannot be changed this way.',

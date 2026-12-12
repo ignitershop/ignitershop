@@ -6,7 +6,9 @@ namespace Tests\Feature\Account;
 
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Shield\Entities\User;
+use IgniterShop\Orders\Models\OrderModel;
 use IgniterShop\Testing\AdminFeatureTestCase;
+use IgniterShop\Testing\Orders\OrderFixtures;
 use IgniterShop\Users\Models\UserModel;
 
 /**
@@ -17,6 +19,8 @@ use IgniterShop\Users\Models\UserModel;
  */
 final class StaffAccountTest extends AdminFeatureTestCase
 {
+    use OrderFixtures;
+
     public function testAccountPagesSendStaffToTheirProfile(): void
     {
         foreach (['admin', 'superadmin'] as $group) {
@@ -56,6 +60,26 @@ final class StaffAccountTest extends AdminFeatureTestCase
             $result->assertOK();
             $this->assertNull($result->getRedirectUrl(), $path);
         }
+    }
+
+    public function testAStaffMemberWithoutACustomerSeesNoOrdersAndNoOrderPage(): void
+    {
+        $users = model(UserModel::class);
+        $users->save(new User(['email' => 'boss@example.com', 'password' => 'Trieda-Lipa-4821', 'active' => true]));
+        /** @var User $staff */
+        $staff = $users->findById($users->getInsertID());
+        $staff->addGroup('admin');
+        // A guest order under the same address must not turn up
+        $this->insertOrderRow('boss@example.com');
+
+        $list = $this->actingAs($staff)->get('account/orders');
+        $list->assertOK();
+        $list->assertSee(lang('Account.orders.empty'));
+        $this->dontSeeInDatabase('customers', ['user_id' => $staff->id]);
+
+        $order = model(OrderModel::class, false)->first();
+        $this->expectException(PageNotFoundException::class);
+        $this->actingAs($staff)->get('account/orders/' . $order->public_id);
     }
 
     public function testLookalikePathsAreNotOrderPages(): void
