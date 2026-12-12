@@ -58,7 +58,7 @@ return [
     'category' => [
         'all'           => 'All',
         'sortBy'        => 'Sort: {0}',
-        'productsCount' => 'products',
+        'productsCount' => '{0, plural, one {# product} other {# products}}',
         'subcategories' => 'Subcategories',
         'products'      => 'Products',
         'empty'         => 'There are no products in this category yet.',

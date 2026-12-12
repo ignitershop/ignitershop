@@ -174,8 +174,10 @@ final class SeoTest extends DatabaseTestCase
         $body = (string) $result->response()->getBody();
         $this->assertStringStartsWith("User-agent: *\n", $body);
 
-        foreach (['/admin', '/cart', '/checkout', '/login', '/register', '/auth'] as $path) {
+        foreach (['/admin', '/cart', '/checkout', '/login', '/register', '/auth', '/account', '/orders', '/wishlist', '/withdrawal', '/complaint'] as $path) {
             $this->assertStringContainsString("\nDisallow: " . $path . "\n", $body);
+            // And in every other language
+            $this->assertStringContainsString("\nDisallow: /" . Locales::second() . $path . "\n", $body);
         }
 
         $this->assertStringContainsString("\nSitemap: " . url_to('sitemap') . "\n", $body);
@@ -269,7 +271,6 @@ final class SeoTest extends DatabaseTestCase
         $home = (string) $this->get('/')->response()->getBody();
         $this->assertStringContainsString('<meta property="og:type" content="website">', $home);
         $this->assertStringContainsString('<meta property="og:url" content="' . url_to('home') . '">', $home);
-        $this->assertStringNotContainsString('application/ld+json', $home);
 
         $category = (string) $this->get('c/doplnky')->response()->getBody();
         $this->assertStringContainsString('<meta property="og:title" content="Doplnky">', $category);

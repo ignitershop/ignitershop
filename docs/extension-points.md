@@ -152,6 +152,7 @@ Some extension points are plain lists or maps in config:
 | `Core\Config\Slots::$cells` | View cells in page slots ([Page slots](slots.md)) |
 | `Core\Config\ShopLayout::$headCells`, `$bodyCells` | View cells on every storefront page ([Extending the layouts](layout-extensions.md)) |
 | `Core\Config\CsrfExempt::$paths` | Webhook paths that verify a signature instead of a CSRF token |
+| `Core\Config\PrivatePaths::$paths` | Paths of private pages: `noindex` header and robots.txt `Disallow` |
 | `Core\Config\Install::$seeders` | Seeders `app:init` runs ([Base data of a new shop](install-data.md)) |
 | `Core\Config\Texts::$overrides` | Namespaces whose language files replace single platform texts ([Country packs](country-packs.md)) |
 | `Customers\Config\Customers::$postalCodePatterns` | Postal code format of a country |

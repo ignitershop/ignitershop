@@ -10,6 +10,7 @@ use IgniterShop\Core\Filters\AuthThrottle;
 use IgniterShop\Core\Filters\BoostBoundary;
 use IgniterShop\Core\Filters\DebugToolbar;
 use IgniterShop\Core\Filters\ForcePasswordReset;
+use IgniterShop\Core\Filters\NoIndex;
 use IgniterShop\Core\Filters\PermissionsPolicy;
 use IgniterShop\Core\Filters\PostFormHoneypot;
 use IgniterShop\Core\Filters\SameOriginRequest;
@@ -80,6 +81,8 @@ final class Registrar
                 'auth-throttle' => AuthThrottle::class,
                 // Refuses GET actions started from another site (see the class)
                 'same-origin' => SameOriginRequest::class,
+                // X-Robots-Tag noindex on private pages (see PrivatePaths)
+                'noindex' => NoIndex::class,
             ],
             'globals' => [
                 // A storefront has forms everywhere, so CSRF is global rather
@@ -104,6 +107,7 @@ final class Registrar
                     'honeypot',
                     'secureheaders',
                     'permissions-policy',
+                    'noindex',
                     'boost-boundary',
                 ],
             ],

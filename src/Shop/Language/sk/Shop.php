@@ -58,7 +58,7 @@ return [
     'category' => [
         'all'           => 'Všetky',
         'sortBy'        => 'Zoradiť: {0}',
-        'productsCount' => 'produktov',
+        'productsCount' => '{0, plural, one {# produkt} few {# produkty} other {# produktov}}',
         'subcategories' => 'Podkategórie',
         'products'      => 'Produkty',
         'empty'         => 'V tejto kategórii zatiaľ nie sú žiadne produkty.',
