@@ -32,7 +32,7 @@ final readonly class StaffTwoFactorState
 
     public function __construct()
     {
-        $this->db = db_connect();
+        $this->db = db_connect(config('Auth')->DBGroup);
     }
 
     /**

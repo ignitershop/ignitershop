@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace IgniterShop\Users\Database\Migrations;
 
+use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\Database\Forge;
 use CodeIgniter\Database\Migration;
+use IgniterShop\Users\Libraries\StaffTwoFactorState;
 use Override;
 
 /**
@@ -16,6 +19,22 @@ use Override;
  */
 final class CreateStaffTwoFactorTable extends Migration
 {
+    /**
+     * In Shield's database group, next to the users table.
+     *
+     * @param Forge<BaseConnection<object|resource, object|resource>>|null $forge
+     */
+    public function __construct(?Forge $forge = null)
+    {
+        $group = config('Auth')->DBGroup;
+
+        if ($group !== null) {
+            $this->DBGroup = $group;
+        }
+
+        parent::__construct($forge);
+    }
+
     #[Override]
     public function up(): void
     {
@@ -31,12 +50,12 @@ final class CreateStaffTwoFactorTable extends Migration
         ]);
         $this->forge->addPrimaryKey('user_id');
         $this->forge->addForeignKey('user_id', config('Auth')->tables['users'], 'id', 'CASCADE', 'CASCADE');
-        $this->forge->createTable('auth_staff_2fa');
+        $this->forge->createTable(StaffTwoFactorState::TABLE);
     }
 
     #[Override]
     public function down(): void
     {
-        $this->forge->dropTable('auth_staff_2fa', true);
+        $this->forge->dropTable(StaffTwoFactorState::TABLE, true);
     }
 }

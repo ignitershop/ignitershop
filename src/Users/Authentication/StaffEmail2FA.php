@@ -95,23 +95,24 @@ final class StaffEmail2FA extends Email2FA implements ConditionalActionInterface
             return redirect()->route('auth-action-show')->with('error', lang('Users.twoFactor.wait'));
         }
 
-        $this->newCode($user);
+        // The new code replaces the current one only once it is mailed
+        helper('text');
+        $code = random_string('nozero', 6);
 
-        try {
-            $response = parent::handle($request);
-        } catch (RuntimeException) {
+        if (! $this->mail($user, $code, $request)) {
             log_message('error', 'Staff 2FA: the code mail to user {id} could not be sent', ['id' => $user->id]);
 
             return redirect()->route('auth-action-show')->with('error', lang('Users.twoFactor.notSent'));
         }
 
+        $this->newCode($user, $code);
         $identity = $this->identity($user);
 
         if ($identity instanceof UserIdentity) {
             $state->mailed((int) $user->id, (int) $identity->id);
         }
 
-        return $response;
+        return $this->view(setting('Auth.views')['action_email_2fa_verify']);
     }
 
     /**
@@ -184,8 +185,14 @@ final class StaffEmail2FA extends Email2FA implements ConditionalActionInterface
             $response = $this->view(setting('Auth.views')['action_email_2fa_verify']);
         }
 
-        if ($failures >= (int) setting('Auth.email2FAUserMaxAttempts')) {
+        // takeBudget() raises the count with a guarded UPDATE, so only one
+        // request can take the last try; it alone logs the lock
+        if ($failures === (int) setting('Auth.email2FAUserMaxAttempts')) {
             return $this->endLogin($user, $request, true);
+        }
+
+        if ($failures > (int) setting('Auth.email2FAUserMaxAttempts')) {
+            return $this->endLogin($user, $request, false);
         }
 
         if ($tries >= (int) setting('Auth.email2FAMaxAttempts')) {
@@ -256,11 +263,49 @@ final class StaffEmail2FA extends Email2FA implements ConditionalActionInterface
     }
 
     /**
-     * A new code, valid for Auth::$email2FALifetime seconds.
+     * Sends the code, as Shield's handle() does.
      */
-    private function newCode(User $user): string
+    private function mail(User $user, string $code, IncomingRequest $request): bool
     {
-        $secret   = parent::createIdentity($user);
+        $email = service('email');
+        $email->clear(true);
+        $email->setMailType('html');
+        $email->setFrom(setting('Email.fromEmail'), setting('Email.fromName') ?? '');
+        $email->setTo($user->email);
+        $email->setSubject(lang('Auth.email2FASubject'));
+        $email->setMessage($this->view(
+            setting('Auth.views')['action_email_2fa_email'],
+            [
+                'code'      => $code,
+                'user'      => $user,
+                'ipAddress' => $request->getIPAddress(),
+                'userAgent' => (string) $request->getUserAgent(),
+                'date'      => Time::now()->toDateTimeString(),
+            ],
+            ['debug' => false],
+        ));
+
+        $sent = $email->send(false) !== false;
+        $email->clear();
+
+        return $sent;
+    }
+
+    /**
+     * Replaces the user's code with a new one ($code, or a random one),
+     * valid for Auth::$email2FALifetime seconds.
+     */
+    private function newCode(User $user, ?string $code = null): string
+    {
+        $identities = model(UserIdentityModel::class);
+        $identities->deleteIdentitiesByType($user, $this->getType());
+
+        helper('text');
+        $secret = $identities->createCodeIdentity(
+            $user,
+            ['type' => $this->getType(), 'name' => 'login', 'extra' => lang('Auth.need2FA')],
+            static fn (): string => $code ?? random_string('nozero', 6),
+        );
         $identity = $this->identity($user);
 
         if ($identity instanceof UserIdentity) {

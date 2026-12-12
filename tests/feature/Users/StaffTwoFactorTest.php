@@ -415,7 +415,8 @@ final class StaffTwoFactorTest extends DatabaseTestCase
         $admin = $this->user('admin');
         $this->login($admin);
         $this->sendCode($admin);
-        $wrong = $this->code($admin) === '111111' ? '222222' : '111111';
+        $code  = (string) $this->code($admin);
+        $wrong = $code === '111111' ? '222222' : '111111';
         $this->postForm('auth/a/verify', ['token' => $wrong])->assertOK();
         $mailed = $this->state($admin)['mailed_identity_id'];
 
@@ -429,15 +430,20 @@ final class StaffTwoFactorTest extends DatabaseTestCase
 
         try {
             $result = $this->postForm('auth/a/handle', ['email' => $admin->email]);
+
+            $result->assertRedirectTo(url_to('auth-action-show'));
+            $result->assertSessionHas('error', lang('Users.twoFactor.notSent'));
+            $this->assertSame(1, (int) $this->state($admin)['code_attempts']);
+            $this->assertSame($mailed, $this->state($admin)['mailed_identity_id']);
+            $this->assertSame($code, $this->code($admin));
+            $this->assertTrue($this->auth()->isPending());
+
+            // The code already mailed still works
+            $this->postForm('auth/a/verify', ['token' => $code])->assertRedirect();
+            $this->assertTrue($this->auth()->loggedIn());
         } finally {
             Time::setTestNow();
         }
-
-        $result->assertRedirectTo(url_to('auth-action-show'));
-        $result->assertSessionHas('error', lang('Users.twoFactor.notSent'));
-        $this->assertSame(1, (int) $this->state($admin)['code_attempts']);
-        $this->assertSame($mailed, $this->state($admin)['mailed_identity_id']);
-        $this->assertTrue($this->auth()->isPending());
     }
 
     public function testTheCodeIsMailedAfterAMagicLink(): void
