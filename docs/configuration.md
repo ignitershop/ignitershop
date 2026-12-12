@@ -17,7 +17,7 @@ A property starts with the default written in the class. Three things can change
 
     Values are merged with `array_merge()`: a scalar or a string key replaces the value, a list is appended to. Check the result with `php spark config:check SalesStats`.
 
-    **A scalar the platform sets cannot be changed from the installation's Registrar.** CodeIgniter applies the discovered Registrars in turn, each one merged over the result of the previous ones. The installation's `app/Config/Registrar.php` runs first, because the `Config\Autoload` PSR-4 entries (the `App` and `Config` namespaces) are registered before Composer's namespaces and the namespaces are searched in that order; the platform's `IgniterShop\Core\Config\Registrar` runs after it. Where the platform returns a scalar it is the last to assign it, so its value wins and the installation's is dropped without a message. Where it returns a list or a map, the two are merged by `array_merge()`: list items are appended, a string key is replaced as a whole. Keys the platform does not return are the installation's to set. The platform's Registrar sets:
+    **A scalar the platform sets cannot be changed from the installation's Registrar, except the few keys marked "shop wins" below.** CodeIgniter applies the discovered Registrars in turn, each one merged over the result of the previous ones. The installation's `app/Config/Registrar.php` runs first, because the `Config\Autoload` PSR-4 entries (the `App` and `Config` namespaces) are registered before Composer's namespaces and the namespaces are searched in that order; the platform's `IgniterShop\Core\Config\Registrar` runs after it. Where the platform returns a scalar it is the last to assign it, so its value wins and the installation's is dropped without a message. Where it returns a list or a map, the two are merged by `array_merge()`: list items are appended, a string key is replaced as a whole. Keys the platform does not return are the installation's to set. The platform's Registrar sets:
 
     | Class | Key | Kind | The installation's Registrar |
     |---|---|---|---|
@@ -29,22 +29,35 @@ A property starts with the default written in the class. Three things can change
     | `ContentSecurityPolicy` | `defaultSrc`, `styleSrc`, `fontSrc`, `frameAncestors`, `baseURI`, `objectSrc`, `upgradeInsecureRequests` | scalar | platform wins |
     | `ContentSecurityPolicy` | `scriptSrc`, `imageSrc`, `connectSrc`, `frameSrc`, `formAction` | list | merged: the shop's sources are kept and appended to |
     | `ContentSecurityPolicy` | `scriptSrcElem`, `scriptSrcAttr`, `styleSrcElem`, `styleSrcAttr`, `childSrc` | empty list | merged |
-    | `Exceptions` | `errorViewPath` | scalar | platform wins |
+    | `Exceptions` | `errorViewPath` | scalar | shop wins |
     | `Honeypot` | `container` | scalar | platform wins |
-    | `Session` | `driver`, `savePath` | scalar | platform wins |
-    | `Email` | `mailType`, and in development the SMTP settings and the sender | scalar | platform wins |
+    | `Session` | `driver` | scalar | platform wins |
+    | `Session` | `savePath` | scalar | shop wins |
+    | `Email` | `mailType`, and in development the SMTP settings and the sender | scalar | shop wins |
     | `Cookie` | `secure` | scalar | platform wins |
     | `Security` | `csrfProtection` | scalar | platform wins |
 
+    **Shop wins.** For the keys marked so, the platform leaves its value out when the installation's Registrar (the one in `app/Config/Registrar.php`, whichever namespace it has, found among the Registrars CodeIgniter applies) returns the key, so the shop's value stays whatever the order of the namespaces. The list is `IgniterShop\Core\Config\Registrar::SHOP_MAY_CHANGE`: the error view path, the session save path and the mail defaults. It is limited to plain defaults on purpose; `Security`, `Cookie`, the CSP, the filters and the rest of the table stay the platform's. Only the installation's own Registrar counts: a package's Registrar cannot take a value from the platform this way, and the platform's Registrar still runs the shop's method once more to read its keys, so keep it free of side effects.
+
+    ```php
+    // app/Config/Registrar.php
+    public static function Exceptions(): array
+    {
+        return ['errorViewPath' => APPPATH . 'Views/errors'];
+    }
+    ```
+
+    The shop's value is applied like any Registrar value, so `.env` (applied after every Registrar) still wins over it. Credentials, such as the SMTP password or host of the `Email` keys, belong in `.env`, not in a committed Registrar.
+
     How to change what the platform sets:
 
-    - **A scalar:** `.env`, which is applied after every Registrar: `exceptions.errorViewPath = …`, `session.savePath = …`. A default written in the property of a config class does not help, because the Registrars run after the property defaults.
+    - **A scalar not marked "shop wins":** `.env`, which is applied after every Registrar: `session.driver = …`, `honeypot.container = …`. A default written in the property of a config class does not help, because the Registrars run after the property defaults.
     - **A list** (the CSP lists, `allowedHostnames`, `proxyIPs`): the shop's Registrar already works, the platform appends to it. `.env` cannot do it: it only sets array elements that already exist and cannot add items.
     - **A CSP scalar with one or more sources** (`styleSrc`, `fontSrc`, `defaultSrc`): `.env` cannot hold several sources and trims the quotes around `'self'`. Add sources at runtime with `service('csp')->addStyleSrc(…)` (`addFontSrc()`, `addDefaultSrc()`), or assign the property in a constructor of `app/Config/ContentSecurityPolicy.php` after `parent::__construct()`, which runs the Registrars and `.env`.
     - **`globals.before` and `globals.after` of the filters:** neither a Registrar nor `.env` can change them. CSRF exemptions have their own list (`CsrfExempt()` returning `paths`, see `Config\CsrfExempt`). Other filters go on a path through `filters` with a key of your own, through `Filters::$required`, or through route filters. As a last resort, assign the property in a constructor of `app/Config/Filters.php` after `parent::__construct()`.
     - **Services:** `app/Config/Services.php` overrides a service; none of this applies to it.
 
-    Do not rely on a Registrar of another package to run later: the order of the namespaces after the application's is Composer's and not part of any contract ([Architecture](architecture.md)). Weakening `Security`, `Cookie` or the CSP is a decision the platform keeps for itself; a way for the shop to override a short list of keys from its Registrar may come later ([#50](https://github.com/ignitershop/ignitershop/issues/50)).
+    Do not rely on a Registrar of another package to run later: the order of the namespaces after the application's is Composer's and not part of any contract ([Architecture](architecture.md)). Weakening `Security`, `Cookie` or the CSP is a decision the platform keeps for itself; the keys marked "shop wins" are the whole list a shop can change from its Registrar ([#50](https://github.com/ignitershop/ignitershop/issues/50)); a key is added to it only after a decision on it.
 
 2. **`.env`.** The key is the short class name **in lower case**, a dot and the property: `salesstats.chartDays = 14`, `cartreminders.enabled = true`. CodeIgniter lowercases the whole class name, so `salesStats.chartDays` is silently ignored. The fully qualified class name works as a prefix too (`IgniterShop\Orders\Config\SalesStats.chartDays`). Array elements are addressed by key (`feeds.feeds.google.token = …`), but only keys that already exist: `.env` cannot add entries to a list. `true` and `false` become booleans. `.env` is applied after the Registrars, so it wins.
 
@@ -887,8 +900,11 @@ CodeIgniter's own `Config\Email` (`.env`: `email.*`) is where the default `env` 
 | `email2FAMailDailyLimit` | `int` | `20` |  | Login codes mailed to one staff member a day at most. |
 | `emailActivateLifetime` | `int` | `1800` |  | Seconds an account activation code is valid after it is created. |
 | `emailActivateMaxAttempts` | `int` | `5` |  | Wrong activation codes allowed before the code is discarded. Counted per user; only a newly mailed code gives new tries. |
-| `authMailCooldown` | `int` | `120` |  | Seconds after a login link or activation code is mailed to an address before another one is sent to it. Requests in between get the same answer but no mail. |
-| `authMailDailyLimit` | `int` | `10` |  | Login links and activation codes mailed to one address a day at most. |
+| `authMailCooldown` | `int` | `120` |  | Seconds after a login link is mailed to an address before another one is sent to it. Requests in between get the same answer but no mail. |
+| `authMailDailyLimit` | `int` | `10` |  | Login links mailed to one address a day at most. |
+| `activationMailCooldown` | `int` | `120` |  | Seconds after an account activation code is mailed to an address before another one is sent to it; counted apart from login links. |
+| `activationMailDailyLimit` | `int` | `10` |  | Account activation codes mailed to one address a day at most. |
+| `inactiveAccountDays` | `?int` | `7` |  | Days an account that was never activated is kept after registering; `users:prune-inactive` (daily, in the platform's schedule) deletes older ones, which frees their e-mail. Staff accounts and accounts with orders are kept. Null or 0 turns it off. Until then, such an address cannot be invited as staff. |
 | `staffInviteLifetime` | `int` | `259200` |  | Seconds the link in a staff invite e-mail is valid. |
 | `mailQueue` | `string` | `"emails"` |  | Queue the staff invite e-mails are pushed to. |
 | `views` | `array` | see class |  | Storefront-styled views. |

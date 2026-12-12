@@ -11,6 +11,8 @@ use CodeIgniter\Test\FeatureTestTrait;
 use CodeIgniter\Test\TestResponse;
 use IgniterShop\Catalog\Services\CategoryService;
 use IgniterShop\Catalog\Services\ProductService;
+use IgniterShop\Checkout\Config\Checkout;
+use IgniterShop\Shipping\Database\Seeds\ShippingMethodSeeder;
 use IgniterShop\Shop\Config\Shop;
 use IgniterShop\Shop\Contracts\SitemapProviderInterface;
 use IgniterShop\Shop\Libraries\Sitemap;
@@ -264,6 +266,50 @@ final class SeoTest extends DatabaseTestCase
         // Google needs the country: without a seller country nothing is sent
         setting('Seller.countryCode', '');
         $this->assertArrayNotHasKey('hasMerchantReturnPolicy', $this->jsonLd((string) $this->get('p/pero-na-mieru')->response()->getBody())['offers'][0]);
+    }
+
+    public function testShippingDetailsReachTheProductJsonLd(): void
+    {
+        $this->seed(ShippingMethodSeeder::class);
+        setting('Seller.countryCode', 'sk');
+        setting('Orders.shipWithinWorkingDays', 2);
+        $this->product('Drahe pero', 'Pricey pen', 'PEN-D', 6500);
+        $this->product('Lacne pero', 'Cheap pen', 'PEN-C', 2490);
+
+        $cheap  = $this->jsonLd((string) $this->get('p/lacne-pero')->response()->getBody())['offers'][0]['shippingDetails'];
+        $pricey = $this->jsonLd((string) $this->get('p/drahe-pero')->response()->getBody())['offers'][0]['shippingDetails'];
+
+        $this->assertSame('OfferShippingDetails', $cheap[0]['@type']);
+        $this->assertSame('4.90', $cheap[0]['shippingRate']['value']);
+        $this->assertSame('EUR', $cheap[0]['shippingRate']['currency']);
+        $this->assertSame([['@type' => 'DefinedRegion', 'addressCountry' => 'SK']], $cheap[0]['shippingDestination']);
+        $this->assertSame(['@type' => 'QuantitativeValue', 'minValue' => 1, 'maxValue' => 2, 'unitCode' => 'DAY'], $cheap[0]['deliveryTime']['handlingTime']);
+        $this->assertSame('0.00', $pricey[0]['shippingRate']['value']);
+
+        // No dispatch time stated: the rate stays, the delivery time goes
+        setting('Orders.shipWithinWorkingDays', null);
+        $this->assertArrayNotHasKey('deliveryTime', $this->jsonLd((string) $this->get('p/lacne-pero')->response()->getBody())['offers'][0]['shippingDetails'][0]);
+    }
+
+    public function testShippingDetailsLeaveOutCountriesTheCheckoutDoesNotOffer(): void
+    {
+        $this->seed(ShippingMethodSeeder::class);
+        setting('Seller.countryCode', 'sk');
+        $this->product('Lacne pero', 'Cheap pen', 'PEN-C', 2490);
+
+        $config            = config(Checkout::class);
+        $before            = $config->countries;
+        $config->countries = ['CZ'];
+
+        try {
+            $this->assertArrayNotHasKey('shippingDetails', $this->jsonLd((string) $this->get('p/lacne-pero')->response()->getBody())['offers'][0]);
+        } finally {
+            $config->countries = $before;
+        }
+
+        // Without a seller country every country is offered, so the method's own list stands
+        setting('Seller.countryCode', '');
+        $this->assertArrayHasKey('shippingDetails', $this->jsonLd((string) $this->get('p/lacne-pero')->response()->getBody())['offers'][0]);
     }
 
     public function testJsonLdCannotBreakOutOfItsScript(): void

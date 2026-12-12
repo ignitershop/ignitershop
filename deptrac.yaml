@@ -213,7 +213,7 @@ deptrac:
     Checkout: [Core, Cart, Customers, Orders, Pages, Payments, Settings, Shipping]
 
     # Storefront and customer-facing features.
-    Shop: [Core, ShopContracts, Cart, Catalog, Mail, Media, Reviews, Search, Settings, Tax, Wishlist]
+    Shop: [Core, ShopContracts, Cart, Catalog, Mail, Media, Reviews, Search, Settings, Shipping, Tax, Wishlist]
     Reviews: [Core, ShopContracts, Catalog, Customers, Orders]
     Wishlist: [Core, ShopContracts, Catalog, Customers, Discounts]
     Pages: [Core, ShopContracts, Audit, Catalog, Languages, Mail, Settings, Shop]

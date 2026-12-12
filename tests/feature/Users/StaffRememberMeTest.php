@@ -16,8 +16,9 @@ use IgniterShop\Users\Models\RememberModel;
 use IgniterShop\Users\Models\UserModel;
 
 /**
- * Remember-me is for customers only: a remembered device skips the login
- * actions, so for staff it would skip the e-mailed 2FA code.
+ * Remember-me is for activated customer accounts only: a remembered
+ * device skips the login actions, so for staff it would skip the e-mailed
+ * 2FA code, and for a new account its activation.
  *
  * @internal
  */
@@ -102,6 +103,20 @@ final class StaffRememberMeTest extends DatabaseTestCase
         $this->assertFalse(RememberModel::mayRemember($this->user('superadmin')));
         $this->assertFalse(RememberModel::mayRemember($this->user('admin')));
         $this->assertTrue(RememberModel::mayRemember($this->user('customer')));
+        $this->assertFalse(RememberModel::mayRemember($this->user('customer', false)));
+    }
+
+    public function testAnAccountNotActivatedIsNotRemembered(): void
+    {
+        $customer = $this->user('customer', false);
+
+        $this->login($customer);
+        $this->seeNumRecords(0, 'auth_remember_tokens', ['user_id' => $customer->id]);
+
+        $token = $this->rememberToken($customer);
+
+        $this->assertFalse($this->authWithCookie($token)->loggedIn());
+        $this->seeNumRecords(0, 'auth_remember_tokens', ['user_id' => $customer->id]);
     }
 
     private function login(User $user): TestResponse
@@ -159,13 +174,13 @@ final class StaffRememberMeTest extends DatabaseTestCase
         return setting('Cookie.prefix') . setting('Auth.sessionConfig')['rememberCookieName'];
     }
 
-    private function user(string $group): User
+    private function user(string $group, bool $active = true): User
     {
         $users = model(UserModel::class);
         $users->save(new User([
             'email'    => $group . '-' . bin2hex(random_bytes(4)) . '@example.com',
             'password' => self::PASSWORD,
-            'active'   => true,
+            'active'   => $active,
         ]));
 
         /** @var User $user */

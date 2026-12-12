@@ -115,6 +115,7 @@ return [
             'passwordSet'         => 'Heslo nastavené',
             'passwordChanged'     => 'Heslo zmenené',
             'deleted'             => 'Účet zmazaný',
+            'pruned'              => 'Neaktivovaný účet zmazaný',
             'login'               => 'Prihlásenie',
             'logout'              => 'Odhlásenie',
             'loginFailed'         => 'Neúspešné prihlásenie',

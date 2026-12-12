@@ -48,6 +48,7 @@ return [
         'item'             => 'Item',
         'quantity'         => 'Quantity',
         'pieces'           => 'pcs',
+        'personalization'  => 'Personalisation',
         'unitPrice'        => 'Unit price',
         'unitPriceNet'     => 'Unit price excl. VAT',
         'unitPriceGross'   => 'Unit price incl. VAT',

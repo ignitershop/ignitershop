@@ -91,15 +91,34 @@ class Auth extends ShieldAuth
     public int $emailActivateMaxAttempts = 5;
 
     /**
-     * Seconds after a login link or activation code is mailed to an
-     * address before another one is sent to it (AuthMailThrottle).
+     * Seconds after a login link is mailed to an address before another
+     * one is sent to it (AuthMailThrottle).
      */
     public int $authMailCooldown = 2 * MINUTE;
 
     /**
-     * Login links and activation codes mailed to one address a day at most.
+     * Login links mailed to one address a day at most.
      */
     public int $authMailDailyLimit = 10;
+
+    /**
+     * Seconds after an account activation code is mailed to an address
+     * before another one is sent to it. Counted apart from login links
+     * (AuthMailThrottle).
+     */
+    public int $activationMailCooldown = 2 * MINUTE;
+
+    /**
+     * Account activation codes mailed to one address a day at most.
+     */
+    public int $activationMailDailyLimit = 10;
+
+    /**
+     * Days an account that was never activated is kept after registering;
+     * `users:prune-inactive` deletes older ones, which frees their e-mail.
+     * Null or 0 turns the pruning off.
+     */
+    public ?int $inactiveAccountDays = 7;
 
     /**
      * Seconds the link in a staff invite e-mail is valid.

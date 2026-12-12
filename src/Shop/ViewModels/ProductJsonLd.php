@@ -22,12 +22,13 @@ final class ProductJsonLd
         | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR;
 
     /**
-     * @param list<array<string, mixed>> $reviews schema.org Review objects, used only with a published rating
-     * @param string                     $country the seller's ISO country (SellerSettings::homeCountry()); without it no return policy is sent, as Google requires it
+     * @param list<array<string, mixed>> $reviews  schema.org Review objects, used only with a published rating
+     * @param string                     $country  the seller's ISO country (SellerSettings::homeCountry()); without it no return policy is sent, as Google requires it
+     * @param ShippingTerms|null         $shipping what the shop states about shipping; null sends no shippingDetails
      *
      * @return array<string, mixed>
      */
-    public static function data(ProductView $product, string $url, string $brand, array $reviews = [], string $country = ''): array
+    public static function data(ProductView $product, string $url, string $brand, array $reviews = [], string $country = '', ?ShippingTerms $shipping = null): array
     {
         $data = [
             '@context' => 'https://schema.org',
@@ -77,6 +78,14 @@ final class ProductJsonLd
                 $offers[array_key_last($offers)]['gtin'] = $variant->gtin;
             }
 
+            if ($shipping instanceof ShippingTerms) {
+                $details = ShippingDetailsJsonLd::for($shipping, $variant, $variant->price->priceGross, ShopCurrency::code());
+
+                if ($details !== []) {
+                    $offers[array_key_last($offers)]['shippingDetails'] = $details;
+                }
+            }
+
             // The shop's general policy (Organization) does not apply to goods made to order
             if ($product->isMadeToMeasure && $country !== '') {
                 $offers[array_key_last($offers)]['hasMerchantReturnPolicy'] = [
@@ -116,11 +125,12 @@ final class ProductJsonLd
     }
 
     /**
-     * @param list<array<string, mixed>> $reviews see data()
+     * @param list<array<string, mixed>> $reviews  see data()
+     * @param ShippingTerms|null         $shipping see data()
      */
-    public static function encode(ProductView $product, string $url, string $brand, array $reviews = [], string $country = ''): string
+    public static function encode(ProductView $product, string $url, string $brand, array $reviews = [], string $country = '', ?ShippingTerms $shipping = null): string
     {
-        return json_encode(self::data($product, $url, $brand, $reviews, $country), self::FLAGS);
+        return json_encode(self::data($product, $url, $brand, $reviews, $country, $shipping), self::FLAGS);
     }
 
     /**

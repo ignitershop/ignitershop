@@ -54,6 +54,11 @@ Events::on('account.deleted', static function (int $userId): void {
     $logger->log('user.deleted', 'user', $userId);
 });
 
+// An account never activated, deleted by `users:prune-inactive`.
+Events::on('user.pruned', static function (int $userId): void {
+    (new AuditLogger())->logWithoutUser('user.pruned', 'user', $userId);
+});
+
 // Returns: status changes of withdrawals and complaints by staff.
 Events::on('withdrawal.statusChanged', static function (object $withdrawal, ?BackedEnum $from = null, ?BackedEnum $to = null): void {
     (new AuditLogger())->log('withdrawal.status', 'withdrawal', (int) ($withdrawal->id ?? 0), AuditLogger::diff(['status' => $from], ['status' => $to]));

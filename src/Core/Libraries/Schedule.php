@@ -21,6 +21,9 @@ final class Schedule
         // Guest wishlists untouched for 180 days
         $schedule->command('wishlist:prune')->daily('03:05 am')->named('wishlist:prune');
 
+        // Accounts never activated within Auth::$inactiveAccountDays
+        $schedule->command('users:prune-inactive')->daily('03:10 am')->named('users:prune-inactive');
+
         // Abandoned cart reminder e-mails (off until cartreminders.enabled)
         $schedule->command('cart:remind')->everyFifteenMinutes()->named('cart:remind');
 

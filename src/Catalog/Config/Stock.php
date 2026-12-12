@@ -49,5 +49,5 @@ class Stock extends BaseConfig
     /**
      * The longest lead time of a made-to-order variant, in working days.
      */
-    public int $maxLeadTimeDays = 365;
+    public int $maxLeadTimeDays = 250;
 }

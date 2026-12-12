@@ -15,6 +15,7 @@ use CodeIgniter\Test\TestResponse;
 use Config\Email;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Users\Authentication\ExpiringEmailActivator;
+use IgniterShop\Users\Libraries\ActivationAttempts;
 use IgniterShop\Users\Models\UserModel;
 
 /**
@@ -127,6 +128,60 @@ final class ActivationCodeTest extends DatabaseTestCase
         $this->assertFalse($this->reload($user)->active);
     }
 
+    public function testTheTriesAreKeptInTheDatabase(): void
+    {
+        $user = $this->pendingUser();
+        $this->show();
+        $code  = (string) $this->code($user);
+        $wrong = $code === '111111' ? '222222' : '111111';
+        $max   = (int) setting('Auth.emailActivateMaxAttempts');
+
+        for ($i = 1; $i < $max; $i++) {
+            $this->postForm('auth/a/verify', ['token' => $wrong]);
+        }
+
+        $this->seeInDatabase(ActivationAttempts::TABLE, ['user_id' => $user->id, 'attempts' => $max - 1]);
+
+        // A cleared cache gives no new tries
+        cache()->clean();
+        $this->postForm('auth/a/verify', ['token' => $wrong])->assertRedirectTo(url_to('auth-action-show'));
+
+        $this->assertNull($this->code($user));
+        $this->assertFalse($this->reload($user)->active);
+    }
+
+    public function testATryIsTakenBeforeTheCodeIsChecked(): void
+    {
+        $user = $this->pendingUser();
+        $this->show();
+        $code = (string) $this->code($user);
+        $max  = (int) setting('Auth.emailActivateMaxAttempts');
+
+        // Another request took the last try a moment ago
+        db_connect()->table(ActivationAttempts::TABLE)->ignore(true)->insert(['user_id' => $user->id, 'attempts' => $max]);
+
+        $result = $this->postForm('auth/a/verify', ['token' => $code]);
+
+        $result->assertRedirectTo(url_to('auth-action-show'));
+        $result->assertSessionHas('error', lang('Users.activation.tooManyAttempts'));
+        $this->assertFalse($this->reload($user)->active);
+    }
+
+    public function testTheLastTryMayBeTheRightCode(): void
+    {
+        $user = $this->pendingUser();
+        $this->show();
+        $code = (string) $this->code($user);
+        $max  = (int) setting('Auth.emailActivateMaxAttempts');
+
+        db_connect()->table(ActivationAttempts::TABLE)->ignore(true)->insert(['user_id' => $user->id, 'attempts' => $max - 1]);
+
+        $this->postForm('auth/a/verify', ['token' => $code])->assertRedirect();
+
+        $this->assertTrue($this->reload($user)->active);
+        $this->dontSeeInDatabase(ActivationAttempts::TABLE, ['user_id' => $user->id]);
+    }
+
     /**
      * Shield creates a code without mailing it when an inactive user logs
      * in again. That code gives no new tries; only a mailed one does.
@@ -163,7 +218,7 @@ final class ActivationCodeTest extends DatabaseTestCase
         $this->assertSame(1, $this->email->sent);
         $this->assertSame($code, $this->code($user));
 
-        Time::setTestNow(Time::now()->addSeconds((int) setting('Auth.authMailCooldown') + 1));
+        Time::setTestNow(Time::now()->addSeconds((int) setting('Auth.activationMailCooldown') + 1));
 
         try {
             $this->show()->assertOK();

@@ -5,30 +5,48 @@ declare(strict_types=1);
 namespace IgniterShop\Users\Libraries;
 
 /**
- * Limits the sign-in e-mails anyone can trigger without being logged in
- * (a login link, an account activation code) per recipient address, not
- * per client IP: at most one mail per Auth::$authMailCooldown seconds and
- * Auth::$authMailDailyLimit mails a day. So one address cannot be flooded
- * from many IPs, and the shop's mail quota is not spent on it.
+ * Limits the sign-in e-mails anyone can trigger without being logged in,
+ * per recipient address, not per client IP, so one address cannot be
+ * flooded from many IPs and the shop's mail quota is not spent on it:
  *
- * The callers answer the same way whether a mail was sent or not.
+ * - login links: one per Auth::$authMailCooldown seconds and
+ *   Auth::$authMailDailyLimit a day;
+ * - account activation codes: one per Auth::$activationMailCooldown
+ *   seconds and Auth::$activationMailDailyLimit a day.
+ *
+ * The two are counted apart, so codes requested for an address do not
+ * hold back a login link to it, or the other way round. The callers
+ * answer the same way whether a mail was sent or not.
  *
  * @internal
  */
 final class AuthMailThrottle
 {
     /**
-     * Whether a mail to this address may be sent now. Counts it if so.
+     * Whether a login link to this address may be sent now. Counts it if so.
      */
     public function allow(string $email): bool
     {
-        $key       = 'auth-mail-' . hash('sha256', strtolower(trim($email)));
+        return $this->check('auth-mail-', $email, (int) setting('Auth.authMailCooldown'), (int) setting('Auth.authMailDailyLimit'));
+    }
+
+    /**
+     * Whether an activation code to this address may be sent now. Counts it if so.
+     */
+    public function allowActivationCode(string $email): bool
+    {
+        return $this->check('activation-mail-', $email, (int) setting('Auth.activationMailCooldown'), (int) setting('Auth.activationMailDailyLimit'));
+    }
+
+    private function check(string $prefix, string $email, int $cooldown, int $dailyLimit): bool
+    {
+        $key       = $prefix . hash('sha256', strtolower(trim($email)));
         $throttler = service('throttler');
 
-        if (! $throttler->check($key . '-cooldown', 1, max(1, (int) setting('Auth.authMailCooldown')))) {
+        if (! $throttler->check($key . '-cooldown', 1, max(1, $cooldown))) {
             return false;
         }
 
-        return $throttler->check($key . '-daily', max(1, (int) setting('Auth.authMailDailyLimit')), DAY);
+        return $throttler->check($key . '-daily', max(1, $dailyLimit), DAY);
     }
 }

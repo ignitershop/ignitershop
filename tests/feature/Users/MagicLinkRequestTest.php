@@ -17,11 +17,13 @@ use Config\Email;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Users\Libraries\StaffInviteMailer;
 use IgniterShop\Users\Models\UserModel;
+use IgniterShop\Users\Services\StaffService;
 
 /**
  * Requesting a login link: the same answer whether the address has an
- * account or not, a pending staff invite survives the request, and one
- * address gets a link only so often.
+ * account or not, a pending staff invite survives the request, one
+ * address gets a link only so often, and a banned user has no link that
+ * works.
  *
  * @internal
  */
@@ -193,6 +195,43 @@ final class MagicLinkRequestTest extends DatabaseTestCase
         $this->assertNull($this->magicLink($user));
     }
 
+    public function testALinkSentBeforeTheBanDoesNotLogIn(): void
+    {
+        $user = $this->user('customer');
+        $this->request((string) $user->email);
+        $token = (string) $this->magicLink($user)?->secret;
+        $user->ban();
+
+        Services::resetSingle('auth');
+        $result = $this->withSession([])->get('login/verify-magic-link?token=' . $token);
+
+        $result->assertRedirectTo(url_to('login'));
+        $result->assertSessionHas('error', lang('Auth.bannedUser'));
+        $this->assertFalse(auth('session')->loggedIn());
+        $this->assertNull($this->magicLink($user));
+        $this->seeInDatabase('auth_logins', ['id_type' => Session::ID_TYPE_MAGIC_LINK, 'user_id' => $user->id, 'success' => 0]);
+    }
+
+    public function testDeactivatingStaffDeletesTheirLinksAndCodes(): void
+    {
+        $staff = $this->user('admin');
+        (new StaffInviteMailer())->send((int) $staff->id);
+        $this->assertInstanceOf(UserIdentity::class, $this->magicLink($staff));
+        model(UserIdentityModel::class)->insert([
+            'user_id' => $staff->id,
+            'type'    => Session::ID_TYPE_EMAIL_2FA,
+            'name'    => 'login',
+            'secret'  => '123456',
+            'expires' => Time::now()->addMinutes(10)->format('Y-m-d H:i:s'),
+        ]);
+
+        (new StaffService())->deactivate($this->user('superadmin'), $staff);
+
+        $this->assertNull($this->magicLink($staff));
+        $this->assertNull(model(UserIdentityModel::class)->getIdentityByType($staff, Session::ID_TYPE_EMAIL_2FA));
+        $this->assertTrue($this->reload($staff)->isBanned());
+    }
+
     private function request(string $email): TestResponse
     {
         $tokenName = config('Security')->tokenName;
@@ -207,6 +246,12 @@ final class MagicLinkRequestTest extends DatabaseTestCase
     private function magicLink(User $user): ?UserIdentity
     {
         return model(UserIdentityModel::class)->getIdentityByType($user, Session::ID_TYPE_MAGIC_LINK);
+    }
+
+    private function reload(User $user): User
+    {
+        /** @var User */
+        return model(UserModel::class)->findById($user->id);
     }
 
     private function user(string $group): User

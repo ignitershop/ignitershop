@@ -6,6 +6,7 @@ namespace IgniterShop\Checkout\Libraries;
 
 use Collator;
 use IgniterShop\Checkout\Config\Checkout as CheckoutConfig;
+use IgniterShop\Core\Libraries\OfferedCountries;
 use IgniterShop\Customers\Validation\CustomerRules;
 use IgniterShop\Settings\Services\SellerSettings;
 use Locale;
@@ -42,13 +43,7 @@ final readonly class CheckoutCountries
      */
     public function codes(): array
     {
-        $codes = array_values(array_unique(array_filter(array_map(self::code(...), $this->config->countries), static fn (string $code): bool => $code !== '')));
-
-        if ($codes !== []) {
-            return $codes;
-        }
-
-        return $this->homeCountry !== '' ? [$this->homeCountry] : CustomerRules::COUNTRY_CODES;
+        return OfferedCountries::codes($this->config->countries, $this->homeCountry) ?? CustomerRules::COUNTRY_CODES;
     }
 
     /**
