@@ -4,6 +4,9 @@
  * @var \IgniterShop\Orders\Entities\Order $order
  * @var string                             $link
  * @var int                                $minutes
+ * @var string                             $ipAddress
+ * @var string                             $userAgent
+ * @var string                             $date
  */
 ?>
 <?= $this->extend('IgniterShop\Users\Views\Email\layout'); ?>

@@ -8,7 +8,9 @@ use Closure;
 use CodeIgniter\Config\Services;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\I18n\Time;
+use CodeIgniter\Shield\Authentication\Authenticators\Session;
 use CodeIgniter\Shield\Entities\User;
+use CodeIgniter\Shield\Models\UserIdentityModel;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
 use CodeIgniter\Test\FeatureTestTrait;
 use CodeIgniter\Test\Mock\MockCache;
@@ -181,7 +183,7 @@ final class GuestAccountTest extends DatabaseTestCase
         $result->assertOK();
         $result->assertSee(lang('Account.guest.sent', [(int) ceil((int) setting('Auth.magicLinkLifetime') / 60)]));
         $this->assertSame([self::EMAIL], $this->mailer->sent);
-        $this->assertStringContainsString('/orders/' . $order->public_id . '/account?', (string) $this->mailer->bodies[0]);
+        $this->assertMatchesRegularExpression('~/orders/' . $order->public_id . '/account/[0-9a-f]{64}\?~', (string) $this->mailer->bodies[0]);
         $this->assertSame($users, model(UserModel::class)->countAllResults());
     }
 
@@ -386,27 +388,168 @@ final class GuestAccountTest extends DatabaseTestCase
         $this->assertNull(model(CustomerModel::class, false)->findByUserId((int) $user->id));
     }
 
-    public function testTheNewAccountCanChooseAPasswordWithoutTheCurrentOne(): void
+    public function testTheNewAccountCanChooseAPasswordWithoutTheCurrentOneRightAfterwards(): void
     {
-        $order = $this->guestOrder();
-        $this->postSigned((new GuestAccountService())->confirmUrl($order));
-        $user = model(UserModel::class)->findByCredentials(['email' => self::EMAIL]);
-        $this->assertInstanceOf(User::class, $user);
+        $user   = $this->createdAccount();
+        $before = $this->mailer->sent;
 
-        $_SESSION = [];
-        auth()->logout();
-        Services::resetSingle('auth');
+        $this->actingAs($user)->withSession(['passwordless_proven_until' => time() + 60])->get('account/profile')->assertSee(lang('Account.password.passwordless'));
 
-        $this->actingAs($user)->get('account/profile')->assertSee(lang('Account.password.passwordless'));
-
-        $result = $this->postAs($user, 'account/profile/password', ['password' => 'Trieda-Lipa-4821-x', 'password_confirm' => 'Trieda-Lipa-4821-x']);
+        $result = $this->postAs($user, 'account/profile/password', ['password' => 'Trieda-Lipa-4821-x', 'password_confirm' => 'Trieda-Lipa-4821-x'], ['passwordless_proven_until' => time() + 60]);
 
         $result->assertRedirectTo(url_to('account-profile'));
         $this->assertFalse(PasswordlessAccount::is($user));
+        // A notice goes to the address
+        $this->assertSame([...$before, self::EMAIL], $this->mailer->sent);
 
         // From now on the current password is asked for, like for any account
         $again = $this->postAs($user, 'account/profile/password', ['password' => 'Lipa-Trieda-9132-y', 'password_confirm' => 'Lipa-Trieda-9132-y']);
         $again->assertSessionHas('errors');
+    }
+
+    public function testWithoutARecentProofOfTheAddressTheFirstPasswordIsRefused(): void
+    {
+        $user   = $this->createdAccount();
+        $before = $this->mailer->sent;
+        $data   = ['password' => 'Trieda-Lipa-4821-x', 'password_confirm' => 'Trieda-Lipa-4821-x'];
+
+        foreach ([[], ['passwordless_proven_until' => time() - 1]] as $session) {
+            $result = $this->postAs($user, 'account/profile/password', $data, $session);
+
+            $result->assertSessionHas('errors');
+            $this->assertTrue(PasswordlessAccount::is($user));
+        }
+
+        $page = $this->actingAs($user)->get('account/profile');
+        $this->assertStringContainsString(lang('Account.password.useLoginLink'), $this->html($page));
+        $this->assertSame($before, $this->mailer->sent);
+    }
+
+    public function testUsingALoginLinkProvesTheAddressAgain(): void
+    {
+        $user     = $this->createdAccount();
+        $_SESSION = [];
+        auth()->logout();
+        Services::resetSingle('auth');
+
+        helper('text');
+        $token = random_string('crypto', 20);
+        model(UserIdentityModel::class)->insert([
+            'user_id' => $user->id,
+            'type'    => Session::ID_TYPE_MAGIC_LINK,
+            'secret'  => $token,
+            'expires' => Time::now()->addMinutes(10),
+        ]);
+
+        $this->withSession([])->get('login/verify-magic-link?token=' . $token);
+
+        $this->assertTrue(PasswordlessAccount::recentlyProven());
+    }
+
+    public function testALinkStopsWorkingWhenTheOrderAddressChanges(): void
+    {
+        $order = $this->guestOrder();
+        $url   = (new GuestAccountService())->confirmUrl($order);
+        $users = model(UserModel::class)->countAllResults();
+
+        // Support corrects the address after the mail went out
+        model(OrderModel::class, false)->update($order->id, ['email' => 'right@example.com']);
+
+        $this->get($this->relativeUrl($url))->assertStatus(410);
+        $this->postSigned($url)->assertStatus(410);
+
+        $this->assertSame($users, model(UserModel::class)->countAllResults());
+        $this->assertFalse($this->signedIn());
+    }
+
+    public function testALinkStopsWorkingWhenTheOrderMovesToAnotherCustomer(): void
+    {
+        $order = $this->guestOrder();
+        $other = $this->guestOrder('eva@example.com');
+        $url   = (new GuestAccountService())->confirmUrl($order);
+
+        model(OrderModel::class, false)->update($order->id, ['customer_id' => $other->customer_id]);
+
+        $this->postSigned($url)->assertStatus(410);
+        $this->assertNull(model(UserModel::class)->findByCredentials(['email' => self::EMAIL]));
+    }
+
+    public function testAnAccountThatAppearsAfterTheMailIsNotReplaced(): void
+    {
+        $order = $this->guestOrder();
+        $url   = (new GuestAccountService())->confirmUrl($order);
+
+        // An unactivated registration for the address, made after the link went out
+        $users = model(UserModel::class);
+        $users->save(new User(['email' => self::EMAIL, 'password' => 'Trieda-Lipa-4821', 'active' => false]));
+        $count = $users->countAllResults();
+
+        $result = $this->postSigned($url);
+
+        $this->assertStringContainsString('data-guest-account-page="signIn"', $this->html($result));
+        $this->assertSame($count, model(UserModel::class)->countAllResults());
+        $this->assertFalse($this->signedIn());
+    }
+
+    public function testARemovedAccountKeepsTheAddressAndTheLinkAnswersGone(): void
+    {
+        $order   = $this->guestOrder();
+        $url     = (new GuestAccountService())->confirmUrl($order);
+        $removed = $this->account(self::EMAIL, 'customer');
+        model(UserModel::class)->delete($removed->id);
+        $users = model(UserModel::class)->countAllResults();
+
+        $this->assertSame(GuestAccountService::NONE, (new GuestAccountService())->stateFor($order));
+        $this->postSigned($url)->assertStatus(410);
+
+        $this->assertSame($users, model(UserModel::class)->countAllResults());
+        $this->assertFalse($this->signedIn());
+    }
+
+    public function testAnOlderCustomerThatIsNotAGuestMeansNoOfferAndNoAccount(): void
+    {
+        $someone = $this->account('someone@example.com', 'customer');
+        model(CustomerModel::class, false)->insert(['email' => self::EMAIL, 'user_id' => $someone->id]);
+        $order = $this->guestOrder();
+        $url   = (new GuestAccountService())->confirmUrl($order);
+        $users = model(UserModel::class)->countAllResults();
+
+        $this->assertSame(GuestAccountService::NONE, (new GuestAccountService())->stateFor($order));
+        $this->postSigned($url)->assertStatus(410);
+
+        $this->assertSame($users, model(UserModel::class)->countAllResults());
+    }
+
+    public function testTheSignaturesOfTheOrderPageAndTheRequestFormDoNotOpenTheConfirmRoute(): void
+    {
+        $order   = $this->guestOrder();
+        $service = new GuestAccountService();
+        $path    = 'orders/' . $order->public_id . '/account/' . $service->binding($order);
+        $users   = model(UserModel::class)->countAllResults();
+
+        foreach ([(new OrderLinks())->signedUrl($order), $service->requestUrl($order)] as $signed) {
+            $query = (string) parse_url($signed, PHP_URL_QUERY);
+
+            $this->assertTrue($this->isNotFound(site_url($path) . '?' . $query), $signed);
+        }
+
+        $this->assertSame($users, model(UserModel::class)->countAllResults());
+    }
+
+    public function testASignedInVisitorKeepsTheirSession(): void
+    {
+        $order = $this->guestOrder();
+        $url   = (new GuestAccountService())->confirmUrl($order);
+        $user  = $this->account('other@example.com', 'customer');
+        $users = model(UserModel::class)->countAllResults();
+
+        $tokenName = config('Security')->tokenName;
+        $hash      = bin2hex(random_bytes(16));
+        Services::resetSingle('security');
+        $result = $this->actingAs($user)->withSession([$tokenName => $hash])->post($this->relativeUrl($url), [$tokenName => $hash]);
+
+        $result->assertRedirectTo(url_to('account'));
+        $this->assertSame($users, model(UserModel::class)->countAllResults());
     }
 
     public function testAnOrdinaryAccountStillNeedsItsCurrentPassword(): void
@@ -473,17 +616,31 @@ final class GuestAccountTest extends DatabaseTestCase
         }
     }
 
+    private function createdAccount(): User
+    {
+        $this->postSigned((new GuestAccountService())->confirmUrl($this->guestOrder()));
+        $user = model(UserModel::class)->findByCredentials(['email' => self::EMAIL]);
+        $this->assertInstanceOf(User::class, $user);
+
+        $_SESSION = [];
+        auth()->logout();
+        Services::resetSingle('auth');
+
+        return $user;
+    }
+
     /**
      * @param array<string, string> $data
+     * @param array<string, int>    $session
      */
-    private function postAs(User $user, string $uri, array $data): TestResponse
+    private function postAs(User $user, string $uri, array $data, array $session = []): TestResponse
     {
         $tokenName = config('Security')->tokenName;
         $hash      = bin2hex(random_bytes(16));
 
         Services::resetSingle('security');
 
-        return $this->actingAs($user)->withSession([$tokenName => $hash])->post($uri, [...$data, $tokenName => $hash]);
+        return $this->actingAs($user)->withSession([...$session, $tokenName => $hash])->post($uri, [...$data, $tokenName => $hash]);
     }
 
     private function html(TestResponse $result): string

@@ -2,6 +2,7 @@
 /**
  * @var string                                $email
  * @var bool                                  $passwordless an account made from a guest order, still without a password
+ * @var bool                                  $mayChoosePassword the address was proven in this session a moment ago
  * @var IgniterShop\Customers\Entities\Customer   $customer
  * @var array<string, string>                 $form
  * @var array<string, string>                 $examples placeholders of the business ids in the billing country
@@ -65,6 +66,9 @@ $buttonClass = 'btn btn-primary';
 
 <section class="panel mt-6 p-5 sm:p-6">
     <h2 class="eyebrow"><?= esc(lang('Account.password.title')); ?></h2>
+    <?php if ($passwordless && ! $mayChoosePassword) : ?>
+        <p class="mt-4 text-sm text-ink-muted" data-passwordless-locked><?= esc(lang('Account.password.useLoginLink')); ?> <a href="<?= esc(url_to('magic-link'), 'attr'); ?>" class="underline underline-offset-4"><?= esc(lang('Auth.useMagicLink')); ?></a></p>
+    <?php else : ?>
     <form action="<?= esc(url_to('account-password'), 'attr'); ?>" method="post" class="mt-4 grid max-w-sm gap-5" novalidate>
         <?= csrf_field(); ?>
         <?php // Lets password managers tie the password to the account ?>
@@ -78,5 +82,6 @@ $buttonClass = 'btn btn-primary';
         <?= view('IgniterShop\Account\Views\Shop\_input', ['name' => 'password_confirm', 'label' => lang('Account.password.confirm'), 'value' => '', 'type' => 'password', 'required' => true, 'autocomplete' => 'new-password'], ['saveData' => false]); ?>
         <div><button type="submit" class="<?= $buttonClass; ?>"><?= esc(lang('Account.password.submit')); ?></button></div>
     </form>
+    <?php endif; ?>
 </section>
 <?= $this->endSection(); ?>

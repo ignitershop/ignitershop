@@ -16,6 +16,7 @@ use IgniterShop\Customers\Models\CustomerModel;
 use IgniterShop\Orders\Entities\Order;
 use IgniterShop\Orders\Libraries\OrderLinks;
 use IgniterShop\Orders\Models\OrderModel;
+use IgniterShop\Users\Libraries\PasswordlessAccount;
 
 /**
  * An account for a guest who ordered, from the order page: ask for a link
@@ -55,9 +56,9 @@ class GuestAccountController extends BaseController
      * and the button; it creates nothing, so a mail scanner opening the link
      * does no harm.
      */
-    public function confirm(string $publicId): ResponseInterface|string
+    public function confirm(string $publicId, string $binding): ResponseInterface|string
     {
-        $order = $this->order($publicId);
+        $order = $this->order($publicId, $binding);
 
         if (! $order instanceof Order) {
             return $order;
@@ -75,9 +76,14 @@ class GuestAccountController extends BaseController
      * user in and sends them to their orders. A link used before, or for an
      * address that has an account by now, creates nothing and signs nobody in.
      */
-    public function create(string $publicId): RedirectResponse|ResponseInterface|string
+    public function create(string $publicId, string $binding): RedirectResponse|ResponseInterface|string
     {
-        $order = $this->order($publicId);
+        // Someone signed in does not need an account; the session is not swapped
+        if (auth()->loggedIn()) {
+            return redirect()->to(url_to('account'))->with('message', lang('Account.guest.alreadySignedIn'));
+        }
+
+        $order = $this->order($publicId, $binding);
 
         if (! $order instanceof Order) {
             return $order;
@@ -85,7 +91,7 @@ class GuestAccountController extends BaseController
 
         $service = new GuestAccountService();
 
-        if (! $service->clientAllowed($this->request->getIPAddress())) {
+        if (! $service->clientAllowed($this->request->getIPAddress(), 'create')) {
             return $this->page('invalid', ['notice' => lang('Account.guest.tooMany')]);
         }
 
@@ -95,7 +101,7 @@ class GuestAccountController extends BaseController
             return $this->page('signIn');
         }
 
-        $user = $state === GuestAccountService::OFFER ? $service->createFor($order) : null;
+        $user = $state === GuestAccountService::OFFER ? $service->createFor($order, $this->request->getIPAddress(), $this->request instanceof IncomingRequest ? (string) $this->request->getUserAgent() : '') : null;
 
         if (! $user instanceof User) {
             return $this->invalid();
@@ -105,16 +111,18 @@ class GuestAccountController extends BaseController
         session()->remove(setting('Auth.sessionConfig')['field']);
         session()->regenerate(true);
         auth()->login($user);
+        PasswordlessAccount::addressProven();
 
         return redirect()->to(url_to('account-orders'))->with('message', lang('Account.guest.created'));
     }
 
     /**
      * The order behind a signed URL of this route: a valid signature gives
-     * the order, an expired one the "link no longer works" page, anything
-     * else (and an order that does not exist) a 404.
+     * the order, an expired one, or one made for another address or customer
+     * than the order has now, the "link no longer works" page, anything else
+     * (and an order that does not exist) a 404.
      */
-    private function order(string $publicId): Order|ResponseInterface
+    private function order(string $publicId, ?string $binding = null): Order|ResponseInterface
     {
         $order = model(OrderModel::class, false)->findByPublicId($publicId);
         $check = $order instanceof Order && $this->request instanceof IncomingRequest
@@ -127,6 +135,11 @@ class GuestAccountController extends BaseController
 
         if (! $order instanceof Order || $check !== OrderLinks::VALID) {
             throw PageNotFoundException::forPageNotFound();
+        }
+
+        // The link was made for the address and customer the order has now
+        if ($binding !== null && ! (new GuestAccountService())->bindingMatches($order, $binding)) {
+            return $this->invalid();
         }
 
         return $order;

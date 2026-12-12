@@ -14,6 +14,7 @@ use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Models\LoginModel;
 use CodeIgniter\Shield\Models\UserIdentityModel;
 use IgniterShop\Users\Libraries\AuthMailThrottle;
+use IgniterShop\Users\Libraries\PasswordlessAccount;
 use IgniterShop\Users\Libraries\StaffInviteMailer;
 use IgniterShop\Users\Models\RememberModel;
 use Override;
@@ -91,7 +92,14 @@ class MagicLinkController extends ShieldMagicLinkController
             session()->regenerate(true);
         }
 
-        return parent::verify();
+        $response = parent::verify();
+
+        // A link used proves the address: a passwordless account may choose its first password now
+        if (auth()->loggedIn()) {
+            PasswordlessAccount::addressProven();
+        }
+
+        return $response;
     }
 
     /**

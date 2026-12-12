@@ -12,12 +12,41 @@ use CodeIgniter\Shield\Models\UserIdentityModel;
  * its stored password is random and nobody knows it, so the account page lets
  * its owner choose a first password without asking for the current one. The
  * mark is an identity row of its own type and goes when a password is set.
+ * Choosing that first password needs no current one, but only soon after the
+ * address was proven in this session (addressProven()).
  *
  * @internal
  */
 final class PasswordlessAccount
 {
     public const string IDENTITY_TYPE = 'passwordless';
+
+    /**
+     * Seconds after the address was proven (the account was created from the
+     * mailed link, or a login link was used) in which the first password may
+     * be chosen without the current one.
+     */
+    public const int WINDOW = 15 * MINUTE;
+
+    private const string SESSION_KEY = 'passwordless_proven_until';
+
+    /**
+     * Notes in this session that the address was just proven.
+     */
+    public static function addressProven(): void
+    {
+        session()->set(self::SESSION_KEY, time() + self::WINDOW);
+    }
+
+    /**
+     * Whether the address was proven recently in this session.
+     */
+    public static function recentlyProven(): bool
+    {
+        $until = session()->get(self::SESSION_KEY);
+
+        return is_int($until) && $until >= time();
+    }
 
     public static function mark(User $user): void
     {
@@ -36,5 +65,6 @@ final class PasswordlessAccount
     public static function clear(User $user): void
     {
         model(UserIdentityModel::class, false)->deleteIdentitiesByType($user, self::IDENTITY_TYPE);
+        session()->remove(self::SESSION_KEY);
     }
 }

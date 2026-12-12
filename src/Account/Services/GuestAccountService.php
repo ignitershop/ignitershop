@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace IgniterShop\Account\Services;
 
 use CodeIgniter\I18n\Time;
+use CodeIgniter\Shield\Authentication\Authenticators\Session;
 use CodeIgniter\Shield\Entities\User;
+use CodeIgniter\Shield\Models\LoginModel;
+use CodeIgniter\Shield\Models\UserIdentityModel;
+use Config\Encryption;
 use IgniterShop\Core\Libraries\ClientAddress;
 use IgniterShop\Customers\Entities\Customer;
 use IgniterShop\Customers\Models\CustomerModel;
@@ -61,6 +65,13 @@ final readonly class GuestAccountService
             return self::SIGN_IN;
         }
 
+        // An address kept by a removed account cannot get a new one, and the
+        // order must be that of the address's own guest customer: what is
+        // offered here is what createFor() can do.
+        if ($this->identityExists($email) || ! $this->ownsGuestCustomer($order, $email)) {
+            return self::NONE;
+        }
+
         // The shop does not take new accounts, or such an account could not sign in
         if (! (bool) setting('Auth.allowRegistration') || ! (bool) setting('Auth.allowMagicLinkLogins')) {
             return self::NONE;
@@ -72,9 +83,9 @@ final readonly class GuestAccountService
     /**
      * Whether this client may ask now. Counts the request if so.
      */
-    public function clientAllowed(string $ipAddress): bool
+    public function clientAllowed(string $ipAddress, string $purpose = 'request'): bool
     {
-        return service('throttler')->check('guest-account-client-' . ClientAddress::key($ipAddress), 5, HOUR) !== false;
+        return service('throttler')->check('guest-account-' . $purpose . '-client-' . ClientAddress::key($ipAddress), 5, HOUR) !== false;
     }
 
     /**
@@ -122,13 +133,28 @@ final readonly class GuestAccountService
     }
 
     /**
-     * The signed link in the mail; it lives as long as a login link.
+     * The signed link in the mail; it lives as long as a login link and is
+     * tied to the address and customer it was sent for (see binding()).
      */
     public function confirmUrl(Order $order): string
     {
         return Services::signedurl()
             ->setExpiration(max(60, (int) setting('Auth.magicLinkLifetime')))
-            ->urlTo('order-account-confirm', $order->public_id);
+            ->urlTo('order-account-confirm', $order->public_id, $this->binding($order));
+    }
+
+    /**
+     * Ties a link to the address and the customer of the order it was sent
+     * for, so a link does not work after either changes.
+     */
+    public function binding(Order $order): string
+    {
+        return hash_hmac('sha256', $this->emailOf($order) . "\n" . $order->customer_id, (string) config(Encryption::class)->key);
+    }
+
+    public function bindingMatches(Order $order, string $binding): bool
+    {
+        return hash_equals($this->binding($order), $binding);
     }
 
     /**
@@ -150,7 +176,7 @@ final readonly class GuestAccountService
      * has the address by now, so a second click on the same link does
      * nothing).
      */
-    public function createFor(Order $order): ?User
+    public function createFor(Order $order, string $ipAddress = '', string $userAgent = ''): ?User
     {
         if ($this->stateFor($order) !== self::OFFER) {
             return null;
@@ -195,7 +221,28 @@ final readonly class GuestAccountService
             $db->transException(false);
         }
 
+        // As for a login link, the creation shows in the sign-in history
+        model(LoginModel::class, false)->recordLoginAttempt('guest_account', $email, true, $ipAddress, $userAgent, (int) $user->id);
+
         return $user;
+    }
+
+    private function identityExists(string $email): bool
+    {
+        return model(UserIdentityModel::class, false)->where('secret', $email)->where('type', Session::ID_TYPE_EMAIL_PASSWORD)->first() !== null;
+    }
+
+    private function ownsGuestCustomer(Order $order, string $email): bool
+    {
+        $customers = model(CustomerModel::class, false);
+        $customer  = $customers->find($order->customer_id);
+        $first     = $customers->findByEmail($email);
+
+        return $customer instanceof Customer
+            && $customer->isGuest()
+            && ! $customer->isAnonymised()
+            && $first instanceof Customer
+            && (int) $first->id === (int) $customer->id;
     }
 
     private function userWith(string $email): ?User

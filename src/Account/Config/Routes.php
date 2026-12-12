@@ -44,8 +44,8 @@ LocalisedRoutes::add($routes, static function (RouteCollection $routes, string $
 // apply: the guest is not signed in.
 LocalisedRoutes::add($routes, static function (RouteCollection $routes, string $as): void {
     $routes->post('orders/([0-9A-HJKMNP-TV-Z]{26})/account-link', '\IgniterShop\Account\Controllers\GuestAccountController::request/$1', ['as' => $as . 'order-account-request']);
-    $routes->get('orders/([0-9A-HJKMNP-TV-Z]{26})/account', '\IgniterShop\Account\Controllers\GuestAccountController::confirm/$1', ['as' => $as . 'order-account-confirm']);
-    $routes->post('orders/([0-9A-HJKMNP-TV-Z]{26})/account', '\IgniterShop\Account\Controllers\GuestAccountController::create/$1', ['as' => $as . 'order-account-create']);
+    $routes->get('orders/([0-9A-HJKMNP-TV-Z]{26})/account/([0-9a-f]{64})', '\IgniterShop\Account\Controllers\GuestAccountController::confirm/$1/$2', ['as' => $as . 'order-account-confirm']);
+    $routes->post('orders/([0-9A-HJKMNP-TV-Z]{26})/account/([0-9a-f]{64})', '\IgniterShop\Account\Controllers\GuestAccountController::create/$1/$2', ['as' => $as . 'order-account-create']);
 });
 
 // Staff exporting or erasing a customer's data from the admin customer
