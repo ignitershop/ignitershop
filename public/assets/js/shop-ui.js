@@ -138,7 +138,10 @@ document.addEventListener('alpine:init', () => {
     // ms (a CSS animation) and its end moves to the next slide, so pausing
     // (pointer or focus inside, a touch) simply pauses the animation. No
     // automatic change for reduced motion or an interval of 0; arrows,
-    // dots and a swipe always work.
+    // dots and a swipe always work. Only the first photo loads with the
+    // page: the others wait in data-src / data-srcset (without JavaScript
+    // only the first slide shows anyway) and load, together with the
+    // next slide, once the page has loaded (a slide that is jumped to loads at once).
     window.Alpine.data('heroSlides', () => ({
         ready: false,
         current: 0,
@@ -157,6 +160,45 @@ document.addEventListener('alpine:init', () => {
                 this.$root.style.setProperty('--slide-ms', `${interval}ms`);
                 this.$root.dataset.auto = 'true';
             }
+
+            if (this.ready) {
+                if (document.readyState === 'complete') {
+                    this.warm();
+                } else {
+                    window.addEventListener('load', () => this.warm(), { once: true });
+                }
+            }
+        },
+
+        // Starts loading the photo of a slide
+        load(index) {
+            const slide = this.$root.querySelector(`[data-slide="${(index + this.count) % this.count}"]`);
+
+            if (slide === null) {
+                return;
+            }
+
+            slide.querySelectorAll('[data-srcset], [data-src]').forEach((element) => {
+                if (element.hasAttribute('data-srcset')) {
+                    element.setAttribute('srcset', element.getAttribute('data-srcset'));
+                    element.removeAttribute('data-srcset');
+                }
+
+                if (element.hasAttribute('data-src')) {
+                    element.setAttribute('src', element.getAttribute('data-src'));
+                    element.removeAttribute('data-src');
+                }
+
+                if (element.tagName === 'IMG') {
+                    element.setAttribute('loading', 'eager');
+                }
+            });
+        },
+
+        // The slide on show and the one that follows it
+        warm() {
+            this.load(this.current);
+            this.load(this.current + 1);
         },
 
         get pausedState() {
@@ -181,6 +223,7 @@ document.addEventListener('alpine:init', () => {
 
         go(index) {
             this.current = (index + this.count) % this.count;
+            this.warm();
         },
 
         next() {

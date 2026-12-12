@@ -6,7 +6,11 @@
  * form without JavaScript); one with a choice opens its page.
  *
  * @var IgniterShop\Shop\ViewModels\ProductCard $card
+ * @var string                                  $sizes optional: the `sizes` of the photo, the width the card has at each
+ *                                                     breakpoint. A caller sets it every time, as view variables stay
+ *                                                     set for the next include; the default is the product grid.
  */
+$sizes  = $sizes ?? '(min-width: 1024px) 380px, 50vw';
 $url    = url_to('shop-product', $card->slug);
 $result = 'card-add-' . $card->id;
 $action = 'inline-flex shrink-0 items-center whitespace-nowrap rounded-[4px] border-2 border-line px-3 py-1.5 text-xs caps transition-colors hover:border-control hover:bg-surface-muted';
@@ -18,8 +22,9 @@ $action = 'inline-flex shrink-0 items-center whitespace-nowrap rounded-[4px] bor
     <a href="<?= esc($url); ?>" tabindex="-1" aria-hidden="true" class="block border-b-2 border-line bg-surface-muted">
         <?php if ($card->image !== null): ?>
             <?= $this->setVar('image', $card->image)
-            ->setVar('sizes', '(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw')
+            ->setVar('sizes', $sizes)
             ->setVar('eager', false)
+            ->setVar('deferred', false)
             ->setVar('class', 'aspect-square w-full object-cover')
             ->include('IgniterShop\Shop\Views\Shop\_picture'); ?>
         <?php else: ?>

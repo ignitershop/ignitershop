@@ -37,7 +37,7 @@ $igIcon   = '<svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="current
         </div>
 
         <?php if ($home->slides !== []): ?>
-            <?php // Fades through the slides; swipe on touch screens; still for reduced motion (heroSlides, shop-ui.js) ?>
+            <?php // Fades through the slides; only the first photo loads up front, heroSlides loads the next ones; swipe on touch screens; still for reduced motion (heroSlides, shop-ui.js) ?>
             <div class="hero-enter hero-enter-late relative order-3 mt-3 lg:order-none lg:mt-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center" x-data="heroSlides" data-interval="<?= $home->slideInterval; ?>" x-bind:data-paused="pausedState"
                  x-on:mouseenter="pause()" x-on:mouseleave="resume()" x-on:focusin="pause()" x-on:focusout="resume()"
                  x-on:touchstart.passive="touchStart($event)" x-on:touchend.passive="touchEnd($event)"
@@ -53,10 +53,11 @@ $igIcon   = '<svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="current
                                 <?= $this->setVar('image', $slide['image'])
                                     ->setVar('sizes', '(min-width: 1024px) 52vw, 100vw')
                                     ->setVar('eager', $index === 0)
+                                    ->setVar('deferred', $index !== 0)
                                     ->setVar('class', 'hero-slide-image size-full object-contain p-6 pb-24 sm:p-8 sm:pb-24 lg:p-10 lg:pb-28')
                                     ->include('IgniterShop\Shop\Views\Shop\_picture'); ?>
                             <?php elseif ($slide['src'] !== null): ?>
-                                <img src="<?= esc($slide['src'], 'attr'); ?>" alt="<?= esc($slide['alt'], 'attr'); ?>" class="hero-slide-image size-full object-contain p-6 pb-24 sm:p-8 sm:pb-24 lg:p-10 lg:pb-28" <?= $index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'; ?>>
+                                <img <?= $index === 0 ? '' : 'data-'; ?>src="<?= esc($slide['src'], 'attr'); ?>" alt="<?= esc($slide['alt'], 'attr'); ?>" class="hero-slide-image size-full object-contain p-6 pb-24 sm:p-8 sm:pb-24 lg:p-10 lg:pb-28" <?= $index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'; ?>>
                             <?php else: ?>
                                 <span class="placeholder-image size-full" role="img" aria-label="<?= esc($slide['alt'] !== '' ? $slide['alt'] : lang('Shop.home.photo'), 'attr'); ?>"><span aria-hidden="true"><?= esc($slide['alt'] !== '' ? $slide['alt'] : lang('Shop.home.photo')); ?></span></span>
                             <?php endif; ?>
@@ -164,7 +165,7 @@ $igIcon   = '<svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="current
             <?php // One row that scrolls sideways and runs past the right edge (.rail) ?>
             <ul id="home-newest-rail" class="rail mt-8" x-ref="track" x-on:scroll.debounce.100ms="update()" tabindex="0" aria-label="<?= esc($home->featuredTitle, 'attr'); ?>">
                 <?php foreach ($products as $card): ?>
-                    <?= $this->setVar('card', $card)->include('IgniterShop\Shop\Views\Shop\_card'); ?>
+                    <?= $this->setVar('card', $card)->setVar('sizes', '(min-width: 1024px) 280px, (min-width: 640px) 44vw, 78vw')->include('IgniterShop\Shop\Views\Shop\_card'); ?>
                 <?php endforeach; ?>
             </ul>
         <?php endif; ?>
