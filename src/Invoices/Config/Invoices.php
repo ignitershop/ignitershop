@@ -12,6 +12,7 @@ use IgniterShop\Invoices\Contracts\InvoiceDetailCardInterface;
 use IgniterShop\Invoices\Libraries\NoEInvoiceRequirement;
 use IgniterShop\Invoices\Libraries\NullEInvoiceTransport;
 use IgniterShop\Invoices\Libraries\UblInvoiceExporter;
+use IgniterShop\Mail\Config\Mail;
 
 class Invoices extends BaseConfig
 {
@@ -88,6 +89,58 @@ class Invoices extends BaseConfig
     public array $detailCards = [];
 
     /**
+     * The look of the invoice PDF. Each colour and the logo default to the
+     * e-mail theme (`Config\Mail`), so a shop that styled its e-mails gets
+     * matching invoices; set one here to differ. Empty means "as in the
+     * e-mails". Colours are hex (#rgb or #rrggbb), anything else is ignored.
+     *
+     * Path of the logo under public/ (`/img/invoice.png`, a raster image or
+     * SVG up to 1 MB), embedded in the file. Empty: `Mail::$emailLogo`.
+     */
+    public string $pdfLogo = '';
+
+    /**
+     * Width of the logo in pixels. 0: `Mail::$emailLogoWidth`.
+     */
+    public int $pdfLogoWidth = 0;
+
+    /**
+     * Colour of the title, the headings' rules and the total.
+     */
+    public string $pdfAccentColor = '';
+
+    public string $pdfTextColor   = '';
+    public string $pdfMutedColor  = '';
+    public string $pdfBorderColor = '';
+
+    /**
+     * Background of the payment box.
+     */
+    public string $pdfPanelColor = '';
+
+    /**
+     * Font family of the text and of the headings (one name, e.g. `PT Serif`).
+     * A family that is neither a font file below nor bundled with dompdf
+     * falls back to DejaVu Sans, which also covers Slovak diacritics. An
+     * empty heading font is the text font.
+     */
+    public string $pdfFont = 'DejaVu Sans';
+
+    public string $pdfHeadingFont = '';
+
+    /**
+     * Font files to register with dompdf, TTF, OTF or WOFF 1 (not WOFF2),
+     * given by absolute path. A package adds its own from its Registrar:
+     *
+     *     ['family' => 'PT Serif', 'weight' => 'bold', 'style' => 'normal', 'path' => ROOTPATH . 'node_modules/...']
+     *
+     * `weight` is `normal` or `bold`, `style` is `normal` or `italic`.
+     *
+     * @var list<array{family: string, weight: string, style: string, path: string}>
+     */
+    public array $pdfFontFiles = [];
+
+    /**
      * Invoices per page in the admin list.
      */
     public int $perPage = 25;
@@ -125,4 +178,31 @@ class Invoices extends BaseConfig
      * @var class-string<EInvoiceTransportInterface>
      */
     public string $einvoiceTransport = NullEInvoiceTransport::class;
+
+    /**
+     * The PDF's colours and fonts with the defaults of the e-mail theme
+     * filled in and every value checked.
+     *
+     * @return array{accent: string, text: string, muted: string, border: string, panel: string, font: string, headingFont: string, logo: string, logoWidth: int}
+     */
+    public function pdfTheme(): array
+    {
+        $mail  = config(Mail::class);
+        $theme = $mail->emailTheme();
+        $hex   = static fn (string $value, string $default): string => preg_match('/\A#[0-9a-f]{3}(?:[0-9a-f]{3})?\z/i', $value) === 1 ? $value : $default;
+        $font  = static fn (string $value, string $default): string => preg_match('/\A\w[\w -]{0,60}\z/', trim($value)) === 1 ? trim($value) : $default;
+        $text  = $font($this->pdfFont, 'DejaVu Sans');
+
+        return [
+            'accent'      => $hex($this->pdfAccentColor, $mail->accentColor()),
+            'text'        => $hex($this->pdfTextColor, $theme['text']),
+            'muted'       => $hex($this->pdfMutedColor, $theme['muted']),
+            'border'      => $hex($this->pdfBorderColor, $theme['border']),
+            'panel'       => $hex($this->pdfPanelColor, $theme['card']),
+            'font'        => $text,
+            'headingFont' => $font($this->pdfHeadingFont, $text),
+            'logo'        => trim($this->pdfLogo) !== '' ? trim($this->pdfLogo) : trim($mail->emailLogo),
+            'logoWidth'   => $this->pdfLogoWidth > 0 ? max(24, min(600, $this->pdfLogoWidth)) : $theme['logoWidth'],
+        ];
+    }
 }

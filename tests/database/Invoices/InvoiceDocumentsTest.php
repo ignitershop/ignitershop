@@ -125,6 +125,73 @@ final class InvoiceDocumentsTest extends DatabaseTestCase
         }
     }
 
+    public function testThePdfThemeFollowsTheEmailThemeUnlessSet(): void
+    {
+        $mail     = config(Mail::class);
+        $invoices = config(InvoicesConfig::class);
+        $before   = [$mail->emailAccentColor, $mail->emailTextColor, $mail->emailLogoWidth];
+        $defaults = new InvoicesConfig();
+
+        try {
+            $mail->emailAccentColor = '#336699';
+            $mail->emailTextColor   = '#112233';
+            $mail->emailLogoWidth   = 200;
+
+            $theme = $invoices->pdfTheme();
+            $this->assertSame('#336699', $theme['accent']);
+            $this->assertSame('#112233', $theme['text']);
+            $this->assertSame(200, $theme['logoWidth']);
+            $this->assertSame('DejaVu Sans', $theme['font']);
+
+            $invoices->pdfAccentColor = '#aa5500';
+            $invoices->pdfPanelColor  = 'red';
+            $invoices->pdfHeadingFont = 'Poiret One';
+            $invoices->pdfFont        = "x'; evil";
+            $invoices->pdfLogoWidth   = 90;
+
+            $theme = $invoices->pdfTheme();
+            $this->assertSame('#aa5500', $theme['accent']);
+            $this->assertSame($mail->emailTheme()['card'], $theme['panel']);
+            $this->assertSame('Poiret One', $theme['headingFont']);
+            $this->assertSame('DejaVu Sans', $theme['font']);
+            $this->assertSame(90, $theme['logoWidth']);
+
+            $html = (new InvoicePdf())->html($this->invoice());
+            $this->assertStringContainsString('#aa5500', $html);
+            $this->assertStringContainsString("'Poiret One', 'DejaVu Sans'", $html);
+        } finally {
+            [$mail->emailAccentColor, $mail->emailTextColor, $mail->emailLogoWidth] = $before;
+
+            foreach (['pdfAccentColor', 'pdfPanelColor', 'pdfHeadingFont', 'pdfFont', 'pdfLogoWidth'] as $property) {
+                $invoices->{$property} = $defaults->{$property};
+            }
+        }
+    }
+
+    public function testThePdfHasPageNumbersAndRegistersTheConfiguredFonts(): void
+    {
+        $invoices = config(InvoicesConfig::class);
+        $before   = [$invoices->pdfFontFiles, $invoices->pdfFont];
+        $font     = ROOTPATH . 'vendor/dompdf/dompdf/lib/fonts/DejaVuSans.ttf';
+
+        try {
+            $invoices->pdfFontFiles = [
+                ['family' => 'Invoice Test Face', 'weight' => 'normal', 'style' => 'normal', 'path' => $font],
+                ['family' => 'Missing Face', 'weight' => 'normal', 'style' => 'normal', 'path' => '/nonexistent.ttf'],
+            ];
+            $invoices->pdfFont = 'Invoice Test Face';
+
+            $pdf = (new InvoicePdf())->render($this->invoice());
+
+            $this->assertStringStartsWith('%PDF', $pdf);
+            $installed = (string) file_get_contents(WRITEPATH . 'cache/dompdf/installed-fonts.json');
+            $this->assertStringContainsString('invoice test face', $installed);
+            $this->assertStringNotContainsString('missing face', $installed);
+        } finally {
+            [$invoices->pdfFontFiles, $invoices->pdfFont] = $before;
+        }
+    }
+
     public function testNoLogoFromAnAddressAMissingOversizedOrLinkedOutFile(): void
     {
         $big     = FCPATH . 'invoice-pdf-test-big.svg';

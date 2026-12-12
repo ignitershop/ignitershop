@@ -9,7 +9,6 @@ use Dompdf\Options;
 use IgniterShop\Core\Libraries\ShopCurrency;
 use IgniterShop\Invoices\Config\Invoices as InvoicesConfig;
 use IgniterShop\Invoices\Entities\Invoice;
-use IgniterShop\Mail\Config\Mail;
 use IgniterShop\Payments\Data\PaymentQr;
 use IgniterShop\Payments\Data\PaymentQrRequest;
 use IgniterShop\Payments\Libraries\PaymentQrCodes;
@@ -49,7 +48,7 @@ final class InvoicePdf
                 'invoice'  => $invoice,
                 'data'     => $invoice->data,
                 'locale'   => $locale,
-                'theme'    => config(Mail::class)->emailTheme(),
+                'theme'    => config(InvoicesConfig::class)->pdfTheme(),
                 'logo'     => $this->logo(),
                 'vatPayer' => $invoice->sellerIsVatPayer(),
                 'qr'       => $qr,
@@ -61,16 +60,17 @@ final class InvoicePdf
     }
 
     /**
-     * The e-mail logo (`Config\Mail::$emailLogo`) as a data URI when it is a
-     * path on this site (`/img/mail.png`) to a file under public/, since
-     * dompdf runs without remote access. The storefront logo is not used:
+     * The invoice logo (`Config\Invoices::$pdfLogo`, else the e-mail logo
+     * `Config\Mail::$emailLogo`) as a data URI when it is a path on this
+     * site (`/img/mail.png`) to a file under public/, since dompdf runs
+     * without remote access. The storefront logo is not used:
      * it is made for a dark band and is often white. Null for an address,
      * a missing, oversized (over 1 MB) or linked-out file, and for a raster
      * image without ext-gd: the invoice then shows the supplier's name.
      */
     public function logo(): ?string
     {
-        $logo = trim(config(Mail::class)->emailLogo);
+        $logo = config(InvoicesConfig::class)->pdfTheme()['logo'];
 
         if ($logo === '' || ! str_starts_with($logo, '/') || str_starts_with($logo, '//')) {
             return null;
@@ -164,10 +164,23 @@ final class InvoicePdf
         $options->setFontDir($fonts);
         $options->setFontCache($fonts);
 
+        $config = config(InvoicesConfig::class);
+        $files  = $this->fontFiles($config->pdfFontFiles);
+
+        // dompdf reads local files only from inside its chroot
+        $options->setChroot(array_values(array_unique([...(array) $options->getChroot(), ...array_map(dirname(...), array_column($files, 'path'))])));
+
         $dompdf = new Dompdf($options);
+
+        foreach ($files as $file) {
+            $dompdf->getFontMetrics()->registerFont(['family' => $file['family'], 'weight' => $file['weight'], 'style' => $file['style']], $file['path']);
+        }
+
         $dompdf->loadHtml($this->html($invoice), 'UTF-8');
         $dompdf->addInfo('Title', $invoice->number);
         $dompdf->render();
+        $theme = $config->pdfTheme();
+        $this->pageNumbers($dompdf, $invoice, $theme['font'], $theme['muted']);
 
         $output = $dompdf->output();
 
@@ -176,5 +189,56 @@ final class InvoicePdf
         }
 
         return $output;
+    }
+
+    /**
+     * "Page 1 of 4" at the bottom right of every page. dompdf cannot fill
+     * `counter(pages)` in a fixed element, so it is drawn on the canvas once
+     * the page count is known.
+     */
+    private function pageNumbers(Dompdf $dompdf, Invoice $invoice, string $family, string $color): void
+    {
+        $canvas  = $dompdf->getCanvas();
+        $metrics = $dompdf->getFontMetrics();
+        $font    = $metrics->getFont($family) ?? $metrics->getFont('DejaVu Sans');
+        $text    = lang('Invoices.pdf.page', ['{PAGE_NUM}', '{PAGE_COUNT}'], $invoice->locale());
+        $size    = 8.0;
+        $width   = $metrics->getTextWidth(str_replace(['{PAGE_NUM}', '{PAGE_COUNT}'], '88', $text), $font, $size);
+        $hex     = ltrim($color, '#');
+        $hex     = strlen($hex) === 3 ? preg_replace('/(.)/', '$1$1', $hex) : $hex;
+        $rgb     = array_map(static fn (string $part): float => hexdec($part) / 255, str_split((string) $hex, 2));
+
+        $canvas->page_text($canvas->get_width() - 40 - $width, $canvas->get_height() - 30, $text, $font, $size, $rgb);
+    }
+
+    /**
+     * The configured font files that exist, with a normalised style.
+     *
+     * @param array<int, array<string, mixed>> $files
+     *
+     * @return list<array{family: string, weight: string, style: string, path: string}>
+     */
+    private function fontFiles(array $files): array
+    {
+        $valid = [];
+
+        foreach ($files as $file) {
+            $path   = is_string($file['path'] ?? null) ? realpath($file['path']) : false;
+            $family = is_string($file['family'] ?? null) ? trim($file['family']) : '';
+
+            if ($path === false || $family === '' || ! is_file($path)
+                                || ! in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['ttf', 'otf', 'woff'], true)) {
+                continue;
+            }
+
+            $valid[] = [
+                'family' => $family,
+                'weight' => ($file['weight'] ?? 'normal') === 'bold' ? 'bold' : 'normal',
+                'style'  => ($file['style'] ?? 'normal') === 'italic' ? 'italic' : 'normal',
+                'path'   => $path,
+            ];
+        }
+
+        return $valid;
     }
 }

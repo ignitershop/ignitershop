@@ -65,6 +65,7 @@ return [
         'paid'             => 'Faktúra je uhradená, neplaťte.',
         'paymentQrNote'    => 'Faktúra {0}',
         'reason'           => 'Dôvod opravy',
+        'page'             => 'Strana {0} z {1}',
     ],
     'mail' => [
         'invoice' => [

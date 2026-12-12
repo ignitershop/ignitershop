@@ -7,8 +7,8 @@
  * @var \IgniterShop\Invoices\Entities\Invoice $invoice
  * @var array<string, mixed>               $data
  * @var string                             $locale
- * @var array<string, mixed>               $theme    the e-mail theme (Config\Mail::emailTheme()): colours of the PDF
- * @var string|null                        $logo     the e-mail logo as a data URI
+ * @var array<string, mixed>               $theme    the PDF theme (Config\Invoices::pdfTheme()): colours, fonts and logo size
+ * @var string|null                        $logo     the logo as a data URI
  * @var bool                               $vatPayer
  * @var \IgniterShop\Payments\Data\PaymentQr|null $qr       payment QR code of an unpaid bank transfer invoice
  * @var string|null                        $qrImage  its PNG as a data URI
@@ -26,11 +26,14 @@ $date      = static fn (mixed $value): string => is_string($value) && $value !==
 $rate      = static fn (mixed $value): string => format_percent(is_scalar($value) ? (string) $value : '0', $locale);
 $country   = static fn (array $values): string => \IgniterShop\Core\Libraries\CountryNames::name(is_scalar($values['country_code'] ?? null) ? (string) $values['country_code'] : '', $locale);
 $text      = static fn (array $values, string $key): string => is_scalar($values[$key] ?? null) ? (string) $values[$key] : '';
-$accent    = (string) $theme['button'];
+$accent    = (string) $theme['accent'];
 $ink       = (string) $theme['text'];
 $muted     = (string) $theme['muted'];
 $border    = (string) $theme['border'];
-$panel     = (string) $theme['card'];
+$panel     = (string) $theme['panel'];
+$family    = static fn (string $name): string => "'" . $name . "', 'DejaVu Sans', sans-serif";
+$bodyFont  = $family((string) $theme['font']);
+$titleFont = $family((string) $theme['headingFont']);
 $cell      = 'padding: 5px 6px; border-bottom: 1px solid ' . $border . ';';
 $right     = $cell . ' text-align: right;';
 $head      = 'padding: 5px 6px; border-bottom: 2px solid ' . $accent . '; text-align: left; font-weight: bold; font-size: 8pt; color: ' . $muted . ';';
@@ -41,19 +44,29 @@ $headRight = $head . ' text-align: right;';
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <title><?= esc($invoice->number); ?></title>
+    <style>
+        @page { margin: 36pt 40pt 80pt 40pt; }
+    </style>
 </head>
-<body style="font-family: 'DejaVu Sans', sans-serif; font-size: 9pt; color: <?= $ink; ?>;">
+<body style="font-family: <?= $bodyFont; ?>; font-size: 9pt; color: <?= $ink; ?>;">
+    <?php if ($text($seller, 'trade_register') !== '' || $text($seller, 'footer') !== '') : ?>
+        <div style="position: fixed; left: 0; right: 0; bottom: -62pt; width: 80%; font-size: 7.5pt; color: <?= $muted; ?>; line-height: 1.35;" data-page-footer>
+            <?php if ($text($seller, 'trade_register') !== '') : ?><div data-trade-register><?= esc($text($seller, 'trade_register')); ?></div><?php endif; ?>
+            <?php if ($text($seller, 'footer') !== '') : ?><div style="white-space: pre-line;" data-footer><?= esc($text($seller, 'footer')); ?></div><?php endif; ?>
+        </div>
+    <?php endif; ?>
+
     <table style="width: 100%; border-collapse: collapse;">
         <tr>
             <td style="vertical-align: top;">
                 <?php if ($logo !== null) : ?>
                     <img src="<?= esc($logo); ?>" alt="<?= esc($text($seller, 'name'), 'attr'); ?>" style="width: <?= (int) $theme['logoWidth']; ?>px; max-height: 60px;" data-logo>
                 <?php else : ?>
-                    <div style="font-size: 14pt; font-weight: bold;"><?= esc($text($seller, 'company') !== '' ? $text($seller, 'company') : $text($seller, 'name')); ?></div>
+                    <div style="font-family: <?= $titleFont; ?>; font-size: 14pt; font-weight: bold;"><?= esc($text($seller, 'company') !== '' ? $text($seller, 'company') : $text($seller, 'name')); ?></div>
                 <?php endif; ?>
             </td>
             <td style="vertical-align: top; text-align: right;">
-                <div style="font-size: 16pt; font-weight: bold;" data-title><?= esc($t($invoice->isCreditNote() ? 'creditNoteTitle' : 'invoiceTitle', [$invoice->number])); ?></div>
+                <div style="font-family: <?= $titleFont; ?>; font-size: 18pt; font-weight: bold; color: <?= $accent; ?>;" data-title><?= esc($t($invoice->isCreditNote() ? 'creditNoteTitle' : 'invoiceTitle', [$invoice->number])); ?></div>
                 <?php if ($preceding !== null) : ?>
                     <div style="margin-top: 4px; color: <?= $muted; ?>;"><?= esc($t('references', [$text($preceding, 'number'), $date($preceding['issue_date'] ?? '')])); ?></div>
                 <?php endif; ?>
@@ -66,7 +79,7 @@ $headRight = $head . ' text-align: right;';
         <tr>
             <?php foreach (['seller' => $seller, 'buyer' => $buyer] as $role => $party) : ?>
                 <td style="width: 50%; vertical-align: top; padding-right: 12px;">
-                    <div style="font-weight: bold; text-transform: uppercase; font-size: 8pt; color: <?= $muted; ?>;"><?= esc($t($role)); ?></div>
+                    <div style="font-family: <?= $titleFont; ?>; font-weight: bold; text-transform: uppercase; font-size: 8pt; color: <?= $accent; ?>; border-bottom: 1px solid <?= $border; ?>; padding-bottom: 2px;"><?= esc($t($role)); ?></div>
                     <div style="margin-top: 4px; line-height: 1.4;">
                         <?php if ($text($party, 'company') !== '') : ?><strong><?= esc($text($party, 'company')); ?></strong><br><?php endif; ?>
                         <?php if ($text($party, 'name') !== '') : ?><?= $text($party, 'company') === '' ? '<strong>' . esc($text($party, 'name')) . '</strong>' : esc($text($party, 'name')); ?><br><?php endif; ?>
@@ -102,6 +115,7 @@ $headRight = $head . ' text-align: right;';
             <td style="width: 50%; vertical-align: top; padding: 8px 10px; background-color: <?= $panel; ?>; border: 1px solid <?= $border; ?>;" data-payment-box>
                 <table style="border-collapse: collapse;">
                     <tr><td style="padding: 2px 8px 2px 0;"><?= esc($t('paymentMethod')); ?></td><td><?= esc($text($payment, 'method_name')); ?></td></tr>
+                    <tr><td style="padding: 2px 8px 2px 0; font-weight: bold;"><?= esc($t($invoice->isCreditNote() ? 'refund' : 'payable')); ?></td><td style="font-weight: bold; font-size: 11pt; color: <?= $accent; ?>;" data-amount-due><?= esc($money($totals['payable'] ?? 0)); ?></td></tr>
                     <tr><td style="padding: 2px 8px 2px 0;"><?= esc($t('paymentReference')); ?></td><td><?= esc($text($payment, 'reference')); ?></td></tr>
                     <?php if ($text($payment, 'iban') !== '') : ?>
                         <tr><td style="padding: 2px 8px 2px 0;"><?= esc($t('iban')); ?></td><td><?= esc($text($payment, 'iban')); ?></td></tr>
@@ -110,6 +124,14 @@ $headRight = $head . ' text-align: right;';
                         <tr><td style="padding: 2px 8px 2px 0;"><?= esc($t('bic')); ?></td><td><?= esc($text($payment, 'bic')); ?></td></tr>
                     <?php endif; ?>
                 </table>
+                <?php if (($qr ?? null) !== null && ($qrImage ?? null) !== null) : ?>
+                    <table style="border-collapse: collapse; margin-top: 8px;" data-payment-qr>
+                        <tr>
+                            <td style="vertical-align: middle; padding-right: 10px;"><img src="<?= esc($qrImage); ?>" width="90" height="90" alt="<?= esc($qr->label); ?>" style="width: 90px; height: 90px;"></td>
+                            <td style="vertical-align: middle; font-size: 8pt; color: <?= $muted; ?>;"><?= esc($qr->caption); ?></td>
+                        </tr>
+                    </table>
+                <?php endif; ?>
             </td>
         </tr>
     </table>
@@ -138,10 +160,10 @@ $headRight = $head . ' text-align: right;';
                 <?php $line = (array) $line; ?>
                 <tr>
                     <td style="<?= $cell; ?>"><?= esc($text($line, 'id')); ?></td>
-                    <td style="<?= $cell; ?>">
+                    <td style="<?= $cell; ?> width: 100%;">
                         <?= esc($text($line, 'name')); ?>
                         <?php if ($text($line, 'variant_label') !== '') : ?><br><span style="color: <?= $muted; ?>;"><?= esc($text($line, 'variant_label')); ?></span><?php endif; ?>
-                        <?php if ($text($line, 'sku') !== '') : ?><br><span style="color: <?= $muted; ?>;"><?= esc($text($line, 'sku')); ?></span><?php endif; ?>
+                        <?php if ($text($line, 'sku') !== '') : ?><br><span style="color: <?= $muted; ?>; font-size: 7.5pt;"><?= esc($text($line, 'sku')); ?></span><?php endif; ?>
                     </td>
                     <td style="<?= $right; ?>"><?= esc($text($line, 'quantity')); ?> <?= esc($t('pieces')); ?></td>
                     <?php if ($vatPayer) : ?>
@@ -160,7 +182,7 @@ $headRight = $head . ' text-align: right;';
         </tbody>
     </table>
 
-    <table style="width: 100%; border-collapse: collapse; margin-top: 16px;">
+    <table style="width: 100%; border-collapse: collapse; margin-top: 16px; page-break-inside: avoid;">
         <tr>
             <td style="width: 55%; vertical-align: top;">
                 <?php if ($vatPayer) : ?>
@@ -197,35 +219,18 @@ $headRight = $head . ' text-align: right;';
                     <?php if ((int) ($totals['prepaid'] ?? 0) !== 0) : ?>
                         <tr><td style="padding: 2px 0;"><?= esc($t('prepaid')); ?></td><td style="text-align: right;"><?= esc($money($totals['prepaid'] ?? 0)); ?></td></tr>
                     <?php endif; ?>
-                    <tr><td style="padding: 2px 0; font-weight: bold;"><?= esc($t($invoice->isCreditNote() ? 'refund' : 'payable')); ?></td><td style="text-align: right; font-weight: bold;"><?= esc($money($totals['payable'] ?? 0)); ?></td></tr>
+                    <tr><td style="padding: 4px 0; font-family: <?= $titleFont; ?>; font-size: 11pt; font-weight: bold; color: <?= $accent; ?>;"><?= esc($t($invoice->isCreditNote() ? 'refund' : 'payable')); ?></td><td style="padding: 4px 0; text-align: right; font-size: 11pt; font-weight: bold; color: <?= $accent; ?>;" data-payable><?= esc($money($totals['payable'] ?? 0)); ?></td></tr>
                 </table>
             </td>
         </tr>
     </table>
 
     <?php if (($payment['paid'] ?? false) === true) : ?>
-        <p style="margin-top: 12px; font-weight: bold; color: <?= $muted; ?>;"><?= esc($t('paid')); ?></p>
-    <?php endif; ?>
-
-    <?php if (($qr ?? null) !== null && ($qrImage ?? null) !== null) : ?>
-        <table style="border-collapse: collapse; margin-top: 16px;" data-payment-qr>
-            <tr>
-                <td style="vertical-align: middle; padding-right: 12px;"><img src="<?= esc($qrImage); ?>" width="120" height="120" alt="<?= esc($qr->label); ?>" style="width: 120px; height: 120px;"></td>
-                <td style="vertical-align: middle;"><?= esc($qr->caption); ?></td>
-            </tr>
-        </table>
+        <p style="margin-top: 12px; font-size: 8pt; color: <?= $muted; ?>;" data-paid><?= esc($t('paid')); ?></p>
     <?php endif; ?>
 
     <?php if ($text($data, 'reason') !== '') : ?>
         <p style="margin-top: 12px;"><?= esc($t('reason')); ?>: <?= esc($text($data, 'reason')); ?></p>
-    <?php endif; ?>
-
-    <?php if ($text($seller, 'trade_register') !== '') : ?>
-        <p style="margin-top: 24px; font-size: 8pt; color: <?= $muted; ?>;" data-trade-register><?= esc($text($seller, 'trade_register')); ?></p>
-    <?php endif; ?>
-
-    <?php if ($text($seller, 'footer') !== '') : ?>
-        <p style="margin-top: 24px; font-size: 8pt; color: <?= $muted; ?>; white-space: pre-line;" data-footer><?= esc($text($seller, 'footer')); ?></p>
     <?php endif; ?>
 </body>
 </html>
