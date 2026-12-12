@@ -30,6 +30,7 @@ return [
     'noShipping'            => 'No shipping method is available for this cart.',
     'noPayment'             => 'No payment method can be combined with the chosen shipping method.',
     'paymentCleared'        => 'Shipping method saved. Your payment method cannot be combined with it, please choose another one.',
+    'paymentReplaced'       => 'Shipping method saved. Your payment method cannot be combined with it, so {0} is chosen.',
     'freeShippingRemaining' => 'Add {0} more for free shipping',
     'freeShippingReached'   => 'You get free shipping.',
     'freeShippingProgress'  => 'Progress towards free shipping',

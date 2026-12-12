@@ -15,6 +15,7 @@ use IgniterShop\Orders\Config\SalesStats;
 use IgniterShop\Orders\Entities\Order;
 use IgniterShop\Orders\Enums\Status;
 use IgniterShop\Orders\Models\OrderModel;
+use IgniterShop\Payments\Services\PaymentService;
 use Override;
 
 /**
@@ -155,7 +156,7 @@ class DashboardStats implements DashboardStatsProviderInterface
      */
     public function ordersToShip(): int
     {
-        return OrderModel::toShip($this->db->table('orders'), $this->config->bankTransferMethods)->countAllResults();
+        return OrderModel::toShip($this->db->table('orders'), (new PaymentService())->prepaymentCodes())->countAllResults();
     }
 
     /**

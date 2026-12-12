@@ -9,6 +9,7 @@
  * @var string                                      $carrier      name of the carrier
  * @var bool                                        $configured   the carrier's credentials are set
  * @var bool                                        $canCreate    the order may get a shipment
+ * @var bool                                        $sent         shipped or completed, without a tracking number
  * @var bool                                        $manualNumber the staff type the tracking number
  * @var bool                                        $canLabel
  * @var bool                                        $canSync
@@ -59,16 +60,15 @@
             <?php endif; ?>
         <?php elseif (! $configured): ?>
             <p class="text-secondary mb-0"><?= esc(lang('Shipping.carriers.notConfigured', [$carrier])); ?></p>
+        <?php elseif ($canCreate && $manualNumber): ?>
+            <p class="text-secondary mb-0" data-shipment-manual-hint><?= lang($sent ? 'Orders.shipments.manualHintSent' : 'Orders.shipments.manualHint'); ?></p>
+            <?php if ($order->tracking_number !== null): ?>
+                <p class="mt-2 mb-0"><span class="text-secondary"><?= lang('Orders.fields.tracking_number'); ?>:</span> <span class="font-monospace"><?= esc($order->tracking_number); ?></span></p>
+            <?php endif; ?>
         <?php elseif ($canCreate): ?>
-            <p class="text-secondary"><?= lang($manualNumber ? 'Orders.shipments.manualHint' : 'Orders.shipments.createHint'); ?></p>
+            <p class="text-secondary"><?= lang('Orders.shipments.createHint'); ?></p>
             <form method="post" action="<?= url_to('admin-shipment-create', $order->id); ?>">
                 <?= csrf_field(); ?>
-                <?php if ($manualNumber): ?>
-                    <div class="mb-2">
-                        <label class="form-label" for="shipment-tracking-number"><?= lang('Orders.fields.tracking_number'); ?></label>
-                        <input type="text" id="shipment-tracking-number" name="tracking_number" maxlength="64" required class="form-control" value="<?= esc((string) $order->tracking_number, 'attr'); ?>" placeholder="<?= esc(lang('Orders.placeholders.tracking_number'), 'attr'); ?>">
-                    </div>
-                <?php endif; ?>
                 <button type="submit" class="btn"><?= esc(lang('Orders.shipments.create', [$carrier])); ?></button>
             </form>
         <?php else: ?>

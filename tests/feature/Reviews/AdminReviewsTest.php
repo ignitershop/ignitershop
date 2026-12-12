@@ -34,6 +34,45 @@ final class AdminReviewsTest extends AdminFeatureTestCase
         $this->assertStringNotContainsString('/admin', $result->getRedirectUrl() ?? '');
     }
 
+    public function testStaffWithoutThePermissionAreDenied(): void
+    {
+        $review = $this->review('Nikto ma nevidí.');
+        $user   = $this->userInGroup('customer');
+        $user->addPermission('admin.access');
+
+        $this->actingAs($user)->get('admin/reviews')->assertRedirect();
+        $this->actingAs($user)->get('admin/reviews/photos/' . $review->id . '/1')->assertRedirect();
+        $this->postAs($user, 'admin/reviews/' . $review->id . '/approve')->assertRedirect();
+        $this->seeInDatabase('reviews', ['id' => $review->id, 'status' => 'pending']);
+
+        // Moderation alone does not open the settings
+        $user->addPermission('reviews.manage');
+        $this->actingAs($user)->get('admin/reviews')->assertOK();
+        $this->actingAs($user)->get('admin/reviews/settings')->assertRedirect();
+    }
+
+    public function testEveryAdminRouteOfTheModuleNeedsAPermission(): void
+    {
+        $routes = service('routes');
+        $routes->loadRoutes();
+
+        $checked = 0;
+
+        foreach (['GET', 'POST'] as $verb) {
+            foreach (array_keys($routes->getRoutes($verb)) as $route) {
+                if (! str_starts_with((string) $route, 'admin/reviews')) {
+                    continue;
+                }
+
+                $filters = $routes->getFiltersForRoute((string) $route, $verb);
+                $this->assertNotSame([], array_filter($filters, static fn (string $filter): bool => str_starts_with($filter, 'permission:')), $verb . ' ' . $route);
+                $checked++;
+            }
+        }
+
+        $this->assertGreaterThan(3, $checked);
+    }
+
     public function testPendingReviewsAreListedFirst(): void
     {
         $this->review('Čaká na mňa.');

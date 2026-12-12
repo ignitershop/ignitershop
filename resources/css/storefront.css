@@ -923,8 +923,9 @@
 
     /*
      * A large selectable card for a radio choice. The real input stays in the
-     * card as a visible circle (a tick for a checkbox), so the choice is shown
-     * by a shape and not only by a shade, and the keyboard and screen-reader
+     * card as a visible circle (filled with a check mark when chosen; a tick
+     * for a checkbox), so the choice is shown by a shape and not only by a
+     * shade, and the keyboard and screen-reader
      * behaviour stay the browser's own.
      */
     .choice-card {
@@ -943,9 +944,11 @@
         }
 
         &:has(:checked) {
-            border-color: var(--color-accent);
-            background-color: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface));
-            box-shadow: 4px 4px 0 var(--color-offset);
+            border-color: var(--color-accent-strong);
+            background-color: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
+            box-shadow:
+                inset 0 0 0 1px var(--color-accent-strong),
+                4px 4px 0 var(--color-offset);
         }
 
         &:has(:focus-visible) {
@@ -981,7 +984,7 @@
             }
 
             &:checked {
-                border-color: var(--color-accent);
+                border-color: var(--color-accent-strong);
 
                 &::before {
                     transform: scale(1);
@@ -991,6 +994,19 @@
             /* The card draws the focus ring */
             &:focus-visible {
                 outline: none;
+            }
+        }
+
+        /* A chosen radio is a filled circle with a white check mark */
+        > input[type="radio"]:checked {
+            background-color: var(--color-accent-strong);
+
+            &::before {
+                width: 0.75rem;
+                height: 0.75rem;
+                border-radius: 0;
+                background-color: var(--color-on-accent);
+                clip-path: polygon(14% 44%, 0 59%, 40% 100%, 100% 20%, 86% 6%, 40% 70%);
             }
         }
 
@@ -1011,6 +1027,20 @@
         .choice-card > input:checked::before {
             forced-color-adjust: none;
             background-color: CanvasText;
+        }
+
+        .choice-card > input[type="radio"]:checked {
+            forced-color-adjust: none;
+            border-color: CanvasText;
+            background-color: CanvasText;
+
+            &::before {
+                background-color: Canvas;
+            }
+        }
+
+        .choice-card:has(:checked) {
+            border-color: Highlight;
         }
     }
 

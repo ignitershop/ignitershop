@@ -21,6 +21,8 @@ use IgniterShop\Checkout\Libraries\CheckoutForm;
  * @var array<string, string>                           $errors
  * @var list<\IgniterShop\Shipping\Data\ShippingQuote>      $shippingOptions
  * @var list<\IgniterShop\Payments\Data\PaymentOption>      $paymentOptions only those allowed with the chosen shipping
+ * @var string|null                                     $message         flash message of a redirect to this page (the layout skips its own flash block here)
+ * @var string|null                                     $error           flash error of a redirect to this page (for example an expired form)
  * @var string|null                                     $termsUrl
  * @var bool                                            $termsAvailable
  * @var array<string, string>                           $infoLinks       title => URL of the pages linked for information (privacy, withdrawal, complaints)
@@ -130,12 +132,20 @@ $checked     = static fn (string $name, string $value = '1'): string => ($form[$
         <div role="alert" class="alert alert-warning mt-6"><?= esc(lang('Checkout.errors.termsUnavailable')); ?></div>
     <?php endif; ?>
 
+    <?php if (($message ?? null) !== null) : ?>
+        <p role="status" class="alert alert-success mt-6"><?= esc($message); ?></p>
+    <?php endif; ?>
+
+    <?php if (($error ?? null) !== null) : ?>
+        <p role="alert" class="alert alert-danger mt-6"><?= esc($error); ?></p>
+    <?php endif; ?>
+
     <div role="alert" class="alert alert-danger mt-6" id="checkout-summary-errors" tabindex="-1"<?= $errorCount === 0 ? ' hidden' : ''; ?>>
         <p class="font-bold" data-error-count-text><?= esc(lang('Checkout.messages.summary', [$errorCount])); ?></p>
         <ul class="mt-2 space-y-1" data-error-list>
-            <?php foreach ($errors as $name => $message) : ?>
+            <?php foreach ($errors as $name => $fieldError) : ?>
                 <?php if ($name !== 'coupon_code') : ?>
-                    <li><a href="#checkout-<?= esc(str_replace('_', '-', (string) $name), 'attr'); ?>" class="underline underline-offset-2"><?= esc($message); ?></a></li>
+                    <li><a href="#checkout-<?= esc(str_replace('_', '-', (string) $name), 'attr'); ?>" class="underline underline-offset-2"><?= esc($fieldError); ?></a></li>
                 <?php endif; ?>
             <?php endforeach; ?>
         </ul>

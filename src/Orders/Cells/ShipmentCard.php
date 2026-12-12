@@ -6,6 +6,7 @@ namespace IgniterShop\Orders\Cells;
 
 use IgniterShop\Orders\Entities\Order;
 use IgniterShop\Orders\Entities\OrderShipment;
+use IgniterShop\Orders\Enums\Status;
 use IgniterShop\Orders\Services\Shipments;
 use IgniterShop\Shipping\Contracts\ShipmentProviderInterface;
 use IgniterShop\Shipping\Enums\CarrierFeature;
@@ -41,6 +42,7 @@ final class ShipmentCard
             'carrier'      => $shipment instanceof OrderShipment ? $service->carriers()->name($shipment->carrier) : (string) $provider?->name(),
             'configured'   => $provider instanceof ShipmentProviderInterface && $provider->isConfigured(),
             'canCreate'    => ! $order->isCancelled(),
+            'sent'         => in_array($order->status(), [Status::Shipped, Status::Completed], true) && trim((string) $order->tracking_number) === '',
             'manualNumber' => $supports(CarrierFeature::ManualTrackingNumber),
             'canLabel'     => $shipment instanceof OrderShipment && $shipment->label_available && $supports(CarrierFeature::Labels),
             'canSync'      => $shipment instanceof OrderShipment && ! $shipment->is_final && $supports(CarrierFeature::Tracking),

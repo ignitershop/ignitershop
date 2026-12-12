@@ -10,6 +10,7 @@ return [
     'free'            => 'free',
     'noPayment'       => 'No payment method can be combined with the chosen shipping method.',
     'paymentCleared'  => 'Your payment method cannot be combined with this shipping method. Please choose another one.',
+    'paymentReplaced' => 'Your payment method cannot be combined with this shipping method, so {0} is chosen.',
     'subtotal'        => 'Items',
     'shipping'        => 'Shipping',
     'paymentFee'      => 'Payment fee',
