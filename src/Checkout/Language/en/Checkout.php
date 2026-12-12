@@ -28,6 +28,7 @@ return [
     'optional'        => '(optional)',
     'chooseCountry'   => 'Choose a country',
     'addNote'         => 'Add a note to the order',
+    'showOrder'       => 'Show your order',
     'sections'        => [
         'methods'  => 'Shipping and payment',
         'contact'  => 'Contact details',
