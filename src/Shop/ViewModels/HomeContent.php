@@ -48,4 +48,12 @@ final readonly class HomeContent
         public bool $showFeatured = true,
     ) {
     }
+
+    /**
+     * How many times the items are listed in one track of the running band.
+     */
+    public function bandRepeats(): int
+    {
+        return MarqueeBand::repeats($this->band);
+    }
 }

@@ -90,9 +90,12 @@ final class AdminHomeSettingsTest extends AdminFeatureTestCase
         // The one post, the rest are placeholders linking to the profile
         $this->assertSame(1, substr_count($body, 'href="' . esc('https://www.instagram.com/p/ABC/', 'attr') . '"'));
 
-        // The band lists the lines, twice (the second copy for the loop is hidden)
+        // The band lists the lines once for screen readers: every other copy (the repeats
+        // that fill the track and the second track for the loop) is hidden
         $band = preg_match('#<nav class="marquee.*?</nav>#s', $body, $match) === 1 ? $match[0] : '';
-        $this->assertSame(2, substr_count($band, 'Hračky'));
+        $this->assertGreaterThan(2, substr_count($band, 'Hračky'));
+        $visible = preg_match('#<ul class="marquee-track[^>]*x-ref="track">.*?</ul>#s', $band, $match) === 1 ? $match[0] : '';
+        $this->assertSame(1, preg_match_all('#<li class="whitespace-nowrap">\s*Hračky\s*</li>#', $visible));
         $this->assertStringContainsString('aria-hidden="true"', $band);
     }
 
