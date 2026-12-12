@@ -45,11 +45,12 @@ $headRight = $head . ' text-align: right;';
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <title><?= esc($invoice->number); ?></title>
     <style>
-        @page { margin: 36pt 40pt 56pt 40pt; }
+        @page { margin: 104pt 40pt 56pt 40pt; }
     </style>
 </head>
 <body style="font-family: <?= $bodyFont; ?>; font-size: 9pt; color: <?= $ink; ?>;">
-    <table style="width: 100%; border-collapse: collapse;">
+    <?php // Fixed: dompdf repeats it in the top margin of every page ?>
+    <table style="width: 100%; border-collapse: collapse; position: fixed; top: -72pt; left: 0; right: 0;" data-page-header>
         <tr>
             <td style="vertical-align: top;">
                 <?php if ($logo !== null) : ?>

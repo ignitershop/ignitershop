@@ -266,6 +266,29 @@ final class InvoiceDocumentsTest extends DatabaseTestCase
         }
     }
 
+    public function testTheHeaderIsRepeatedOnEveryPage(): void
+    {
+        $invoices = config(InvoicesConfig::class);
+        $before   = $invoices->pdfFont;
+        $invoice  = $this->invoice();
+
+        try {
+            $this->assertStringContainsString('data-page-header', (new InvoicePdf())->html($invoice));
+
+            // A core font writes its text as plain strings; enough lines for a second page
+            $invoices->pdfFont = 'Helvetica';
+            $data              = $invoice->data;
+            $data['lines']     = array_merge(...array_fill(0, 7, $data['lines']));
+            $invoice->data     = $data;
+            $plain             = (new InvoicePdf())->render($invoice, false);
+            $title             = lang('Invoices.pdf.invoiceTitle', [$invoice->number], $invoice->locale());
+
+            $this->assertGreaterThanOrEqual(2, substr_count($plain, '(' . $title . ')'));
+        } finally {
+            $invoices->pdfFont = $before;
+        }
+    }
+
     public function testNoLogoFromAnAddressAMissingOversizedOrLinkedOutFile(): void
     {
         $big     = FCPATH . 'invoice-pdf-test-big.svg';
