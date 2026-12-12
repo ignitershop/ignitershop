@@ -34,6 +34,7 @@ use IgniterShop\Orders\ViewModels\OrderActions;
 use IgniterShop\Payments\Entities\PaymentMethod;
 use IgniterShop\Payments\Exceptions\GatewayException;
 use IgniterShop\Payments\Models\PaymentMethodModel;
+use IgniterShop\Payments\Services\PaymentService;
 use Michalsn\CodeIgniterHtmx\HTTP\Response as HtmxResponse;
 
 /**
@@ -148,7 +149,7 @@ class OrderController extends BaseController
             'staff'              => $staff,
             'payments'           => $payments,
             'instructions'       => PaymentInstructions::present($payments[0] ?? null, $this->request->getLocale(), $order->currency),
-            'actions'            => OrderActions::for($order),
+            'actions'            => OrderActions::for($order, $this->prepaid($order)),
             'paymentMethodNames' => $this->paymentMethodNames($order, $payments),
             'customerUrl'        => auth()->user()?->can('customers.manage') === true ? url_to('admin-customer-show', $order->customer_id) : null,
             'locale'             => $this->request->getLocale(),
@@ -367,7 +368,7 @@ class OrderController extends BaseController
             $this->response->triggerClientEvent('order-changed');
         }
 
-        return view('IgniterShop\Orders\Views\Admin\_actions', ['order' => $order, 'actions' => OrderActions::for($order)])
+        return view('IgniterShop\Orders\Views\Admin\_actions', ['order' => $order, 'actions' => OrderActions::for($order, $this->prepaid($order))])
             . view('IgniterShop\Core\Views\Layouts\Admin\_htmx_feedback', [
                 'type'    => $errors === [] ? 'success' : 'danger',
                 'message' => $errors === [] ? $message : implode(' ', $errors),
@@ -505,6 +506,11 @@ class OrderController extends BaseController
         $errors = session('errors');
 
         return is_array($errors) ? array_intersect_key($errors, array_flip(OrderContactForm::FIELDS)) : [];
+    }
+
+    private function prepaid(Order $order): bool
+    {
+        return (new PaymentService())->requiresPrepayment($order->payment_method_code);
     }
 
     private function order(string $id): Order
