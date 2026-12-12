@@ -20,8 +20,9 @@ use Override;
  * The order pages (`account/orders*`) stay open: they belong to whoever
  * placed the order, so a staff member's own past or pay-later orders remain
  * reachable. Other people's orders are not shown there, the pages are scoped
- * to the signed-in user's own customer. A staff member who opens them gets a
- * customer row linked or created by their e-mail address, as any user would.
+ * to the signed-in user's own customer. A staff member gets no customer row
+ * from opening them (staff and customer accounts are kept apart), so without
+ * one linked earlier the list is empty and an order is a 404.
  *
  * @internal
  */

@@ -7,6 +7,7 @@ namespace IgniterShop\Account\Services;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Shield\Entities\User;
 use IgniterShop\Account\Exceptions\AccountException;
+use IgniterShop\Core\Libraries\StaffAccount;
 use IgniterShop\Customers\Entities\Customer;
 use IgniterShop\Customers\Entities\CustomerAddress;
 use IgniterShop\Customers\Exceptions\CustomerException;
@@ -60,7 +61,8 @@ final readonly class AccountService
 
     /**
      * The user's customer record. One is linked on login; a user who never
-     * bought gets one here, with the account's (verified) e-mail.
+     * bought gets one here, with the account's (verified) e-mail. A staff
+     * account gets none: staff and customer accounts are kept apart.
      *
      * @throws AccountException When the user cannot have one (not activated,
      *                          the e-mail is not a valid customer address, or it
@@ -71,7 +73,7 @@ final readonly class AccountService
         $customer = $this->customerService->linkUser($user);
         $email    = (string) $user->getEmail();
 
-        if (! $customer instanceof Customer && $user->isActivated() && $email !== '') {
+        if (! $customer instanceof Customer && $user->isActivated() && $email !== '' && ! StaffAccount::is($user)) {
             try {
                 $this->customerService->findOrCreateForEmail($email);
             } catch (CustomerException $e) {
