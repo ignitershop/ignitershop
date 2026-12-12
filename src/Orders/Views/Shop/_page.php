@@ -11,6 +11,7 @@ use IgniterShop\Core\Libraries\CountryNames;
  * @var array<int, string>                                                                          $itemImages image URL by order item id
  * @var array{message: string, rows: list<array{key: string, label: string, value: string, copy: string|null}>, qr: \IgniterShop\Payments\Data\PaymentQr|null}|null $instructions
  * @var list<array{key: string, label: string, state: 'current'|'done'|'todo'}>                  $steps
+ * @var array{awaitingPayment: bool, days: int|null, date: \CodeIgniter\I18n\Time|null, note: string}|null $nextSteps
  * @var bool                                                                                    $justPlaced
  * @var bool                                                                                    $owner         the signed-in owner, on the account layout
  * @var string|null                                                                             $paymentResult paid, pending or cancelled after returning from the gateway
@@ -55,6 +56,10 @@ $card        = $owner ? 'panel px-5 py-4' : '';
 
 <?php if ($steps !== []) : ?>
     <?= $this->include('IgniterShop\Orders\Views\Shop\_progress'); ?>
+<?php endif; ?>
+
+<?php if ($nextSteps !== null) : ?>
+    <?= $this->include('IgniterShop\Orders\Views\Shop\_next_steps'); ?>
 <?php endif; ?>
 
 <dl class="mt-6 grid gap-2 text-sm sm:grid-cols-2 <?= $card; ?>" data-order-facts>
