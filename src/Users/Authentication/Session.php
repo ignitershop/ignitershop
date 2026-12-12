@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IgniterShop\Users\Authentication;
 
+use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Authentication\Authenticators\Session as ShieldSession;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Entities\UserIdentity;
@@ -81,7 +82,8 @@ final class Session extends ShieldSession
     {
         $info = parent::getSessionUserInfo();
 
-        if (! isset($info['id']) || $info['id'] === $this->checkedUserId) {
+        // Ids come as int or string depending on where they were read
+        if (! isset($info['id']) || ($this->checkedUserId !== null && (string) $info['id'] === (string) $this->checkedUserId)) {
             return $info;
         }
 
@@ -96,6 +98,77 @@ final class Session extends ShieldSession
         $this->checkedUserId = $info['id'];
 
         return $info;
+    }
+
+    /**
+     * Shield's login link puts the user in the session here, not through
+     * startLogin(), when a login action (the staff e-mail code) follows.
+     * The session then gets the same fingerprint as a password login, or
+     * the next request would drop the pending login, and a new id unless
+     * the session already held a valid pending login for this user.
+     *
+     * An expired staff login code left from an earlier login is removed
+     * first, so it does not count as an open action.
+     *
+     * @param int|string|null $userId
+     */
+    #[Override]
+    public function hasAction($userId = null): bool
+    {
+        if ($userId === null) {
+            return parent::hasAction();
+        }
+
+        $this->userIdentityModel
+            ->where('user_id', $userId)
+            ->where('type', self::ID_TYPE_EMAIL_2FA)
+            ->groupStart()
+            ->where('expires <', Time::now()->format('Y-m-d H:i:s'))
+            ->orWhere('expires')
+            ->groupEnd()
+            ->delete();
+
+        // Checked first: a pending login whose fingerprint no longer matches
+        // is dropped here, so it counts as not pending and gets a new id
+        $before     = $this->getSessionUserInfo();
+        $wasPending = isset($before['id'], $before['auth_action']) && (string) $before['id'] === (string) $userId;
+
+        $checked             = $this->checkedUserId;
+        $this->checkedUserId = $userId;
+
+        $has  = parent::hasAction($userId);
+        $info = parent::getSessionUserInfo();
+
+        if ($has && isset($info['id']) && (string) $info['id'] === (string) $userId) {
+            if (! $wasPending) {
+                session()->regenerate(true);
+            }
+
+            $this->storeCredentials($userId);
+        } else {
+            $this->checkedUserId = $checked;
+        }
+
+        return $has;
+    }
+
+    /**
+     * Drops a login that is waiting for its action (the e-mailed code)
+     * and gives the session a new id. Unlike logout() it fires no
+     * `logout` event, as the user never got logged in. The rest of this
+     * request should only redirect.
+     */
+    public function endPendingLogin(): void
+    {
+        if (! $this->isPending()) {
+            return;
+        }
+
+        $this->removeSessionUserInfo();
+        session()->regenerate(true);
+        service('security')->generateHash();
+        $this->user          = null;
+        $this->checkedUserId = null;
     }
 
     #[Override]
