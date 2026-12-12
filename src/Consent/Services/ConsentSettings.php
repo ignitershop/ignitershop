@@ -103,15 +103,17 @@ final readonly class ConsentSettings
     }
 
     /**
-     * Stores the ids; with $askAgain the consent version goes up, so every
-     * visitor's choice no longer counts. Triggers `settings.saved`
+     * Stores the ids; with $askAgain, or when a category is newly offered
+     * (a first GA4 id, a first Ads or Meta id), the consent version goes up,
+     * so every visitor's choice no longer counts. Triggers `settings.saved`
      * ('Consent', before, after) for the audit log.
      *
      * @param array<string, string> $values normalize()d, without errors()
      */
     public function save(array $values, bool $askAgain): void
     {
-        $before = [...$this->all(), 'version' => (string) (new Tools())->version()];
+        $before        = [...$this->all(), 'version' => (string) (new Tools())->version()];
+        $offeredBefore = array_keys((new Tools())->offer());
 
         foreach (self::FIELDS as $field) {
             if ($values[$field] === '') {
@@ -121,7 +123,11 @@ final readonly class ConsentSettings
             }
         }
 
-        if ($askAgain) {
+        // A category that was not asked about before makes older choices
+        // incomplete: ask everyone again, whatever the box says
+        $added = array_diff(array_keys((new Tools())->offer()), $offeredBefore) !== [];
+
+        if ($askAgain || $added) {
             $this->settings->set('Consent.version', (new Tools())->version() + 1);
         }
 

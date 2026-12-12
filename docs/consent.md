@@ -5,7 +5,8 @@ The `Consent` domain asks visitors for consent to optional cookies, keeps proof 
 ## What the visitor sees
 
 - **The banner** appears while the visitor has no valid choice and at least one tool needs consent (GA4, Google Ads or the Meta pixel). Without such tools there is nothing to ask and no banner.
-- **"Accept all" and "Reject optional" are equal buttons.** "Choose for myself" opens the categories: strictly necessary (always on, shown disabled), analytics and marketing, **unticked** unless the visitor ticked them before.
+- **Only the tools in use are asked about.** Analytics is offered when a GA4 id is set, marketing when Google Ads or the Meta pixel is; a category without a tool is not shown, and the text names just the tools that are set. "Accept all" grants only the categories on offer.
+- **"Accept all" and "Reject optional" are equal buttons**, in one row next to the short text (side by side on a phone). "Choose for myself" opens the categories inside the banner (scrolling when long): strictly necessary (always on, shown disabled) and those on offer, **unticked** unless the visitor ticked them before.
 - **Cookies** (`/cookies`, linked as "Cookie settings" in the footer) lists the tools in use and the same form, so consent can be changed or withdrawn at any time. It works without JavaScript.
 - After a choice the page reloads in full (`HX-Redirect` for htmx), so tools start or stop with the new answer.
 
@@ -13,6 +14,7 @@ The `Consent` domain asks visitors for consent to optional cookies, keeps proof 
 
 - **The choice** in a first-party cookie (`consent.cookieName`, `consent`): HttpOnly, SameSite=Lax, Secure on HTTPS, for `lifetimeDays` (180). It is strictly necessary, as it only remembers the answer.
 - **Proof of consent** (GDPR art. 7(1)) in `consent_records`: the random consent id kept in the cookie, the banner version, the choices and the time. No IP address or user agent.
+- **The categories offered** are kept in the cookie. A choice that never saw a category now on offer counts for nothing (the visitor is asked again); saving a newly offered tool in the admin also raises the version. A cookie from before this counts as having been offered both.
 - **A new version** (Marketing › Cookies and measuring › "ask again") makes every older choice count for nothing, so everyone is asked again, e.g. after adding a tool or a purpose.
 
 ## How the tools load

@@ -37,10 +37,12 @@ final class Consent
         $request = service('request');
         $tools   = new Tools();
         $choice  = (new ConsentService())->current($request);
-        $state   = [
+        $offer   = $tools->offer();
+        // Never grant a category with no tool on offer, whatever an old choice says
+        $state = [
             'decided'   => $choice !== null,
-            'analytics' => $choice !== null && $choice->analytics,
-            'marketing' => $choice !== null && $choice->marketing,
+            'analytics' => $choice !== null && $choice->analytics && isset($offer['analytics']),
+            'marketing' => $choice !== null && $choice->marketing && isset($offer['marketing']),
             'ga'        => $tools->ga4Ids(),
             'ads'       => $tools->googleAdsId(),
             'meta'      => $tools->metaPixelId(),
@@ -48,9 +50,27 @@ final class Consent
 
         return view('IgniterShop\Consent\Views\Shop\_body', [
             'state'      => $state,
+            'offer'      => $offer,
+            'intro'      => self::intro($offer),
             'showBanner' => $choice === null && $tools->needsConsent() && ! url_is('cookies'),
             'back'       => self::back(),
         ], ['saveData' => false]);
+    }
+
+    /**
+     * The banner's short text: strictly necessary cookies, then only the
+     * categories and tools that are set.
+     *
+     * @param array<string, string> $offer
+     */
+    private static function intro(array $offer): string
+    {
+        return match (array_keys($offer)) {
+            ['analytics', 'marketing'] => lang('Consent.banner.textBoth', [$offer['analytics'], $offer['marketing']]),
+            ['analytics']              => lang('Consent.banner.textAnalytics', [$offer['analytics']]),
+            ['marketing']              => lang('Consent.banner.textMarketing', [$offer['marketing']]),
+            default                    => '',
+        };
     }
 
     /**
