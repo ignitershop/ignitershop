@@ -141,7 +141,7 @@ final class InvoiceDocumentsTest extends DatabaseTestCase
             $this->assertSame('#336699', $theme['accent']);
             $this->assertSame('#112233', $theme['text']);
             $this->assertSame(200, $theme['logoWidth']);
-            $this->assertSame('DejaVu Sans', $theme['font']);
+            $this->assertSame('DejaVu Sans', $theme['pdfFont']);
 
             $invoices->pdfAccentColor = '#aa5500';
             $invoices->pdfPanelColor  = 'red';
@@ -152,8 +152,8 @@ final class InvoiceDocumentsTest extends DatabaseTestCase
             $theme = $invoices->pdfTheme();
             $this->assertSame('#aa5500', $theme['accent']);
             $this->assertSame($mail->emailTheme()['card'], $theme['panel']);
-            $this->assertSame('Poiret One', $theme['headingFont']);
-            $this->assertSame('DejaVu Sans', $theme['font']);
+            $this->assertSame('Poiret One', $theme['pdfHeadingFont']);
+            $this->assertSame('DejaVu Sans', $theme['pdfFont']);
             $this->assertSame(90, $theme['logoWidth']);
 
             $html = (new InvoicePdf())->html($this->invoice());
@@ -168,27 +168,80 @@ final class InvoiceDocumentsTest extends DatabaseTestCase
         }
     }
 
+    public function testThePdfThemeKeepsTheKeysAnOverriddenViewReads(): void
+    {
+        $invoices                 = config(InvoicesConfig::class);
+        $invoices->pdfAccentColor = '#aa5500';
+        $invoices->pdfPanelColor  = '#eeeeee';
+
+        try {
+            $theme = $invoices->pdfTheme();
+
+            // The e-mail keys keep their e-mail meaning; button and card are aliases of accent and panel
+            foreach (['background', 'card', 'border', 'text', 'muted', 'bar', 'button', 'buttonText', 'font', 'headingFont', 'logo', 'logoWidth'] as $key) {
+                $this->assertArrayHasKey($key, $theme, $key);
+            }
+
+            $this->assertSame('#aa5500', $theme['button']);
+            $this->assertSame('#eeeeee', $theme['card']);
+            $this->assertSame(config(Mail::class)->emailTheme()['font'], $theme['font']);
+
+            // An override written against the old keys still renders
+            $view = sys_get_temp_dir() . '/invoice-old-theme-' . uniqid() . '.php';
+            file_put_contents($view, '<?php foreach (["button", "card", "text", "muted", "border", "logoWidth", "font", "headingFont", "logo"] as $key) { echo $theme[$key], "|"; }');
+
+            try {
+                ob_start();
+                include $view;
+                $this->assertStringContainsString('#aa5500|#eeeeee|', (string) ob_get_clean());
+            } finally {
+                @unlink($view);
+            }
+        } finally {
+            $defaults                 = new InvoicesConfig();
+            $invoices->pdfAccentColor = $defaults->pdfAccentColor;
+            $invoices->pdfPanelColor  = $defaults->pdfPanelColor;
+        }
+    }
+
     public function testThePdfHasPageNumbersAndRegistersTheConfiguredFonts(): void
     {
         $invoices = config(InvoicesConfig::class);
         $before   = [$invoices->pdfFontFiles, $invoices->pdfFont];
+        $fontDir  = sys_get_temp_dir() . '/invoice-fonts-' . uniqid();
         $font     = ROOTPATH . 'vendor/dompdf/dompdf/lib/fonts/DejaVuSans.ttf';
 
         try {
             $invoices->pdfFontFiles = [
                 ['family' => 'Invoice Test Face', 'weight' => 'normal', 'style' => 'normal', 'path' => $font],
                 ['family' => 'Missing Face', 'weight' => 'normal', 'style' => 'normal', 'path' => '/nonexistent.ttf'],
+                ['family' => 'Root Face', 'weight' => 'normal', 'style' => 'normal', 'path' => ROOTPATH . 'composer.json'],
             ];
             $invoices->pdfFont = 'Invoice Test Face';
 
-            $pdf = (new InvoicePdf())->render($this->invoice());
+            $invoice = $this->invoice();
+            $pdf     = (new InvoicePdf($fontDir))->render($invoice);
 
             $this->assertStringStartsWith('%PDF', $pdf);
-            $installed = (string) file_get_contents(WRITEPATH . 'cache/dompdf/installed-fonts.json');
+            $installed = (string) file_get_contents($fontDir . '/installed-fonts.json');
             $this->assertStringContainsString('invoice test face', $installed);
             $this->assertStringNotContainsString('missing face', $installed);
+            $this->assertStringNotContainsString('root face', $installed);
+
+            // A core font writes its text as plain strings, so the page label can be read from an uncompressed file
+            $invoices->pdfFontFiles = [];
+            $invoices->pdfFont      = 'Helvetica';
+            $plain                  = (new InvoicePdf($fontDir))->render($invoice, false);
+
+            $this->assertStringContainsString('(' . lang('Invoices.pdf.page', [1, 1]) . ')', $plain);
         } finally {
             [$invoices->pdfFontFiles, $invoices->pdfFont] = $before;
+
+            foreach (glob($fontDir . '/*') ?: [] as $file) {
+                @unlink($file);
+            }
+
+            @rmdir($fontDir);
         }
     }
 

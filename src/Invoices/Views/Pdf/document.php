@@ -32,8 +32,8 @@ $muted     = (string) $theme['muted'];
 $border    = (string) $theme['border'];
 $panel     = (string) $theme['panel'];
 $family    = static fn (string $name): string => "'" . $name . "', 'DejaVu Sans', sans-serif";
-$bodyFont  = $family((string) $theme['font']);
-$titleFont = $family((string) $theme['headingFont']);
+$bodyFont  = $family((string) $theme['pdfFont']);
+$titleFont = $family((string) $theme['pdfHeadingFont']);
 $cell      = 'padding: 5px 6px; border-bottom: 1px solid ' . $border . ';';
 $right     = $cell . ' text-align: right;';
 $head      = 'padding: 5px 6px; border-bottom: 2px solid ' . $accent . '; text-align: left; font-weight: bold; font-size: 8pt; color: ' . $muted . ';';
@@ -45,17 +45,10 @@ $headRight = $head . ' text-align: right;';
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <title><?= esc($invoice->number); ?></title>
     <style>
-        @page { margin: 36pt 40pt 80pt 40pt; }
+        @page { margin: 36pt 40pt 56pt 40pt; }
     </style>
 </head>
 <body style="font-family: <?= $bodyFont; ?>; font-size: 9pt; color: <?= $ink; ?>;">
-    <?php if ($text($seller, 'trade_register') !== '' || $text($seller, 'footer') !== '') : ?>
-        <div style="position: fixed; left: 0; right: 0; bottom: -62pt; width: 80%; font-size: 7.5pt; color: <?= $muted; ?>; line-height: 1.35;" data-page-footer>
-            <?php if ($text($seller, 'trade_register') !== '') : ?><div data-trade-register><?= esc($text($seller, 'trade_register')); ?></div><?php endif; ?>
-            <?php if ($text($seller, 'footer') !== '') : ?><div style="white-space: pre-line;" data-footer><?= esc($text($seller, 'footer')); ?></div><?php endif; ?>
-        </div>
-    <?php endif; ?>
-
     <table style="width: 100%; border-collapse: collapse;">
         <tr>
             <td style="vertical-align: top;">
@@ -231,6 +224,12 @@ $headRight = $head . ' text-align: right;';
 
     <?php if ($text($data, 'reason') !== '') : ?>
         <p style="margin-top: 12px;"><?= esc($t('reason')); ?>: <?= esc($text($data, 'reason')); ?></p>
+    <?php endif; ?>
+    <?php if ($text($seller, 'trade_register') !== '' || $text($seller, 'footer') !== '') : ?>
+        <div style="margin-top: 24px; padding-top: 6px; border-top: 1px solid <?= $border; ?>; font-size: 7.5pt; color: <?= $muted; ?>; line-height: 1.35; page-break-inside: avoid;" data-page-footer>
+            <?php if ($text($seller, 'trade_register') !== '') : ?><div data-trade-register><?= esc($text($seller, 'trade_register')); ?></div><?php endif; ?>
+            <?php if ($text($seller, 'footer') !== '') : ?><div style="white-space: pre-line;" data-footer><?= esc($text($seller, 'footer')); ?></div><?php endif; ?>
+        </div>
     <?php endif; ?>
 </body>
 </html>

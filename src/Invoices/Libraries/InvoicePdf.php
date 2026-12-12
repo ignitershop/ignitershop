@@ -24,14 +24,23 @@ use RuntimeException;
  *
  * @internal
  */
-final class InvoicePdf
+final readonly class InvoicePdf
 {
     private const int MAX_LOGO_BYTES = 1_048_576;
 
     /**
-     * The HTML the PDF is rendered from.
+     * @param string $fontDir where dompdf keeps its font cache and the registered fonts
      */
-    public function html(Invoice $invoice): string
+    public function __construct(private string $fontDir = WRITEPATH . 'cache/dompdf')
+    {
+    }
+
+    /**
+     * The HTML the PDF is rendered from.
+     *
+     * @param array<string, mixed>|null $theme `Config\Invoices::pdfTheme()`, read when null
+     */
+    public function html(Invoice $invoice, ?array $theme = null): string
     {
         helper(['money', 'format']);
 
@@ -48,7 +57,7 @@ final class InvoicePdf
                 'invoice'  => $invoice,
                 'data'     => $invoice->data,
                 'locale'   => $locale,
-                'theme'    => config(InvoicesConfig::class)->pdfTheme(),
+                'theme'    => $theme ?? config(InvoicesConfig::class)->pdfTheme(),
                 'logo'     => $this->logo(),
                 'vatPayer' => $invoice->sellerIsVatPayer(),
                 'qr'       => $qr,
@@ -70,7 +79,7 @@ final class InvoicePdf
      */
     public function logo(): ?string
     {
-        $logo = config(InvoicesConfig::class)->pdfTheme()['logo'];
+        $logo = (string) config(InvoicesConfig::class)->pdfTheme()['logoPath'];
 
         if ($logo === '' || ! str_starts_with($logo, '/') || str_starts_with($logo, '//')) {
             return null;
@@ -145,9 +154,9 @@ final class InvoicePdf
      *
      * @throws RuntimeException when dompdf returns nothing
      */
-    public function render(Invoice $invoice): string
+    public function render(Invoice $invoice, bool $compress = true): string
     {
-        $fonts = WRITEPATH . 'cache/dompdf';
+        $fonts = $this->fontDir;
 
         if (! is_dir($fonts)) {
             @mkdir($fonts, 0o750, true);
@@ -165,24 +174,28 @@ final class InvoicePdf
         $options->setFontCache($fonts);
 
         $config = config(InvoicesConfig::class);
+        $theme  = $config->pdfTheme();
         $files  = $this->fontFiles($config->pdfFontFiles);
 
-        // dompdf reads local files only from inside its chroot
-        $options->setChroot(array_values(array_unique([...(array) $options->getChroot(), ...array_map(dirname(...), array_column($files, 'path'))])));
-
         $dompdf = new Dompdf($options);
+
+        // dompdf reads local files only from inside its chroot: widen it for
+        // the font files, and put it back before any markup is loaded
+        $chroot = $options->getChroot();
+        $options->setChroot(array_values(array_unique([...(array) $chroot, ...array_map(dirname(...), array_column($files, 'path'))])));
 
         foreach ($files as $file) {
             $dompdf->getFontMetrics()->registerFont(['family' => $file['family'], 'weight' => $file['weight'], 'style' => $file['style']], $file['path']);
         }
 
-        $dompdf->loadHtml($this->html($invoice), 'UTF-8');
+        $options->setChroot($chroot);
+
+        $dompdf->loadHtml($this->html($invoice, $theme), 'UTF-8');
         $dompdf->addInfo('Title', $invoice->number);
         $dompdf->render();
-        $theme = $config->pdfTheme();
-        $this->pageNumbers($dompdf, $invoice, $theme['font'], $theme['muted']);
+        $this->pageNumbers($dompdf, $invoice, (string) $theme['pdfFont'], (string) $theme['muted']);
 
-        $output = $dompdf->output();
+        $output = $dompdf->output(['compress' => $compress ? 1 : 0]);
 
         if ($output === null || $output === '') {
             throw new RuntimeException('Invoice ' . $invoice->number . ': dompdf rendered nothing.');
@@ -225,8 +238,10 @@ final class InvoicePdf
         foreach ($files as $file) {
             $path   = is_string($file['path'] ?? null) ? realpath($file['path']) : false;
             $family = is_string($file['family'] ?? null) ? trim($file['family']) : '';
+            $dir    = $path === false ? '' : dirname($path);
 
-            if ($path === false || $family === '' || ! is_file($path)
+            if ($path === false || InvoicesConfig::fontFamily($family, '') === '' || ! is_file($path)
+                                || in_array(rtrim($dir, DIRECTORY_SEPARATOR) ?: DIRECTORY_SEPARATOR, array_map(static fn (string $root): string => rtrim((string) realpath($root), DIRECTORY_SEPARATOR) ?: DIRECTORY_SEPARATOR, [DIRECTORY_SEPARATOR, ROOTPATH, WRITEPATH]), true)
                                 || ! in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['ttf', 'otf', 'woff'], true)) {
                 continue;
             }

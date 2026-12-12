@@ -181,28 +181,48 @@ class Invoices extends BaseConfig
 
     /**
      * The PDF's colours and fonts with the defaults of the e-mail theme
-     * filled in and every value checked.
+     * filled in and every value checked. It is `Mail::emailTheme()` with
+     * the PDF's own colours and logo width on top, so a view override that
+     * reads the e-mail keys (`button`, `card`, `text`, `muted`, `border`,
+     * `font`, `headingFont`, `logo`, `logoWidth`, ...) keeps working: `button`
+     * and `card` are deprecated aliases of `accent` and `panel`, and `font`,
+     * `headingFont` and `logo` keep their e-mail meaning (a CSS stack, a URL).
+     * The PDF's own values have their own keys: `accent`, `panel`,
+     * `pdfFont`, `pdfHeadingFont` (family names) and `logoPath` (the path
+     * under public/).
      *
-     * @return array{accent: string, text: string, muted: string, border: string, panel: string, font: string, headingFont: string, logo: string, logoWidth: int}
+     * @return array<string, mixed>
      */
     public function pdfTheme(): array
     {
-        $mail  = config(Mail::class);
-        $theme = $mail->emailTheme();
-        $hex   = static fn (string $value, string $default): string => preg_match('/\A#[0-9a-f]{3}(?:[0-9a-f]{3})?\z/i', $value) === 1 ? $value : $default;
-        $font  = static fn (string $value, string $default): string => preg_match('/\A\w[\w -]{0,60}\z/', trim($value)) === 1 ? trim($value) : $default;
-        $text  = $font($this->pdfFont, 'DejaVu Sans');
+        $mail   = config(Mail::class);
+        $theme  = $mail->emailTheme();
+        $hex    = static fn (string $value, string $default): string => preg_match('/\A#[0-9a-f]{3}(?:[0-9a-f]{3})?\z/i', $value) === 1 ? $value : $default;
+        $text   = self::fontFamily($this->pdfFont, 'DejaVu Sans');
+        $accent = $hex($this->pdfAccentColor, $mail->accentColor());
+        $panel  = $hex($this->pdfPanelColor, $theme['card']);
 
-        return [
-            'accent'      => $hex($this->pdfAccentColor, $mail->accentColor()),
-            'text'        => $hex($this->pdfTextColor, $theme['text']),
-            'muted'       => $hex($this->pdfMutedColor, $theme['muted']),
-            'border'      => $hex($this->pdfBorderColor, $theme['border']),
-            'panel'       => $hex($this->pdfPanelColor, $theme['card']),
-            'font'        => $text,
-            'headingFont' => $font($this->pdfHeadingFont, $text),
-            'logo'        => trim($this->pdfLogo) !== '' ? trim($this->pdfLogo) : trim($mail->emailLogo),
-            'logoWidth'   => $this->pdfLogoWidth > 0 ? max(24, min(600, $this->pdfLogoWidth)) : $theme['logoWidth'],
-        ];
+        return array_merge($theme, [
+            'text'           => $hex($this->pdfTextColor, $theme['text']),
+            'muted'          => $hex($this->pdfMutedColor, $theme['muted']),
+            'border'         => $hex($this->pdfBorderColor, $theme['border']),
+            'logoWidth'      => $this->pdfLogoWidth > 0 ? max(24, min(600, $this->pdfLogoWidth)) : $theme['logoWidth'],
+            'accent'         => $accent,
+            'panel'          => $panel,
+            'button'         => $accent,
+            'card'           => $panel,
+            'pdfFont'        => $text,
+            'pdfHeadingFont' => self::fontFamily($this->pdfHeadingFont, $text),
+            'logoPath'       => trim($this->pdfLogo) !== '' ? trim($this->pdfLogo) : trim($mail->emailLogo),
+        ]);
+    }
+
+    /**
+     * One font family name (letters, digits, spaces, hyphens, underscores),
+     * else the default.
+     */
+    public static function fontFamily(string $value, string $default): string
+    {
+        return preg_match('/\A\w[\w -]{0,60}\z/', trim($value)) === 1 ? trim($value) : $default;
     }
 }
