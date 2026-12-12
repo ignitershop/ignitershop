@@ -7,6 +7,7 @@ namespace Tests\Feature\Shop;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
 use CodeIgniter\Test\FeatureTestTrait;
 use IgniterShop\Cart\Services\CartService;
+use IgniterShop\Settings\Services\SellerSettings;
 use IgniterShop\Shop\Config\Shop;
 use IgniterShop\Testing\Cart\CartFixtures;
 use IgniterShop\Testing\DatabaseTestCase;
@@ -138,5 +139,38 @@ final class HeaderTest extends DatabaseTestCase
         $prefixed = $this->get(Locales::second() . '/checkout');
         $prefixed->assertOK();
         $this->assertStringNotContainsString('<button type="button" data-menu-button', (string) $prefixed->getBody());
+    }
+
+    public function testThePhoneCheckoutBarHasBackToTheCartAndTheSellersPhone(): void
+    {
+        $this->seedShop();
+        $service = new CartService();
+        $cart    = $service->create();
+        $service->addItem($cart, $this->makeVariant('HDR-4', 1000), 1);
+        $this->withCartCookie($cart->public_id);
+        (new SellerSettings())->save(['phone' => '+421 900 123 456', 'email' => 'help@example.test']);
+
+        $body = (string) $this->get('checkout')->getBody();
+        $this->assertMatchesRegularExpression('#<a href="' . preg_quote(url_to('cart'), '#') . '"[^>]*lg:hidden"[^>]*aria-label="' . preg_quote(lang('Shop.nav.backToCart'), '#') . '"#', $body);
+        $this->assertMatchesRegularExpression('#<a href="tel:\+421900123456"[^>]*lg:hidden[^>]*>' . preg_quote(lang('Shop.nav.help'), '#') . '</a>#', $body);
+        // The cart link and the search of the phone bar make room for them; large screens keep the cart link
+        $this->assertMatchesRegularExpression('#<a href="' . preg_quote(url_to('cart'), '#') . '" class="hidden lg:inline-flex#', $body);
+
+        // Without a phone the e-mail address is the help contact
+        (new SellerSettings())->save(['phone' => '', 'email' => 'help@example.test']);
+        $this->assertStringContainsString('<a href="mailto:help@example.test"', (string) $this->get('checkout')->getBody());
+
+        // Without either there is no help link
+        (new SellerSettings())->save(['phone' => '', 'email' => '']);
+        $this->assertStringNotContainsString(lang('Shop.nav.help') . '</a>', (string) $this->get('checkout')->getBody());
+    }
+
+    public function testOtherPagesKeepTheFullPhoneBar(): void
+    {
+        $body = (string) $this->get('cart')->getBody();
+
+        $this->assertStringNotContainsString('aria-label="' . lang('Shop.nav.backToCart'), $body);
+        $this->assertStringNotContainsString(lang('Shop.nav.help') . '</a>', $body);
+        $this->assertMatchesRegularExpression('#<a href="' . preg_quote(url_to('cart'), '#') . '" class="inline-flex shrink-0#', $body);
     }
 }
