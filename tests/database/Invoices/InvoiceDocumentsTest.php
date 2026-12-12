@@ -209,13 +209,23 @@ final class InvoiceDocumentsTest extends DatabaseTestCase
         $invoices = config(InvoicesConfig::class);
         $before   = [$invoices->pdfFontFiles, $invoices->pdfFont];
         $fontDir  = sys_get_temp_dir() . '/invoice-fonts-' . uniqid();
-        $font     = ROOTPATH . 'vendor/dompdf/dompdf/lib/fonts/DejaVuSans.ttf';
+        $sources  = sys_get_temp_dir() . '/invoice-font-src-' . uniqid();
+        $broad    = WRITEPATH . 'invoice-test-' . uniqid() . '.ttf';
+        $font     = $sources . '/Face.ttf';
+
+        mkdir($sources);
+
+        // Outside dompdf's own chroot, so the font only loads when the chroot is widened for it
+        copy(ROOTPATH . 'vendor/dompdf/dompdf/lib/fonts/DejaVuSans.ttf', $font);
+        copy($font, $broad);
 
         try {
             $invoices->pdfFontFiles = [
                 ['family' => 'Invoice Test Face', 'weight' => 'normal', 'style' => 'normal', 'path' => $font],
                 ['family' => 'Missing Face', 'weight' => 'normal', 'style' => 'normal', 'path' => '/nonexistent.ttf'],
-                ['family' => 'Root Face', 'weight' => 'normal', 'style' => 'normal', 'path' => ROOTPATH . 'composer.json'],
+                // A font file straight in writable/ would open the whole folder to dompdf
+                ['family' => 'Broad Face', 'weight' => 'normal', 'style' => 'normal', 'path' => $broad],
+                ['family' => 'Not A Font', 'weight' => 'normal', 'style' => 'normal', 'path' => ROOTPATH . 'composer.json'],
             ];
             $invoices->pdfFont = 'Invoice Test Face';
 
@@ -225,8 +235,10 @@ final class InvoiceDocumentsTest extends DatabaseTestCase
             $this->assertStringStartsWith('%PDF', $pdf);
             $installed = (string) file_get_contents($fontDir . '/installed-fonts.json');
             $this->assertStringContainsString('invoice test face', $installed);
-            $this->assertStringNotContainsString('missing face', $installed);
-            $this->assertStringNotContainsString('root face', $installed);
+
+            foreach (['missing face', 'broad face', 'not a font'] as $rejected) {
+                $this->assertStringNotContainsString($rejected, $installed, $rejected);
+            }
 
             // A core font writes its text as plain strings, so the page label can be read from an uncompressed file
             $invoices->pdfFontFiles = [];
@@ -234,14 +246,23 @@ final class InvoiceDocumentsTest extends DatabaseTestCase
             $plain                  = (new InvoicePdf($fontDir))->render($invoice, false);
 
             $this->assertStringContainsString('(' . lang('Invoices.pdf.page', [1, 1]) . ')', $plain);
+
+            // Enough lines for a second page
+            $data          = $invoice->data;
+            $data['lines'] = array_merge(...array_fill(0, 7, $data['lines']));
+            $invoice->data = $data;
+            $plain         = (new InvoicePdf($fontDir))->render($invoice, false);
+
+            $this->assertStringContainsString('(' . lang('Invoices.pdf.page', [2, 2]) . ')', $plain);
         } finally {
             [$invoices->pdfFontFiles, $invoices->pdfFont] = $before;
 
-            foreach (glob($fontDir . '/*') ?: [] as $file) {
+            foreach (array_merge(glob($fontDir . '/*') ?: [], [$font, $broad]) as $file) {
                 @unlink($file);
             }
 
             @rmdir($fontDir);
+            @rmdir($sources);
         }
     }
 

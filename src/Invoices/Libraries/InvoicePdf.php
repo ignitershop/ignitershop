@@ -238,11 +238,10 @@ final readonly class InvoicePdf
         foreach ($files as $file) {
             $path   = is_string($file['path'] ?? null) ? realpath($file['path']) : false;
             $family = is_string($file['family'] ?? null) ? trim($file['family']) : '';
-            $dir    = $path === false ? '' : dirname($path);
 
-            if ($path === false || InvoicesConfig::fontFamily($family, '') === '' || ! is_file($path)
-                                || in_array(rtrim($dir, DIRECTORY_SEPARATOR) ?: DIRECTORY_SEPARATOR, array_map(static fn (string $root): string => rtrim((string) realpath($root), DIRECTORY_SEPARATOR) ?: DIRECTORY_SEPARATOR, [DIRECTORY_SEPARATOR, ROOTPATH, WRITEPATH]), true)
-                                || ! in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['ttf', 'otf', 'woff'], true)) {
+            if ($path === false || ! is_file($path) || InvoicesConfig::fontFamily($family, '') === ''
+                                || ! in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['ttf', 'otf', 'woff'], true)
+                                || $this->isBroadDirectory(dirname($path))) {
                 continue;
             }
 
@@ -255,5 +254,17 @@ final readonly class InvoicePdf
         }
 
         return $valid;
+    }
+
+    /**
+     * Whether a font may not be registered from this directory: it would
+     * widen dompdf's file access to the whole disk, the application or the
+     * writable folder. The directory itself is meant, not its subfolders.
+     */
+    private function isBroadDirectory(string $dir): bool
+    {
+        $normalize = static fn (string $path): string => rtrim($path, DIRECTORY_SEPARATOR) ?: DIRECTORY_SEPARATOR;
+
+        return array_any([DIRECTORY_SEPARATOR, ROOTPATH, WRITEPATH], static fn ($root) => $normalize($dir) === $normalize((string) realpath($root)));
     }
 }
