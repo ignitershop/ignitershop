@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IgniterShop\Core\Config;
 
+use CodeIgniter\Config\BaseConfig;
 use CodeIgniter\Session\Handlers\DatabaseHandler;
 use IgniterShop\Core\Contracts\ContentSecurityPolicyProviderInterface;
 use IgniterShop\Core\Filters\AuthThrottle;
@@ -18,6 +19,7 @@ use IgniterShop\Core\Filters\StaffAccountRedirect;
 use IgniterShop\Core\Filters\UrlLocale;
 use IgniterShop\Core\Libraries\OrderedList;
 use IgniterShop\Core\Libraries\ShopLocales;
+use ReflectionClass;
 
 /**
  * The platform's overrides of the framework's default config files: security
@@ -34,7 +36,7 @@ use IgniterShop\Core\Libraries\ShopLocales;
  *
  * A few plain defaults are the shop's to change from that Registrar: the
  * keys in SHOP_MAY_CHANGE are left out here when the installation's
- * Registrar returns them (see shopKeys()). Everything else, security above
+ * Registrar returns them (see withoutShopKeys()). Everything else, security above
  * all, stays the platform's.
  *
  * @internal
@@ -44,23 +46,15 @@ final class Registrar
     /**
      * The keys an installation's Registrar may change, by config class.
      * Each is a plain default with no bearing on security: the error pages,
-     * where the database sessions are stored and the mail defaults. An empty
-     * list means every key the platform returns for that class.
+     * where the database sessions are stored and the mail defaults.
      *
      * @var array<string, list<string>>
      */
     public const array SHOP_MAY_CHANGE = [
         'Exceptions' => ['errorViewPath'],
         'Session'    => ['savePath'],
-        'Email'      => [],
+        'Email'      => ['mailType', 'fromEmail', 'protocol', 'SMTPHost', 'SMTPPort', 'SMTPKeepAlive', 'SMTPCrypto'],
     ];
-
-    /**
-     * The installation's own Registrar: `app/Config/Registrar.php` is
-     * `Config\Registrar` in an installation and `App\Config\Registrar` when
-     * the application namespace is used.
-     */
-    private const array SHOP_REGISTRARS = ['Config\\Registrar', 'App\\Config\\Registrar'];
 
     /**
      * `forceGlobalSecureRequests` makes the required `forcehttps` filter
@@ -333,12 +327,49 @@ final class Registrar
      */
     private static function shopWins(string $config, array $platform): array
     {
-        return self::withoutShopKeys($config, $platform, self::SHOP_REGISTRARS);
+        return self::withoutShopKeys($config, $platform, self::shopRegistrars());
     }
 
     /**
+     * The Registrars CodeIgniter applies (BaseConfig::$registrars) that live
+     * under the application's own directory: the installation's
+     * `app/Config/Registrar.php`, whichever namespace its autoloading gives
+     * it. Nothing is autoloaded: a class is only looked at once it is an
+     * object CodeIgniter has built.
+     *
+     * @return list<class-string>
+     */
+    private static function shopRegistrars(): array
+    {
+        $app = realpath(APPPATH);
+
+        if ($app === false) {
+            return [];
+        }
+
+        $classes = [];
+
+        foreach (BaseConfig::$registrars as $registrar) {
+            if (! is_object($registrar) || $registrar instanceof self) {
+                continue;
+            }
+
+            $file = (new ReflectionClass($registrar))->getFileName();
+            $file = $file === false ? false : realpath($file);
+
+            if ($file !== false && str_starts_with($file, $app . DIRECTORY_SEPARATOR)) {
+                $classes[] = $registrar::class;
+            }
+        }
+
+        return $classes;
+    }
+
+    /**
+     * @internal
+     *
      * @param array<string, mixed> $platform
-     * @param list<string>         $shopRegistrars class names, the ones that exist and have a method for $config count
+     * @param list<string>         $shopRegistrars class names, the ones that are loaded and have a method for $config count (nothing is autoloaded)
      *
      * @return array<string, mixed>
      */
@@ -351,7 +382,7 @@ final class Registrar
         $mayChange = self::SHOP_MAY_CHANGE[$config];
 
         foreach ($shopRegistrars as $class) {
-            if (! class_exists($class) || ! method_exists($class, $config)) {
+            if (! class_exists($class, false) || ! method_exists($class, $config)) {
                 continue;
             }
 
@@ -362,7 +393,7 @@ final class Registrar
             }
 
             foreach (array_keys($shop) as $key) {
-                if ($mayChange === [] || in_array($key, $mayChange, true)) {
+                if (in_array($key, $mayChange, true)) {
                     unset($platform[$key]);
                 }
             }

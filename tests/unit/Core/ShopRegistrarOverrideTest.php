@@ -2,9 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Tests\Unit\App;
+namespace Tests\Unit\Core;
 
+use CodeIgniter\Config\BaseConfig;
+use CodeIgniter\Config\Factories;
+use CodeIgniter\Session\Handlers\DatabaseHandler;
 use CodeIgniter\Test\CIUnitTestCase;
+use Config\Exceptions;
+use Config\Session as SessionConfig;
 use IgniterShop\Core\Config\Registrar;
 
 /**
@@ -56,11 +61,80 @@ final class ShopRegistrarOverrideTest extends CIUnitTestCase
         );
     }
 
-    public function testAnEmptyListMeansEveryKey(): void
+    public function testTheMailKeysAreSpelledOut(): void
     {
-        $platform = ['mailType' => 'html', 'fromEmail' => 'a@example.test'];
+        $platform = ['mailType' => 'html', 'fromEmail' => 'a@example.test', 'newsletter' => 'platform'];
 
-        $this->assertSame([], Registrar::withoutShopKeys('Email', $platform, [ShopWithMail::class]));
+        $this->assertSame(['newsletter' => 'platform'], Registrar::withoutShopKeys('Email', $platform, [ShopWithMail::class]));
+    }
+
+    public function testNothingIsAutoloaded(): void
+    {
+        $asked = [];
+        $spy   = static function (string $class) use (&$asked): void {
+            $asked[] = $class;
+        };
+
+        spl_autoload_register($spy, true, true);
+
+        try {
+            $platform = ['errorViewPath' => '/platform/errors'];
+            $result   = Registrar::withoutShopKeys('Exceptions', $platform, ['App\\Config\\Registrar', 'Config\\NoSuchRegistrar']);
+        } finally {
+            spl_autoload_unregister($spy);
+        }
+
+        $this->assertSame([], $asked);
+        $this->assertSame($platform, $result);
+    }
+
+    public function testAFreshConfigTakesTheShopsValueThroughCodeIgniter(): void
+    {
+        $registrars = BaseConfig::$registrars;
+        $suffix     = bin2hex(random_bytes(4));
+        $class      = 'Tests\\TmpShop\\Registrar' . $suffix;
+        $file       = APPPATH . 'Config/TmpShopRegistrar' . $suffix . '.php';
+
+        file_put_contents($file, <<<PHP
+            <?php
+
+            namespace Tests\\TmpShop;
+
+            final class Registrar{$suffix}
+            {
+                public static function Exceptions(): array
+                {
+                    return ['errorViewPath' => '/shop/errors'];
+                }
+
+                public static function Session(): array
+                {
+                    return ['savePath' => 'shop_sessions', 'driver' => 'Shop\\\\Handler'];
+                }
+            }
+            PHP);
+
+        try {
+            require_once $file;
+
+            // The shop first, the platform after it: the order CodeIgniter gives them
+            BaseConfig::$registrars = [new $class(), new Registrar()];
+            Factories::reset('config');
+
+            $exceptions = new Exceptions();
+
+            $this->assertSame('/shop/errors', $exceptions->errorViewPath);
+
+            $session = new SessionConfig();
+
+            $this->assertSame('shop_sessions', $session->savePath);
+            // not marked as the shop's: the platform's value stays
+            $this->assertSame(DatabaseHandler::class, $session->driver);
+        } finally {
+            BaseConfig::$registrars = $registrars;
+            Factories::reset('config');
+            unlink($file);
+        }
     }
 
     public function testMissingRegistrarsOrMethodsChangeNothing(): void

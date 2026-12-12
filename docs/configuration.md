@@ -37,7 +37,7 @@ A property starts with the default written in the class. Three things can change
     | `Cookie` | `secure` | scalar | platform wins |
     | `Security` | `csrfProtection` | scalar | platform wins |
 
-    **Shop wins.** For the keys marked so, the platform leaves its value out when the installation's Registrar (`Config\Registrar` or `App\Config\Registrar`, the `app/Config/Registrar.php` of the shop) returns the key, so the shop's value stays whatever the order of the namespaces. The list is `IgniterShop\Core\Config\Registrar::SHOP_MAY_CHANGE`: the error view path, the session save path and the mail defaults. It is limited to plain defaults on purpose; `Security`, `Cookie`, the CSP, the filters and the rest of the table stay the platform's. Only the installation's own Registrar counts: a package's Registrar cannot take a value from the platform this way, and the platform's Registrar still runs the shop's method once more to read its keys, so keep it free of side effects.
+    **Shop wins.** For the keys marked so, the platform leaves its value out when the installation's Registrar (the one in `app/Config/Registrar.php`, whichever namespace it has, found among the Registrars CodeIgniter applies) returns the key, so the shop's value stays whatever the order of the namespaces. The list is `IgniterShop\Core\Config\Registrar::SHOP_MAY_CHANGE`: the error view path, the session save path and the mail defaults. It is limited to plain defaults on purpose; `Security`, `Cookie`, the CSP, the filters and the rest of the table stay the platform's. Only the installation's own Registrar counts: a package's Registrar cannot take a value from the platform this way, and the platform's Registrar still runs the shop's method once more to read its keys, so keep it free of side effects.
 
     ```php
     // app/Config/Registrar.php
@@ -47,9 +47,11 @@ A property starts with the default written in the class. Three things can change
     }
     ```
 
+    The shop's value is applied like any Registrar value, so `.env` (applied after every Registrar) still wins over it. Credentials, such as the SMTP password or host of the `Email` keys, belong in `.env`, not in a committed Registrar.
+
     How to change what the platform sets:
 
-    - **A scalar not marked "shop wins":** `.env`, which is applied after every Registrar: `exceptions.errorViewPath = …`, `session.savePath = …`. A default written in the property of a config class does not help, because the Registrars run after the property defaults.
+    - **A scalar not marked "shop wins":** `.env`, which is applied after every Registrar: `session.driver = …`, `honeypot.container = …`. A default written in the property of a config class does not help, because the Registrars run after the property defaults.
     - **A list** (the CSP lists, `allowedHostnames`, `proxyIPs`): the shop's Registrar already works, the platform appends to it. `.env` cannot do it: it only sets array elements that already exist and cannot add items.
     - **A CSP scalar with one or more sources** (`styleSrc`, `fontSrc`, `defaultSrc`): `.env` cannot hold several sources and trims the quotes around `'self'`. Add sources at runtime with `service('csp')->addStyleSrc(…)` (`addFontSrc()`, `addDefaultSrc()`), or assign the property in a constructor of `app/Config/ContentSecurityPolicy.php` after `parent::__construct()`, which runs the Registrars and `.env`.
     - **`globals.before` and `globals.after` of the filters:** neither a Registrar nor `.env` can change them. CSRF exemptions have their own list (`CsrfExempt()` returning `paths`, see `Config\CsrfExempt`). Other filters go on a path through `filters` with a key of your own, through `Filters::$required`, or through route filters. As a last resort, assign the property in a constructor of `app/Config/Filters.php` after `parent::__construct()`.
