@@ -394,6 +394,38 @@ final class CheckoutTest extends DatabaseTestCase
         $page->assertOK();
         $page->assertSee(lang('Orders.shop.thanks'));
         $page->assertSee(lang('Orders.payment.details.reference'));
+
+        // Right after ordering: Cart, Checkout, Confirmation, all done, and no payment step.
+        $steps = $this->steps((string) $page->response()->getBody());
+        $this->assertSame([lang('Cart.steps.cart'), lang('Cart.steps.checkout'), lang('Cart.steps.confirmation')], $steps['labels']);
+        $this->assertSame(3, $steps['done']);
+        $this->assertStringNotContainsString(lang('Cart.steps.payment'), $steps['html']);
+    }
+
+    public function testTheOrderPageShowsNoStepsWhenItIsNotTheThankYouPage(): void
+    {
+        $this->useCart($this->cart());
+        $result = $this->post('checkout', $this->csrf($this->validInput()));
+
+        $page = $this->get($this->relativeUrl((string) $result->getRedirectUrl()));
+
+        $page->assertOK();
+        $this->assertStringNotContainsString('data-order-steps', (string) $page->response()->getBody());
+    }
+
+    public function testTheCartAndTheCheckoutShowTheirOwnStepAsCurrent(): void
+    {
+        $this->useCart($this->cart());
+
+        $cart = $this->steps((string) $this->get('cart')->response()->getBody());
+        $this->assertSame([lang('Cart.steps.cart'), lang('Cart.steps.checkout'), lang('Cart.steps.confirmation')], $cart['labels']);
+        $this->assertSame(0, $cart['done']);
+        $this->assertStringContainsString('aria-current="step">' . esc(lang('Cart.steps.cart')), $cart['html']);
+
+        $checkout = $this->steps((string) $this->get('checkout')->response()->getBody());
+        $this->assertSame(1, $checkout['done']);
+        $this->assertStringContainsString('aria-current="step">' . esc(lang('Cart.steps.checkout')), $checkout['html']);
+        $this->assertStringNotContainsString(lang('Cart.steps.payment'), $checkout['html']);
     }
 
     public function testAnOnlinePaymentGoesStraightToTheGateway(): void
@@ -437,6 +469,14 @@ final class CheckoutTest extends DatabaseTestCase
         $this->assertInstanceOf(Order::class, $order);
         $result->assertRedirectTo((new OrderLinks())->signedUrl($order));
         $this->assertSame(lang('Orders.online.gatewayError'), session()->getFlashdata('error'));
+
+        // An online payment still to be made: Payment is the current step, Confirmation is to come.
+        $page = $this->withSession(['orderPlaced' => $order->public_id, '__ci_vars' => ['orderPlaced' => 'new']])
+            ->get($this->relativeUrl((string) $result->getRedirectUrl()));
+        $steps = $this->steps((string) $page->response()->getBody());
+        $this->assertSame([lang('Cart.steps.cart'), lang('Cart.steps.checkout'), lang('Cart.steps.payment'), lang('Cart.steps.confirmation')], $steps['labels']);
+        $this->assertSame(2, $steps['done']);
+        $this->assertStringContainsString('aria-current="step">' . esc(lang('Cart.steps.payment')), $steps['html']);
     }
 
     public function testAVatPayerSeesPricesWithVat(): void
@@ -647,6 +687,21 @@ final class CheckoutTest extends DatabaseTestCase
             'payment_method_code'  => 'bank_transfer',
             'terms'                => '1',
         ];
+    }
+
+    /**
+     * The order steps of a page: the labels, the number done (✓) and the markup.
+     *
+     * @return array{labels: list<string>, done: int, html: string}
+     */
+    private function steps(string $body): array
+    {
+        $start = (int) strpos($body, 'data-order-steps');
+        $html  = substr($body, $start, (int) strpos($body, '</nav>', $start) - $start);
+        preg_match_all('/<li[^>]*>(.*?)<\/li>/s', $html, $items);
+        $labels = array_map(static fn (string $item): string => trim(html_entity_decode(str_replace('✓', '', strip_tags($item)))), $items[1]);
+
+        return ['labels' => $labels, 'done' => substr_count($html, '✓'), 'html' => $html];
     }
 
     /**
