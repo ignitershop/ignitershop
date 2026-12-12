@@ -1085,6 +1085,18 @@
     display: grid;
 }
 
+/*
+ * The floating menu button of phones would sit over a field being typed in
+ * (the on-screen keyboard is up), so it steps aside while a text-like field
+ * in the page content has focus. Unlayered, because the button's own
+ * `inline-flex` utility would win inside a layer. Not while the menu is
+ * open: there the button is the close control, and the menu's search field
+ * and the header search are outside <main>.
+ */
+html:not([data-menu-open]) body:has(main :is(textarea, select, input:is([type="text"], [type="email"], [type="tel"], [type="number"], [type="search"], [type="url"], [type="password"], :not([type]))):focus) [data-menu-button] {
+    display: none;
+}
+
 /* The full-screen menu of small screens (IgniterShop\Shop\Views\Shop\_mobile_menu):
    the page behind stays put, the sheet and its entries slide in. */
 html[data-menu-open] {

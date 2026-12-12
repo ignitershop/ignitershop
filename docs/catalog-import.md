@@ -13,6 +13,8 @@ php spark catalog:export ~/shop-catalog --file shop.json
 php spark catalog:import ~/shop-catalog/shop.json
 ```
 
+A relative path (`catalog/shop.json`) is taken from the project root, wherever you start spark from; spark itself changes into `public/`, which the commands ignore. An absolute path is used as it is.
+
 It is implemented by `IgniterShop\Catalog\Services\CatalogExporter`.
 
 ## Import
