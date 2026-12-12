@@ -339,6 +339,10 @@ final class CheckoutTest extends DatabaseTestCase
 
         $result->assertOK();
         $result->assertSee('id="checkout-methods"');
+        // The swap keeps the scroll position and the focus on the chosen radio (its id survives the swap)
+        $result->assertSee('hx-swap="outerHTML show:none focus-scroll:false"');
+        $result->assertSee('id="checkout-payment-method-bank_transfer"');
+        $result->assertSee('id="checkout-methods" class="space-y-10 [overflow-anchor:none]"');
         $result->assertSee('value="bank_transfer"');
         $result->assertDontSee('value="cash_on_delivery"');
     }

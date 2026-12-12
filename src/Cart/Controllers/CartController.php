@@ -287,7 +287,9 @@ class CartController extends BaseController
             return view(self::VIEW_CART, $data) . $status;
         }
 
-        $redirect = redirect()->route('cart')->withCookies();
+        // Without htmx the page loads again: the fragment keeps the shipping or
+        // payment choice in view instead of sending the visitor to the top
+        $redirect = redirect()->to(url_to('cart') . ($announce === null ? '' : '#cart-' . $announce . '-choice'))->withCookies();
 
         return $errors === [] ? $redirect->with('message', $message) : $redirect->with('errors', $errors);
     }

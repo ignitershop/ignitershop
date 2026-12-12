@@ -279,13 +279,30 @@ final class CartRoutesTest extends DatabaseTestCase
         $this->assertStringContainsString('id="qty-dec-' . $itemId . '"', $body);
     }
 
+    public function testTheCartSwapKeepsTheScrollPositionAndThePlainPostLandsOnTheChoice(): void
+    {
+        [$cart] = $this->cartWithItem();
+        $this->useCart($cart);
+
+        $body = (string) $this->get('cart')->response()->getBody();
+
+        // Every swap of #cart leaves the scroll position alone, also when the focus returns to the radio
+        $this->assertStringContainsString('hx-swap="outerHTML show:none focus-scroll:false"', $body);
+        $this->assertSame(0, preg_match('/hx-swap="outerHTML"/', $body));
+        // Scroll anchoring would follow the old, removed content and push the page down by the height of the new one
+        $this->assertStringContainsString('<div id="cart" class="mt-6 [overflow-anchor:none]">', $body);
+        // The anchors a plain POST redirects to, below the sticky header
+        $this->assertMatchesRegularExpression('/<form id="cart-shipping-choice" class="scroll-mt-28"/', $body);
+        $this->assertMatchesRegularExpression('/<form id="cart-payment-choice" class="scroll-mt-28"/', $body);
+    }
+
     public function testShippingAndPaymentAreSavedAndShownInTotals(): void
     {
         [$cart] = $this->cartWithItem('A-1', 2000);
         $this->useCart($cart);
 
-        $this->post('cart/shipping', $this->csrf(['shipping_method_code' => 'courier']))->assertRedirectTo(url_to('cart'));
-        $this->post('cart/payment', $this->csrf(['payment_method_code' => 'cash_on_delivery']))->assertRedirectTo(url_to('cart'));
+        $this->post('cart/shipping', $this->csrf(['shipping_method_code' => 'courier']))->assertRedirectTo(url_to('cart') . '#cart-shipping-choice');
+        $this->post('cart/payment', $this->csrf(['payment_method_code' => 'cash_on_delivery']))->assertRedirectTo(url_to('cart') . '#cart-payment-choice');
 
         $this->seeInDatabase('carts', ['public_id' => $cart, 'shipping_method_code' => 'courier', 'payment_method_code' => 'cash_on_delivery']);
 
@@ -336,7 +353,7 @@ final class CartRoutesTest extends DatabaseTestCase
         $this->useCart($cart);
         $this->post('cart/shipping', $this->csrf(['shipping_method_code' => 'pickup']));
 
-        $this->post('cart/payment', $this->csrf(['payment_method_code' => 'cash_on_delivery']))->assertRedirectTo(url_to('cart'));
+        $this->post('cart/payment', $this->csrf(['payment_method_code' => 'cash_on_delivery']))->assertRedirectTo(url_to('cart') . '#cart-payment-choice');
 
         $this->assertSame(['payment_method_code' => lang('Cart.errors.paymentMethod')], session()->getFlashdata('errors'));
         $this->seeInDatabase('carts', ['public_id' => $cart, 'payment_method_code' => null]);
