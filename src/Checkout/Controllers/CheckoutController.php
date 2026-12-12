@@ -74,15 +74,22 @@ class CheckoutController extends BaseController
             return redirect()->route('cart')->with('error', lang('Checkout.errors.unavailableLines'));
         }
 
-        $flashErrors = session()->getFlashdata('errors');
-        $terms       = new Terms();
-        $form        = $this->formValues($cart);
-        $countries   = $this->countryOptions($form);
+        // The only shipping or payment method is chosen for the customer.
+        $cart   = $this->cart()->preselectSingleMethods($cart);
+        $totals = (new CartCalculator())->calculate($cart);
+
+        // The page has alerts of its own, so the layout skips its flash block.
+        $flashErrors  = session()->getFlashdata('errors');
+        $flashMessage = session()->getFlashdata('message');
+        $terms        = new Terms();
+        $form         = $this->formValues($cart);
+        $countries    = $this->countryOptions($form);
 
         return view('IgniterShop\Checkout\Views\Shop\index', [
             'totals'         => $totals,
             'form'           => $form,
             'errors'         => is_array($flashErrors) ? $flashErrors : [],
+            'message'        => is_string($flashMessage) && $flashMessage !== '' ? $flashMessage : null,
             'termsUrl'       => $terms->url($this->request->getLocale()),
             'termsAvailable' => $terms->version() !== null,
             'infoLinks'      => $terms->infoLinks($this->request->getLocale()),
@@ -183,10 +190,14 @@ class CheckoutController extends BaseController
             return redirect()->route('checkout');
         }
 
+        if ($errors === []) {
+            $cart = $this->cart()->preselectSingleMethods($cart);
+        }
+
         $totals = (new CartCalculator())->calculate($cart);
         $form   = [
             'shipping_method_code' => (string) $cart->shipping_method_code,
-            'payment_method_code'  => $payment,
+            'payment_method_code'  => $payment !== '' ? $payment : (string) $cart->payment_method_code,
         ];
 
         return view('IgniterShop\Checkout\Views\Shop\_methods', [

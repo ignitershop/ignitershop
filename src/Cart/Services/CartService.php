@@ -417,6 +417,47 @@ final readonly class CartService
     }
 
     /**
+     * Chooses the only shipping method, and then the only payment method,
+     * when exactly one is available and the cart has none chosen yet. A
+     * choice already made, an empty cart or an ordered cart is left alone.
+     * Meant for the pages that show the choice (cart, checkout).
+     */
+    public function preselectSingleMethods(Cart $cart): Cart
+    {
+        if ($cart->isOrdered()) {
+            return $cart;
+        }
+
+        $totals = $this->calculator->calculate($cart);
+
+        if ($totals->lines === []) {
+            return $cart;
+        }
+
+        try {
+            if ((string) $cart->shipping_method_code === '') {
+                $quotes = $this->shipping->availableFor($totals->summary);
+
+                if (count($quotes) === 1) {
+                    $cart = $this->setShippingMethod($cart, $quotes[0]->code);
+                }
+            }
+
+            if ((string) $cart->payment_method_code === '') {
+                $options = $this->payments->available($cart->shipping_method_code);
+
+                if (count($options) === 1) {
+                    $cart = $this->setPaymentMethod($cart, $options[0]->code);
+                }
+            }
+        } catch (CartException) {
+            // Nothing is preselected; the customer chooses.
+        }
+
+        return $cart;
+    }
+
+    /**
      * Stores the pickup point chosen for the cart's shipping method; null
      * clears it. The method must need a point of the same carrier. The
      * caller checks the point with the carrier first

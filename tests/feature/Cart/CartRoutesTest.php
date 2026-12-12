@@ -325,7 +325,8 @@ final class CartRoutesTest extends DatabaseTestCase
         $result->assertOK();
         $result->assertSee(lang('Cart.paymentCleared'));
         $result->assertDontSee('value="cash_on_delivery"');
-        $this->seeInDatabase('carts', ['public_id' => $cart, 'shipping_method_code' => 'pickup', 'payment_method_code' => null]);
+        // Pickup leaves bank transfer as the only payment method, so it is chosen.
+        $this->seeInDatabase('carts', ['public_id' => $cart, 'shipping_method_code' => 'pickup', 'payment_method_code' => 'bank_transfer']);
     }
 
     public function testAPaymentNotAllowedWithTheShippingIsRefused(): void

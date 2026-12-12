@@ -346,6 +346,7 @@ class CartController extends BaseController
      */
     private function viewData(?Cart $cart, ?string $message = null, array $errors = []): array
     {
+        $cart     = $cart instanceof Cart ? $this->service()->preselectSingleMethods($cart) : null;
         $totals   = $cart instanceof Cart ? (new CartCalculator())->calculate($cart) : null;
         $hasLines = $totals !== null && $totals->lines !== [];
         $shipping = $hasLines ? (new ShippingService())->availableFor($totals->summary) : [];

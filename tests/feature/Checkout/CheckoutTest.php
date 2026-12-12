@@ -25,6 +25,7 @@ use IgniterShop\Testing\Payments\OnlineGatewayFixtures;
 use IgniterShop\Testing\SampleIban;
 use Locale;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\Discounts\DiscountFixtures;
 use Tests\Support\Payments\BankAccountFixtures;
 use Tests\Support\Settings\VatModeFixtures;
 
@@ -36,6 +37,7 @@ final class CheckoutTest extends DatabaseTestCase
     use AuthenticationTesting;
     use BankAccountFixtures;
     use CartFixtures;
+    use DiscountFixtures;
     use OnlineGatewayFixtures;
     use FeatureTestTrait {
         populateGlobals as private populateRequestGlobals;
@@ -409,7 +411,8 @@ final class CheckoutTest extends DatabaseTestCase
         $result->assertSee(lang('Checkout.paymentCleared'));
         $result->assertDontSee('value="cash_on_delivery"');
         $result->assertSee('id="checkout-totals" class="mt-4 space-y-2 border-t-2 border-line pt-4 text-sm" hx-swap-oob="true"');
-        $this->seeInDatabase('carts', ['id' => $cart->id, 'shipping_method_code' => 'pickup', 'payment_method_code' => null]);
+        // Pickup leaves bank transfer as the only payment method, so it is chosen.
+        $this->seeInDatabase('carts', ['id' => $cart->id, 'shipping_method_code' => 'pickup', 'payment_method_code' => 'bank_transfer']);
     }
 
     public function testChoosingMethodsSavesThemOnTheCart(): void
@@ -431,6 +434,75 @@ final class CheckoutTest extends DatabaseTestCase
         // Without htmx: back to the checkout page.
         $this->withHeaders([])->post('checkout/methods', $this->csrf(['shipping_method_code' => 'pickup']))->assertRedirectTo(url_to('checkout'));
         $this->seeInDatabase('carts', ['id' => $cart->id, 'shipping_method_code' => 'pickup', 'payment_method_code' => null]);
+    }
+
+    public function testTheOnlyShippingAndPaymentMethodArePreselected(): void
+    {
+        $this->db->table('shipping_methods')->where('code', 'pickup')->update(['is_active' => 0]);
+        $this->withoutBankAccount();
+        $cart = $this->cart();
+        $this->useCart($cart);
+
+        $page = $this->get('checkout');
+
+        $page->assertOK();
+        $page->assertSee('value="courier" checked');
+        $page->assertSee('value="cash_on_delivery" checked');
+        $this->seeInDatabase('carts', ['id' => $cart->id, 'shipping_method_code' => 'courier', 'payment_method_code' => 'cash_on_delivery']);
+        $page->assertSee(format_money(2640)); // 20.00 + 4.90 + 1.50
+    }
+
+    public function testTheCartPreselectsTheOnlyShippingAndPaymentMethodToo(): void
+    {
+        $this->db->table('shipping_methods')->where('code', 'pickup')->update(['is_active' => 0]);
+        $this->withoutBankAccount();
+        $cart = $this->cart();
+        $this->useCart($cart);
+
+        $body = (string) $this->get('cart')->response()->getBody();
+
+        $this->assertMatchesRegularExpression('/value="courier"\s+checked/', $body);
+        $this->assertMatchesRegularExpression('/value="cash_on_delivery"\s+checked/', $body);
+        $this->seeInDatabase('carts', ['id' => $cart->id, 'shipping_method_code' => 'courier', 'payment_method_code' => 'cash_on_delivery']);
+    }
+
+    public function testNothingIsPreselectedWhileThereIsAChoice(): void
+    {
+        $cart = $this->cart();
+        $this->useCart($cart);
+
+        $page = $this->get('checkout');
+
+        $page->assertOK();
+        $page->assertDontSee('value="courier" checked');
+        $page->assertDontSee('value="pickup" checked');
+        $this->seeInDatabase('carts', ['id' => $cart->id, 'shipping_method_code' => null, 'payment_method_code' => null]);
+    }
+
+    public function testAMethodTheCustomerChoseIsNotReplacedByThePreselection(): void
+    {
+        $this->db->table('shipping_methods')->where('code', 'pickup')->update(['is_active' => 0]);
+        $cart = $this->cart();
+        $this->db->table('carts')->where('id', $cart->id)->update(['shipping_method_code' => 'courier', 'payment_method_code' => 'bank_transfer']);
+        $this->useCart($cart);
+
+        $this->get('checkout')->assertOK();
+
+        $this->seeInDatabase('carts', ['id' => $cart->id, 'shipping_method_code' => 'courier', 'payment_method_code' => 'bank_transfer']);
+    }
+
+    public function testTheCouponConfirmationShowsAfterAPlainRedirectToTheCheckout(): void
+    {
+        $this->makeDiscount(['code' => 'TEN'], name: 'Desať percent');
+        $this->useCart($this->cart());
+
+        // No htmx: the answer is a redirect carrying the confirmation as a flash message.
+        $this->post('checkout/coupon', $this->csrf(['coupon_code' => 'TEN']))->assertRedirectTo(url_to('checkout'));
+        $page = $this->withSession($_SESSION)->get('checkout');
+
+        $page->assertOK();
+        $this->assertStringContainsString('<p role="status" class="alert alert-success mt-6">' . esc(lang('Cart.coupon.applied')) . '</p>', (string) $page->response()->getBody());
+        $this->assertSame(1, substr_count((string) $page->response()->getBody(), esc(lang('Cart.coupon.applied'))));
     }
 
     public function testPlacesTheOrderAndShowsTheThankYouPage(): void
