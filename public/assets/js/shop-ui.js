@@ -223,6 +223,18 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 
+    // couponToggle: opening "Have a coupon code?" moves the focus into the
+    // code field (the details element opens after the click, hence nextTick).
+    window.Alpine.data('couponToggle', () => ({
+        focusCode() {
+            this.$nextTick(() => {
+                if (this.$root.open && this.$refs.code) {
+                    this.$refs.code.focus();
+                }
+            });
+        },
+    }));
+
     // checkoutForm: checks each field as the customer leaves it, with the
     // plain messages from data-msg-required / data-msg-invalid (the same as
     // the server's), and keeps the form from sending while something is

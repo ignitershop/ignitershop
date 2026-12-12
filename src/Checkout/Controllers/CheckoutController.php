@@ -190,7 +190,7 @@ class CheckoutController extends BaseController
             'errors'         => $errors,
             'methodsMessage' => $message,
             ...$this->methodOptions($totals, $form['shipping_method_code']),
-        ]) . view('IgniterShop\Checkout\Views\Shop\_summary', ['totals' => $totals, 'oob' => true])
+        ]) . $this->summaryOob($totals)
             . view('IgniterShop\Checkout\Views\Shop\_csrf_refresh');
     }
 
@@ -396,8 +396,20 @@ class CheckoutController extends BaseController
             'totals'        => $totals,
             'couponMessage' => $message,
             'couponError'   => $errors['coupon_code'] ?? ($errors === [] ? null : implode(' ', $errors)),
-        ]) . view('IgniterShop\Checkout\Views\Shop\_summary', ['totals' => $totals, 'oob' => true])
+        ]) . $this->summaryOob($totals)
             . view('IgniterShop\Checkout\Views\Shop\_csrf_refresh');
+    }
+
+    /**
+     * The totals of the order summary and of the bar at the top of the
+     * page, swapped out of band. Every variable is passed each time: the
+     * view service keeps the data of one render for the next.
+     */
+    private function summaryOob(CartTotals $totals): string
+    {
+        return view('IgniterShop\Checkout\Views\Shop\_summary', ['totals' => $totals, 'id' => 'checkout-totals', 'oob' => true])
+            . view('IgniterShop\Checkout\Views\Shop\_summary', ['totals' => $totals, 'oob' => true, 'id' => 'checkout-bar-totals'])
+            . view('IgniterShop\Checkout\Views\Shop\_bar_total', ['totals' => $totals, 'oob' => true]);
     }
 
     /**

@@ -121,6 +121,40 @@ final class CouponRoutesTest extends DatabaseTestCase
         $page->assertSee('id="checkout-coupon-form"');
     }
 
+    public function testTheCheckoutCouponFieldIsBehindALinkWithoutAnExampleCode(): void
+    {
+        $this->openCart(2000);
+
+        $body = (string) $this->get('checkout')->response()->getBody();
+
+        $this->assertStringContainsString('data-coupon-toggle>', $body);
+        $this->assertStringContainsString(lang('Cart.coupon.have'), $body);
+        $input = substr($body, (int) strpos($body, 'id="checkout-coupon-code"'));
+        $input = substr($input, 0, (int) strpos($input, '>'));
+        $this->assertStringNotContainsString('placeholder=', $input);
+    }
+
+    public function testTheCheckoutCouponFieldIsOpenAfterAFailedCode(): void
+    {
+        $this->openCart(2000);
+
+        $result = $this->withHeaders(['HX-Request' => 'true'])->post('checkout/coupon', $this->csrf(['coupon_code' => 'GUESS']));
+
+        $result->assertSee('data-coupon-toggle open>');
+        $result->assertSee(esc(lang('Cart.coupon.invalid')));
+    }
+
+    public function testApplyingACouponUpdatesTheTotalOfTheBarOutOfBand(): void
+    {
+        $this->makeDiscount(['code' => 'TEN'], name: 'Desať percent');
+        $this->openCart(2000);
+
+        $result = $this->withHeaders(['HX-Request' => 'true'])->post('checkout/coupon', $this->csrf(['coupon_code' => 'TEN']));
+
+        $result->assertSee('data-checkout-bar-total hx-swap-oob="true">' . esc(format_money(1800)) . '<');
+        $result->assertSee('id="checkout-bar-totals"');
+    }
+
     private function openCart(int $price): string
     {
         $service = new CartService();

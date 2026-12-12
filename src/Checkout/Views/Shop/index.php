@@ -141,6 +141,16 @@ $checked     = static fn (string $name, string $value = '1'): string => ($form[$
         </ul>
     </div>
 
+    <?php // On a phone the summary is below the form; this bar keeps the total in sight. ?>
+    <details class="group panel mt-6 px-4 py-3 lg:hidden" data-checkout-bar>
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-bold">
+            <span><span aria-hidden="true" class="mr-1 inline-block transition-transform group-open:rotate-45">+</span> <?= esc(lang('Checkout.showOrder')); ?></span>
+            <?= view('IgniterShop\Checkout\Views\Shop\_bar_total', ['totals' => $totals, 'oob' => false]); ?>
+        </summary>
+        <?= $this->include('IgniterShop\Checkout\Views\Shop\_items'); ?>
+        <?= view('IgniterShop\Checkout\Views\Shop\_summary', ['totals' => $totals, 'id' => 'checkout-bar-totals', 'oob' => false]); ?>
+    </details>
+
     <form action="<?= esc(url_to('checkout-place'), 'attr'); ?>" method="post" hx-boost="false" novalidate
           class="checkout-form mt-6 grid items-start gap-10 sm:mt-8 lg:grid-cols-[1fr_24rem]"
           x-data="checkoutForm" x-on:focusout="leave($event)" x-on:input="type($event)" x-on:change="change($event)" x-on:submit="submit($event)"
@@ -258,16 +268,9 @@ $checked     = static fn (string $name, string $value = '1'): string => ($form[$
 
         <aside class="lg:sticky lg:top-36 lg:border-l-2 lg:border-line lg:pl-8">
             <h2 class="font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppercase"><?= esc(lang('Checkout.sections.summary')); ?></h2>
-            <ul class="mt-4 space-y-2 text-sm">
-                <?php foreach ($totals->lines as $line) : ?>
-                    <li class="panel flex justify-between gap-4 px-4 py-3">
-                        <span><?= esc($line->name); ?><?php if ($line->variantLabel !== null) : ?> <span class="text-ink-muted">(<?= esc($line->variantLabel); ?>)</span><?php endif; ?> × <?= esc((string) $line->quantity); ?><?php if ($line->availabilityNote() !== null) : ?><span class="block text-xs text-ink-muted" data-checkout-made-to-order><?= esc((string) $line->availabilityNote()); ?></span><?php endif; ?></span>
-                        <span class="font-bold whitespace-nowrap"><?= esc(format_money($line->lineTotalGross)); ?></span>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
+            <?= $this->include('IgniterShop\Checkout\Views\Shop\_items'); ?>
             <?= view('IgniterShop\Checkout\Views\Shop\_coupon', ['totals' => $totals, 'couponError' => $errors['coupon_code'] ?? null, 'couponMessage' => null]); ?>
-            <?= $this->include('IgniterShop\Checkout\Views\Shop\_summary'); ?>
+            <?= view('IgniterShop\Checkout\Views\Shop\_summary', ['totals' => $totals, 'id' => 'checkout-totals', 'oob' => false]); ?>
             <p class="mt-2 text-xs text-ink-muted"><?= esc(lang($totals->vatPayer ? 'Checkout.totalHint' : 'Checkout.totalHintNoVat')); ?></p>
             <button type="submit" class="btn btn-primary mt-6 w-full py-4 text-lg"<?= $termsAvailable ? '' : ' disabled'; ?>><?= esc(lang('Checkout.submit')); ?></button>
             <p class="mt-4 text-center text-sm"><a href="<?= esc(url_to('cart'), 'attr'); ?>" class="link-caps text-xs"><?= esc(lang('Checkout.backToCart')); ?></a></p>

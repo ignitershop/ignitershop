@@ -63,7 +63,7 @@ return [
     ],
     'coupon' => [
         'label'           => 'Coupon code',
-        'placeholder'     => 'SPRING10',
+        'have'            => 'Have a coupon code?',
         'apply'           => 'Apply',
         'remove'          => 'Remove',
         'removeCode'      => 'Remove coupon {0}',

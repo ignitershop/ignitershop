@@ -93,6 +93,37 @@ final class CheckoutTest extends DatabaseTestCase
         return $request;
     }
 
+    public function testTheOrderBarAtTheTopShowsTheTotalAndTheItems(): void
+    {
+        $this->useCart($this->cart());
+
+        $body = (string) $this->get('checkout')->response()->getBody();
+
+        $this->assertStringContainsString('data-checkout-bar', $body);
+        $bar = substr($body, (int) strpos($body, 'data-checkout-bar'), (int) strpos($body, '<form action=') - (int) strpos($body, 'data-checkout-bar'));
+        $this->assertStringContainsString(lang('Checkout.showOrder'), $bar);
+        $this->assertStringContainsString('id="checkout-bar-total"', $bar);
+        $this->assertStringContainsString(format_money(2000), $bar);
+        $this->assertStringContainsString('Produkt A-1', $bar);
+        $this->assertStringContainsString('id="checkout-bar-totals"', $bar);
+        // The bar is closed, and the full summary stays beside the form.
+        $this->assertStringNotContainsString(' open', substr($bar, 0, (int) strpos($bar, '>')));
+        $this->assertStringContainsString('id="checkout-totals"', $body);
+        $this->assertSame(1, substr_count($body, 'id="checkout-totals"'));
+    }
+
+    public function testChoosingShippingUpdatesTheTotalOfTheBarOutOfBand(): void
+    {
+        $this->useCart($this->cart());
+
+        $result = $this->withHeaders(['HX-Request' => 'true'])
+            ->post('checkout/methods', $this->csrf(['shipping_method_code' => 'courier', 'payment_method_code' => 'cash_on_delivery']));
+
+        $result->assertSee('id="checkout-bar-total"');
+        $result->assertSee('data-checkout-bar-total hx-swap-oob="true">' . esc(format_money(2640)) . '<');
+        $result->assertSee('id="checkout-bar-totals"');
+    }
+
     public function testWithoutACartGoesBackToTheCart(): void
     {
         $this->get('checkout')->assertRedirectTo(url_to('cart'));

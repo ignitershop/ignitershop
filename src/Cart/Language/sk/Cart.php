@@ -63,7 +63,7 @@ return [
     ],
     'coupon' => [
         'label'           => 'Zľavový kód',
-        'placeholder'     => 'JAR10',
+        'have'            => 'Máte zľavový kód?',
         'apply'           => 'Použiť',
         'remove'          => 'Odstrániť',
         'removeCode'      => 'Odstrániť zľavový kód {0}',
