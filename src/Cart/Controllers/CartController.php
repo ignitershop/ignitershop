@@ -178,10 +178,16 @@ class CartController extends BaseController
         return $this->change($cart, lang('Cart.shippingSet'), $data, function (Cart $cart, array $data): ?string {
             $updated = $this->service()->setShippingMethod($cart, (string) $data['shipping_method_code']);
 
-            // The chosen payment method is not allowed with this shipping.
-            return $cart->payment_method_code !== null && $updated->payment_method_code === null
-                ? lang('Cart.paymentCleared')
-                : null;
+            if ($cart->payment_method_code === null || $updated->payment_method_code !== null) {
+                return null;
+            }
+
+            // The chosen payment method is not allowed with this shipping:
+            // the only one left is chosen, otherwise the customer picks.
+            $updated = $this->service()->preselectSingleMethods($updated);
+            $payment = $updated->payment_method_code === null ? null : (new PaymentService())->find($updated->payment_method_code, $updated->shipping_method_code);
+
+            return $payment === null ? lang('Cart.paymentCleared') : lang('Cart.paymentReplaced', [$payment->name]);
         }, 'shipping');
     }
 

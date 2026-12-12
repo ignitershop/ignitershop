@@ -419,12 +419,14 @@ final readonly class CartService
     /**
      * Chooses the only shipping method, and then the only payment method,
      * when exactly one is available and the cart has none chosen yet. A
-     * choice already made, an empty cart or an ordered cart is left alone.
-     * Meant for the pages that show the choice (cart, checkout).
+     * shipping method counts as chosen only when it is still available (the
+     * checked quote of the totals); a stale stored code counts as none. A choice
+     * already made, an empty cart or an ordered cart is left alone. Meant
+     * for the pages that show the choice (cart, checkout).
      */
     public function preselectSingleMethods(Cart $cart): Cart
     {
-        if ($cart->isOrdered()) {
+        if ($cart->isOrdered() || ((string) $cart->shipping_method_code !== '' && (string) $cart->payment_method_code !== '')) {
             return $cart;
         }
 
@@ -435,16 +437,19 @@ final readonly class CartService
         }
 
         try {
-            if ((string) $cart->shipping_method_code === '') {
+            $shippingCode = $totals->shipping?->code;
+
+            if ($shippingCode === null) {
                 $quotes = $this->shipping->availableFor($totals->summary);
 
                 if (count($quotes) === 1) {
-                    $cart = $this->setShippingMethod($cart, $quotes[0]->code);
+                    $cart         = $this->setShippingMethod($cart, $quotes[0]->code);
+                    $shippingCode = $quotes[0]->code;
                 }
             }
 
             if ((string) $cart->payment_method_code === '') {
-                $options = $this->payments->available($cart->shipping_method_code);
+                $options = $this->payments->available($shippingCode);
 
                 if (count($options) === 1) {
                     $cart = $this->setPaymentMethod($cart, $options[0]->code);

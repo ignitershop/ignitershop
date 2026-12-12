@@ -10,12 +10,15 @@ use CodeIgniter\Shield\Test\AuthenticationTesting;
 use CodeIgniter\Test\FeatureTestTrait;
 use CodeIgniter\Test\Mock\MockCache;
 use IgniterShop\Cart\Entities\Cart;
+use IgniterShop\Cart\Models\CartModel;
+use IgniterShop\Cart\Services\CartService;
 use IgniterShop\Checkout\Config\Checkout as CheckoutConfig;
 use IgniterShop\Customers\Models\CustomerModel;
 use IgniterShop\Orders\Entities\Order;
 use IgniterShop\Orders\Libraries\OrderLinks;
 use IgniterShop\Orders\Models\OrderModel;
 use IgniterShop\Pages\Database\Seeds\LegalPagesSeeder;
+use IgniterShop\Payments\Services\PaymentService;
 use IgniterShop\Testing\Cart\CartFixtures;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Testing\Locales;
@@ -408,7 +411,7 @@ final class CheckoutTest extends DatabaseTestCase
         $result->assertOK();
         $body = (string) $result->response()->getBody();
         $this->assertStringNotContainsString('<html', $body);
-        $result->assertSee(lang('Checkout.paymentCleared'));
+        $result->assertSee(lang('Checkout.paymentReplaced', [(string) (new PaymentService())->find('bank_transfer')?->name]));
         $result->assertDontSee('value="cash_on_delivery"');
         $result->assertSee('id="checkout-totals" class="mt-4 space-y-2 border-t-2 border-line pt-4 text-sm" hx-swap-oob="true"');
         // Pickup leaves bank transfer as the only payment method, so it is chosen.
@@ -489,6 +492,58 @@ final class CheckoutTest extends DatabaseTestCase
         $this->get('checkout')->assertOK();
 
         $this->seeInDatabase('carts', ['id' => $cart->id, 'shipping_method_code' => 'courier', 'payment_method_code' => 'bank_transfer']);
+    }
+
+    public function testAStoredShippingMethodThatIsNoLongerAvailableCountsAsNoneChosen(): void
+    {
+        $this->db->table('shipping_methods')->where('code', 'pickup')->update(['is_active' => 0]);
+        $cart = $this->cart();
+        $this->db->table('carts')->where('id', $cart->id)->update(['shipping_method_code' => 'gone']);
+        $this->useCart($cart);
+
+        $this->get('checkout')->assertOK();
+
+        $this->seeInDatabase('carts', ['id' => $cart->id, 'shipping_method_code' => 'courier']);
+    }
+
+    public function testASinglePaymentMethodIsPreselectedWhileNoShippingIsChosen(): void
+    {
+        $this->db->table('payment_methods')->where('code', 'cash_on_delivery')->update(['is_active' => 0]);
+        $this->useBankIban(SampleIban::generate());
+        $cart = $this->cart();
+        $this->useCart($cart);
+
+        $this->get('checkout')->assertOK();
+
+        $this->seeInDatabase('carts', ['id' => $cart->id, 'shipping_method_code' => null, 'payment_method_code' => 'bank_transfer']);
+    }
+
+    public function testAnOrderedOrEmptyCartIsLeftAlone(): void
+    {
+        $this->db->table('shipping_methods')->where('code', 'pickup')->update(['is_active' => 0]);
+        $this->withoutBankAccount();
+        $service = new CartService();
+
+        $empty = $service->create();
+        $this->assertNull($service->preselectSingleMethods($empty)->shipping_method_code);
+        $this->seeInDatabase('carts', ['id' => $empty->id, 'shipping_method_code' => null, 'payment_method_code' => null]);
+
+        $ordered = $this->cart();
+        $this->db->table('carts')->where('id', $ordered->id)->update(['order_id' => $this->insertOrderRow()]);
+        $ordered = model(CartModel::class, false)->find($ordered->id);
+        $this->assertInstanceOf(Cart::class, $ordered);
+        $this->assertNull($service->preselectSingleMethods($ordered)->shipping_method_code);
+        $this->seeInDatabase('carts', ['id' => $ordered->id, 'shipping_method_code' => null]);
+    }
+
+    public function testTheErrorFlashShowsOnTheCheckout(): void
+    {
+        $this->useCart($this->cart());
+
+        $page = $this->withSession(['error' => 'The form expired.', '__ci_vars' => ['error' => 'new']])->get('checkout');
+
+        $page->assertOK();
+        $this->assertStringContainsString('<p role="alert" class="alert alert-danger mt-6">The form expired.</p>', (string) $page->response()->getBody());
     }
 
     public function testTheCouponConfirmationShowsAfterAPlainRedirectToTheCheckout(): void

@@ -1005,7 +1005,7 @@
                 width: 0.75rem;
                 height: 0.75rem;
                 border-radius: 0;
-                background-color: #fff;
+                background-color: var(--color-on-accent);
                 clip-path: polygon(14% 44%, 0 59%, 40% 100%, 100% 20%, 86% 6%, 40% 70%);
             }
         }
@@ -1031,11 +1031,16 @@
 
         .choice-card > input[type="radio"]:checked {
             forced-color-adjust: none;
+            border-color: CanvasText;
             background-color: CanvasText;
 
             &::before {
                 background-color: Canvas;
             }
+        }
+
+        .choice-card:has(:checked) {
+            border-color: Highlight;
         }
     }
 

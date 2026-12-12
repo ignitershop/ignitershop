@@ -81,6 +81,7 @@ class CheckoutController extends BaseController
         // The page has alerts of its own, so the layout skips its flash block.
         $flashErrors  = session()->getFlashdata('errors');
         $flashMessage = session()->getFlashdata('message');
+        $flashError   = session()->getFlashdata('error');
         $terms        = new Terms();
         $form         = $this->formValues($cart);
         $countries    = $this->countryOptions($form);
@@ -90,6 +91,7 @@ class CheckoutController extends BaseController
             'form'           => $form,
             'errors'         => is_array($flashErrors) ? $flashErrors : [],
             'message'        => is_string($flashMessage) && $flashMessage !== '' ? $flashMessage : null,
+            'error'          => is_string($flashError) && $flashError !== '' ? $flashError : null,
             'termsUrl'       => $terms->url($this->request->getLocale()),
             'termsAvailable' => $terms->version() !== null,
             'infoLinks'      => $terms->infoLinks($this->request->getLocale()),
@@ -192,6 +194,15 @@ class CheckoutController extends BaseController
 
         if ($errors === []) {
             $cart = $this->cart()->preselectSingleMethods($cart);
+
+            // The payment method was dropped, and the only one left is chosen instead.
+            $replacement = $message === null || $cart->payment_method_code === null
+                ? null
+                : (new PaymentService())->find($cart->payment_method_code, $cart->shipping_method_code);
+
+            if ($replacement instanceof PaymentOption) {
+                $message = lang('Checkout.paymentReplaced', [$replacement->name]);
+            }
         }
 
         $totals = (new CartCalculator())->calculate($cart);
