@@ -19,8 +19,9 @@ use Override;
  *
  * The order pages (`account/orders*`) stay open: they belong to whoever
  * placed the order, so a staff member's own past or pay-later orders remain
- * reachable. Other staff orders are not shown there, the pages are scoped to
- * the signed-in user's own customer.
+ * reachable. Other people's orders are not shown there, the pages are scoped
+ * to the signed-in user's own customer. A staff member who opens them gets a
+ * customer row linked or created by their e-mail address, as any user would.
  *
  * @internal
  */
@@ -52,7 +53,7 @@ final class StaffAccountRedirect implements FilterInterface
     }
 
     /**
-     * Whether the path is `account/orders…`, with or without a language prefix.
+     * Whether the path is `account/orders` or `account/orders/{ulid}`, with or without a language prefix.
      */
     private static function isOrderPage(IncomingRequest $request): bool
     {
@@ -62,6 +63,11 @@ final class StaffAccountRedirect implements FilterInterface
             array_shift($segments);
         }
 
-        return ($segments[0] ?? '') === 'account' && ($segments[1] ?? '') === 'orders';
+        if (($segments[0] ?? '') !== 'account' || ($segments[1] ?? '') !== 'orders') {
+            return false;
+        }
+
+        // The list, or one order by its ULID; anything else (`..`, more segments) is not an order page
+        return count($segments) === 2 || (count($segments) === 3 && preg_match('/^[0-9A-HJKMNP-TV-Z]{26}$/', $segments[2]) === 1);
     }
 }

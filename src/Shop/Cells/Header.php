@@ -49,10 +49,10 @@ final class Header
         );
 
         $accountLinks = [];
-        // The same test as the staff-account filter: without the profile route there is no staff menu
-        $isStaff = $user !== null && $user->can('admin.access') && is_string(route_to('admin-profile'));
+        $isStaff      = $user !== null && $user->can('admin.access');
 
-        if ($isStaff) {
+        // Without the profile route (the filter's test too) staff keep the customer links
+        if ($isStaff && is_string(route_to('admin-profile'))) {
             // Staff have no customer account (no orders, no wishlist): the admin and their profile there
             $accountLinks = [
                 ['label' => lang('Shop.nav.admin'), 'url' => url_to('admin-dashboard')],

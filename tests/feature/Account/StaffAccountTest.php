@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Account;
 
+use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Shield\Entities\User;
 use IgniterShop\Testing\AdminFeatureTestCase;
 use IgniterShop\Users\Models\UserModel;
@@ -55,6 +56,34 @@ final class StaffAccountTest extends AdminFeatureTestCase
             $result->assertOK();
             $this->assertNull($result->getRedirectUrl(), $path);
         }
+    }
+
+    public function testLookalikePathsAreNotOrderPages(): void
+    {
+        $user = $this->userInGroup('admin');
+
+        foreach (['account/ordersX', 'account/orders/../privacy', 'account/orders/01HZZZZZZZZZZZZZZZZZZZZZZZ/x'] as $path) {
+            // No route matches the first two, so the router answers 404 before any filter; anything routed is redirected
+            try {
+                $result = $this->actingAs($user)->get($path);
+            } catch (PageNotFoundException) {
+                continue;
+            }
+
+            $result->assertRedirectTo(url_to('admin-profile'));
+        }
+    }
+
+    public function testStaffCannotOpenAnotherUsersOrder(): void
+    {
+        $users = model(UserModel::class);
+        $users->save(new User(['email' => 'boss@example.com', 'password' => 'Trieda-Lipa-4821', 'active' => true]));
+        /** @var User $staff */
+        $staff = $users->findById($users->getInsertID());
+        $staff->addGroup('admin');
+
+        $this->expectException(PageNotFoundException::class);
+        $this->actingAs($staff)->get('account/orders/01HZZZZZZZZZZZZZZZZZZZZZZZ');
     }
 
     public function testCustomersKeepTheirAccount(): void

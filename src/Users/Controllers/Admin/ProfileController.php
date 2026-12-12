@@ -67,7 +67,7 @@ class ProfileController extends BaseController
 
             return $this->response
                 ->setStatusCode(ResponseInterface::HTTP_TOO_MANY_REQUESTS)
-                ->setHeader('Retry-After', '60')
+                ->setHeader('Retry-After', (string) max(1, $throttler->getTokenTime()))
                 ->setBody(lang('Users.profile.tooManyRequests'));
         }
 
@@ -93,7 +93,7 @@ class ProfileController extends BaseController
         }
 
         if (! $this->passwordMatches($user, $input['current_password'])) {
-            log_message('warning', 'Staff profile: wrong current password for user {id} from {ip}', ['id' => $user->id, 'ip' => $this->request->getIPAddress()]);
+            log_message('warning', 'Staff profile: wrong current password for user {id} from {ip} (bucket {bucket})', ['id' => $user->id, 'ip' => $this->request->getIPAddress(), 'bucket' => ClientAddress::bucket($this->request->getIPAddress())]);
 
             return $this->back(['current_password' => lang('Users.profile.wrongCurrent')]);
         }
