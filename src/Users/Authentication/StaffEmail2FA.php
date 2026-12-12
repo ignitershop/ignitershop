@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace IgniterShop\Users\Authentication;
 
+use Closure;
+use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Events\Events;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -14,6 +16,7 @@ use CodeIgniter\Shield\Authentication\Authenticators\Session as ShieldSession;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Entities\UserIdentity;
 use CodeIgniter\Shield\Exceptions\RuntimeException;
+use CodeIgniter\Shield\Models\DatabaseException as ShieldDatabaseException;
 use CodeIgniter\Shield\Models\UserIdentityModel;
 use IgniterShop\Users\Config\AuthGroups;
 use IgniterShop\Users\Libraries\StaffTwoFactorState;
@@ -51,6 +54,24 @@ final class StaffEmail2FA extends Email2FA implements ConditionalActionInterface
      * User and the client's IP address.
      */
     public const string LOCKED_EVENT = 'staff.twoFactorLocked';
+
+    /**
+     * Makes a six-digit code.
+     *
+     * @var Closure(): string
+     */
+    private readonly Closure $codes;
+
+    /**
+     * @param (Closure(): string)|null $codes Makes the codes; a random
+     *                                        six-digit one by default
+     */
+    public function __construct(?Closure $codes = null)
+    {
+        helper('text');
+
+        $this->codes = $codes ?? static fn (): string => random_string('nozero', 6);
+    }
 
     public function appliesTo(User $user): bool
     {
@@ -96,16 +117,14 @@ final class StaffEmail2FA extends Email2FA implements ConditionalActionInterface
         }
 
         // The new code replaces the current one only once it is mailed
-        helper('text');
-        $code = random_string('nozero', 6);
+        $code = $this->freshCode();
 
-        if (! $this->mail($user, $code, $request)) {
+        if ($code === null || ! $this->mail($user, $code, $request) || ! $this->replaceCode($user, $code)) {
             log_message('error', 'Staff 2FA: the code mail to user {id} could not be sent', ['id' => $user->id]);
 
             return redirect()->route('auth-action-show')->with('error', lang('Users.twoFactor.notSent'));
         }
 
-        $this->newCode($user, $code);
         $identity = $this->identity($user);
 
         if ($identity instanceof UserIdentity) {
@@ -292,19 +311,61 @@ final class StaffEmail2FA extends Email2FA implements ConditionalActionInterface
     }
 
     /**
-     * Replaces the user's code with a new one ($code, or a random one),
-     * valid for Auth::$email2FALifetime seconds.
+     * A code no other login code has now (codes are unique per type), or
+     * null after a few tries.
      */
-    private function newCode(User $user, ?string $code = null): string
+    private function freshCode(): ?string
+    {
+        $identities = model(UserIdentityModel::class);
+
+        for ($try = 0; $try < 5; $try++) {
+            $code = ($this->codes)();
+
+            if ($identities->where('type', $this->getType())->where('secret', $code)->countAllResults() === 0) {
+                return $code;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Replaces the user's code with $code, which was just mailed, in one
+     * transaction: if another login took the same code meanwhile, the
+     * current code stays and this returns false.
+     */
+    private function replaceCode(User $user, string $code): bool
+    {
+        $db = db_connect(config('Auth')->DBGroup);
+        $db->transBegin();
+
+        try {
+            $this->newCode($user, static fn (): string => $code);
+        } catch (DatabaseException|ShieldDatabaseException) {
+            // A failed query (debug mode) or Shield's check of its result
+            $db->transRollback();
+
+            return false;
+        }
+
+        return $db->transCommit();
+    }
+
+    /**
+     * Replaces the user's code with a new one, valid for
+     * Auth::$email2FALifetime seconds.
+     *
+     * @param (Closure(): string)|null $codes the codes to try; $this->codes by default
+     */
+    private function newCode(User $user, ?Closure $codes = null): string
     {
         $identities = model(UserIdentityModel::class);
         $identities->deleteIdentitiesByType($user, $this->getType());
 
-        helper('text');
         $secret = $identities->createCodeIdentity(
             $user,
             ['type' => $this->getType(), 'name' => 'login', 'extra' => lang('Auth.need2FA')],
-            static fn (): string => $code ?? random_string('nozero', 6),
+            $codes ?? $this->codes,
         );
         $identity = $this->identity($user);
 

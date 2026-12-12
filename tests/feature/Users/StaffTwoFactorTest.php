@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Users;
 
+use Closure;
+use CodeIgniter\Config\Factories;
 use CodeIgniter\Config\Services;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Authentication\Authenticators\Session;
@@ -33,6 +35,11 @@ final class StaffTwoFactorTest extends DatabaseTestCase
     use FeatureTestTrait;
 
     private const string PASSWORD = 'correct-horse-battery-9';
+
+    /**
+     * The code replaced in a transaction that must really roll back.
+     */
+    protected array $testsWithoutTransaction = ['testACodeTakenWhileMailingKeepsTheCurrentOne'];
 
     /**
      * @var MockEmail&object{sent: int}
@@ -66,6 +73,7 @@ final class StaffTwoFactorTest extends DatabaseTestCase
         $_SESSION = [];
         Services::resetSingle('auth');
         Services::resetSingle('email');
+        Factories::reset('actions');
 
         parent::tearDown();
     }
@@ -446,6 +454,80 @@ final class StaffTwoFactorTest extends DatabaseTestCase
         }
     }
 
+    public function testACodeInUseIsNotMailed(): void
+    {
+        $admin = $this->user('admin');
+        $this->login($admin);
+        $this->sendCode($admin);
+        $code = (string) $this->code($admin);
+
+        // Every new code would be one another login already has
+        $taken = $code === '123456' ? '654321' : '123456';
+        $this->otherCode($taken);
+        Factories::injectMock('actions', StaffEmail2FA::class, new StaffEmail2FA(static fn (): string => $taken));
+
+        Time::setTestNow(Time::now()->addSeconds($this->pause()));
+
+        try {
+            $result = $this->postForm('auth/a/handle', ['email' => $admin->email]);
+
+            $result->assertRedirectTo(url_to('auth-action-show'));
+            $result->assertSessionHas('error', lang('Users.twoFactor.notSent'));
+            $this->assertSame(1, $this->email->sent);
+            $this->assertSame($code, $this->code($admin));
+
+            $this->postForm('auth/a/verify', ['token' => $code])->assertRedirect();
+            $this->assertTrue($this->auth()->loggedIn());
+        } finally {
+            Time::setTestNow();
+        }
+    }
+
+    public function testACodeTakenWhileMailingKeepsTheCurrentOne(): void
+    {
+        $admin = $this->user('admin');
+        $this->login($admin);
+        $this->sendCode($admin);
+        $code = (string) $this->code($admin);
+        $next = $code === '123456' ? '654321' : '123456';
+
+        Factories::injectMock('actions', StaffEmail2FA::class, new StaffEmail2FA(static fn (): string => $next));
+
+        // Another login gets the same code while the mail is on its way
+        $test = $this;
+        Services::injectMock('email', new class (config(Email::class), static fn () => $test->otherCode($next)) extends MockEmail {
+            /**
+             * @param Closure(): void $meanwhile
+             */
+            public function __construct(Email $config, private readonly Closure $meanwhile)
+            {
+                parent::__construct($config);
+            }
+
+            public function send($autoClear = true)
+            {
+                ($this->meanwhile)();
+
+                return parent::send($autoClear);
+            }
+        });
+
+        Time::setTestNow(Time::now()->addSeconds($this->pause()));
+
+        try {
+            $result = $this->postForm('auth/a/handle', ['email' => $admin->email]);
+
+            $result->assertRedirectTo(url_to('auth-action-show'));
+            $result->assertSessionHas('error', lang('Users.twoFactor.notSent'));
+            $this->assertSame($code, $this->code($admin));
+
+            $this->postForm('auth/a/verify', ['token' => $code])->assertRedirect();
+            $this->assertTrue($this->auth()->loggedIn());
+        } finally {
+            Time::setTestNow();
+        }
+    }
+
     public function testTheCodeIsMailedAfterAMagicLink(): void
     {
         $admin = $this->user('admin');
@@ -524,6 +606,21 @@ final class StaffTwoFactorTest extends DatabaseTestCase
     private function auditCount(User $user, string $action): int
     {
         return db_connect()->table('audit_logs')->where('user_id', $user->id)->where('action', $action)->countAllResults();
+    }
+
+    /**
+     * Gives another staff member's pending login the code $code.
+     */
+    public function otherCode(string $code): void
+    {
+        $other = $this->user('admin');
+        model(UserIdentityModel::class)->insert([
+            'user_id' => $other->id,
+            'type'    => Session::ID_TYPE_EMAIL_2FA,
+            'name'    => 'login',
+            'secret'  => $code,
+            'expires' => Time::now()->addMinutes(10)->format('Y-m-d H:i:s'),
+        ]);
     }
 
     private function login(User $user): TestResponse

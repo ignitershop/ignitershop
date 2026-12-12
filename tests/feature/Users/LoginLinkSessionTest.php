@@ -17,6 +17,7 @@ use Config\Email;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Users\Authentication\ExpiringEmailActivator;
 use IgniterShop\Users\Models\UserModel;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Opening a login link: customers are logged in, staff and accounts not
@@ -74,7 +75,8 @@ final class LoginLinkSessionTest extends DatabaseTestCase
         $this->assertTrue($this->auth()->isPending());
     }
 
-    public function testAnExpiredCodeFromAnEarlierLoginIsNotAnOpenAction(): void
+    #[DataProvider('provideAStaleCodeFromAnEarlierLoginIsNotAnOpenAction')]
+    public function testAStaleCodeFromAnEarlierLoginIsNotAnOpenAction(?string $expires): void
     {
         $admin = $this->user('admin');
         model(UserIdentityModel::class)->insert([
@@ -82,7 +84,7 @@ final class LoginLinkSessionTest extends DatabaseTestCase
             'type'    => Session::ID_TYPE_EMAIL_2FA,
             'name'    => 'login',
             'secret'  => '123456',
-            'expires' => Time::now()->subMinutes(1)->format('Y-m-d H:i:s'),
+            'expires' => $expires === null ? null : Time::parse($expires)->format('Y-m-d H:i:s'),
         ]);
 
         $result = $this->open($admin);
@@ -91,6 +93,16 @@ final class LoginLinkSessionTest extends DatabaseTestCase
         $result->assertSessionMissing('error');
         $this->assertTrue($this->auth()->isPending());
         $this->assertNotSame('123456', model(UserIdentityModel::class)->getIdentityByType($admin, Session::ID_TYPE_EMAIL_2FA)?->secret);
+    }
+
+    /**
+     * @return iterable<string, array{string|null}>
+     */
+    public static function provideAStaleCodeFromAnEarlierLoginIsNotAnOpenAction(): iterable
+    {
+        yield 'expired' => ['-1 minute'];
+
+        yield 'without expiry' => [null];
     }
 
     public function testAnAccountNotActivatedYetWaitsOnTheActivationPage(): void

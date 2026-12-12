@@ -122,7 +122,10 @@ final class Session extends ShieldSession
         $this->userIdentityModel
             ->where('user_id', $userId)
             ->where('type', self::ID_TYPE_EMAIL_2FA)
+            ->groupStart()
             ->where('expires <', Time::now()->format('Y-m-d H:i:s'))
+            ->orWhere('expires')
+            ->groupEnd()
             ->delete();
 
         $before     = parent::getSessionUserInfo();
