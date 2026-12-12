@@ -83,7 +83,12 @@ class MagicLinkController extends ShieldMagicLinkController
             return $this->refuseBanned($user);
         }
 
-        // A valid link opened by someone already signed in replaces that session: the old one is not kept
+        // Someone is signed in: only their own link goes on. Any other link is left unused and the
+        // session untouched, so a link sent by a third party cannot swap the account under them.
+        if (auth()->loggedIn() && (! $user instanceof User || (int) $user->id !== (int) auth()->id())) {
+            return redirect()->route('account')->with('error', lang('Users.magicLink.signedInAsAnother'));
+        }
+
         if ($user instanceof User && auth()->loggedIn()) {
             auth()->logout();
             session()->regenerate(true);

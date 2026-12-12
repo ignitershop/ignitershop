@@ -123,6 +123,9 @@ return [
             'button'   => 'Prihlásiť sa',
         ],
     ],
+    'magicLink' => [
+        'signedInAsAnother' => 'Ste prihlásený pod iným účtom. Najprv sa odhláste a potom odkaz otvorte znova.',
+    ],
     'passwordSetNotice' => [
         'subject' => 'Na vašom účte bolo nastavené heslo',
         'body'    => 'Na vašom účte bolo nastavené heslo. Ak ste to boli vy, nemusíte robiť nič. Ak nie, prihláste sa odkazom na prihlásenie a heslo zmeňte, alebo nás kontaktujte.',

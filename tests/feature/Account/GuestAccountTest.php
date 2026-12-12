@@ -479,7 +479,7 @@ final class GuestAccountTest extends DatabaseTestCase
         $this->assertTrue(PasswordlessAccount::is($other));
     }
 
-    public function testAValidLoginLinkOpenedWhileSignedInReplacesTheSession(): void
+    public function testAnotherUsersLoginLinkOpenedWhileSignedInChangesNothing(): void
     {
         $user  = $this->createdAccount();
         $other = $this->account('other@example.com', 'customer');
@@ -490,10 +490,36 @@ final class GuestAccountTest extends DatabaseTestCase
 
         $result = $this->actingAs($other)->get('login/verify-magic-link?token=' . $token);
 
+        $result->assertRedirectTo(url_to('account'));
+        $result->assertSessionHas('error', lang('Users.magicLink.signedInAsAnother'));
+        $this->assertSame((int) $other->id, (int) auth()->id());
+        $this->assertNotNull(model(UserIdentityModel::class)->getIdentityBySecret(Session::ID_TYPE_MAGIC_LINK, $token));
+        $this->assertFalse(PasswordlessAccount::recentlyProven($user));
+    }
+
+    public function testAnUnknownLoginLinkOpenedWhileSignedInChangesNothing(): void
+    {
+        $other = $this->account('other@example.com', 'customer');
+
+        $result = $this->actingAs($other)->get('login/verify-magic-link?token=bogus-token');
+
+        $result->assertRedirectTo(url_to('account'));
+        $this->assertSame((int) $other->id, (int) auth()->id());
+    }
+
+    public function testTheSameUsersLoginLinkOpenedWhileSignedInStillWorks(): void
+    {
+        $user = $this->createdAccount();
+
+        helper('text');
+        $token = random_string('crypto', 20);
+        model(UserIdentityModel::class)->insert(['user_id' => $user->id, 'type' => Session::ID_TYPE_MAGIC_LINK, 'secret' => $token, 'expires' => Time::now()->addMinutes(10)]);
+
+        $result = $this->actingAs($user)->get('login/verify-magic-link?token=' . $token);
+
         $this->assertNotSame(500, $result->response()->getStatusCode());
         $this->assertSame((int) $user->id, (int) auth()->id());
-        $this->assertTrue(PasswordlessAccount::recentlyProven($user));
-        $this->assertFalse(PasswordlessAccount::recentlyProven($other));
+        $this->assertNull(model(UserIdentityModel::class)->getIdentityBySecret(Session::ID_TYPE_MAGIC_LINK, $token));
     }
 
     public function testTheLockedPasswordFormOffersToSignOutAndGetALoginLink(): void

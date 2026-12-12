@@ -123,6 +123,9 @@ return [
             'button'   => 'Log in',
         ],
     ],
+    'magicLink' => [
+        'signedInAsAnother' => 'You are signed in as another account. Sign out first, then open the link again.',
+    ],
     'passwordSetNotice' => [
         'subject' => 'A password was set on your account',
         'body'    => 'A password was set on your account. If it was you, no action is needed. If not, sign in with a login link and change it, or contact us.',
