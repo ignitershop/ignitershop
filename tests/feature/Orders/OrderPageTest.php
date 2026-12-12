@@ -77,6 +77,13 @@ final class OrderPageTest extends DatabaseTestCase
         $result->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     }
 
+    public function testTheOrderPageKeepsThePhoneMenuButton(): void
+    {
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($this->order())));
+
+        $this->assertStringContainsString('<button type="button" data-menu-button', (string) $result->response()->getBody());
+    }
+
     public function testABankTransferOrderShowsThePaymentQr(): void
     {
         config(Payments::class)->qrProviders = [FakePaymentQrProvider::class];

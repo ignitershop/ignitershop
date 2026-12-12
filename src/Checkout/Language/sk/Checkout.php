@@ -28,6 +28,7 @@ return [
     'optional'        => '(nepovinné)',
     'chooseCountry'   => 'Vyberte krajinu',
     'addNote'         => 'Pridať poznámku k objednávke',
+    'showOrder'       => 'Zobraziť objednávku',
     'sections'        => [
         'methods'  => 'Doprava a platba',
         'contact'  => 'Kontaktné údaje',
