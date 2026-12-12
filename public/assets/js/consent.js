@@ -149,7 +149,8 @@
 
     // The banner is fixed to the bottom over the floating menu button of phones:
     // its height goes to --consent-banner-h, which lifts the button above it
-    // (storefront.css), and back to 0 when the banner is gone
+    // (storefront.css). The property is removed when there is nothing to
+    // measure, so the stylesheet's estimate applies (no banner: no lift)
     let bannerObserver = null;
 
     const trackBanner = () => {
@@ -162,13 +163,20 @@
         }
 
         if (!banner || typeof ResizeObserver === 'undefined') {
-            root.style.setProperty('--consent-banner-h', '0px');
+            root.style.removeProperty('--consent-banner-h');
 
             return;
         }
 
-        bannerObserver = new ResizeObserver(() => {
-            root.style.setProperty('--consent-banner-h', `${banner.offsetHeight}px`);
+        let last = null;
+
+        bannerObserver = new ResizeObserver((entries) => {
+            const height = Math.round(entries[0]?.borderBoxSize?.[0]?.blockSize ?? banner.offsetHeight);
+
+            if (height !== last) {
+                last = height;
+                root.style.setProperty('--consent-banner-h', `${height}px`);
+            }
         });
         bannerObserver.observe(banner);
     };
