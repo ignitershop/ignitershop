@@ -175,12 +175,12 @@ final readonly class MenuSettings
             return ['label' => $item['category']->name, 'url' => $url, 'current' => $url === $current, 'active' => $inTrail($item['category']->id)];
         }, $navigation);
 
-        // A category link known from the navigation, to its id
+        // Slug to id of the categories in the navigation (a slug is unique per locale)
         $categoryIds = [];
 
         foreach ($navigation as $item) {
             foreach ([$item['category'], ...$item['children']] as $category) {
-                $categoryIds[url_to('shop-category', $category->slug)] = $category->id;
+                $categoryIds[$category->slug] = $category->id;
             }
         }
 
@@ -188,7 +188,7 @@ final readonly class MenuSettings
             $url    = $entry['url'] === '' ? null : (str_starts_with($entry['url'], '/') ? site_url(ltrim($entry['url'], '/')) : $entry['url']);
             $isPage = $url !== null && rtrim($url, '/') === rtrim($current, '/');
             $listed = $entry['categories'] && array_filter($categories, static fn (array $category): bool => $category['active']) !== [];
-            $ownId  = $url === null ? null : ($categoryIds[rtrim($url, '/')] ?? null);
+            $ownId  = $url === null ? null : self::categoryIdOf($url, $categoryIds);
 
             return new MenuItem(
                 $entry['label'],
@@ -200,5 +200,30 @@ final readonly class MenuSettings
                 $isPage || $listed || ($ownId !== null && $inTrail($ownId)),
             );
         }, $entries);
+    }
+
+    /**
+     * The category a link points to: the last segment of its /c/… path
+     * (flat or nested, without query or fragment) as a slug of the
+     * navigation. Null for any other link.
+     *
+     * @param array<string, int> $categoryIds slug => id
+     */
+    private static function categoryIdOf(string $url, array $categoryIds): ?int
+    {
+        $parts = parse_url($url);
+        $host  = parse_url(site_url('/'), PHP_URL_HOST);
+
+        if ($parts === false || (isset($parts['host']) && $parts['host'] !== $host)) {
+            return null;
+        }
+
+        if (preg_match('#/c/(.+)$#', rtrim($parts['path'] ?? '', '/'), $m) !== 1) {
+            return null;
+        }
+
+        $segments = explode('/', $m[1]);
+
+        return $categoryIds[rawurldecode(end($segments))] ?? null;
     }
 }
