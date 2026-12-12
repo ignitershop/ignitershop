@@ -223,6 +223,16 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 
+    // couponToggle: opening "Have a coupon code?" (or getting it open after a
+    // failed code) moves the focus into the code field.
+    window.Alpine.data('couponToggle', () => ({
+        focusCode() {
+            if (this.$root.open && this.$refs.code) {
+                this.$refs.code.focus();
+            }
+        },
+    }));
+
     // checkoutForm: checks each field as the customer leaves it, with the
     // plain messages from data-msg-required / data-msg-invalid (the same as
     // the server's), and keeps the form from sending while something is
