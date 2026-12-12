@@ -1137,7 +1137,7 @@ body:has([data-consent-banner]) {
 }
 
 [data-menu-button-state="hidden"] [data-menu-button]:not(:focus-visible) {
-    transform: translateY(calc(100% + 2rem + env(safe-area-inset-bottom)));
+    transform: translateY(calc(100% + 2rem + env(safe-area-inset-bottom) + var(--consent-banner-h, 0px)));
     opacity: 0;
     pointer-events: none;
 }

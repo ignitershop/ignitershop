@@ -480,6 +480,11 @@ document.addEventListener('alpine:init', () => {
         // The menu button is out of view (scrolling down); never while the menu is open
         buttonHidden: false,
         lastY: 0,
+        ticking: false,
+
+        showButton() {
+            this.buttonHidden = false;
+        },
 
         get menuButtonState() {
             return this.buttonHidden && !this.open ? 'hidden' : 'shown';
@@ -489,7 +494,9 @@ document.addEventListener('alpine:init', () => {
             // A boosted page load replaces the header; the page scrolls again
             document.documentElement.removeAttribute('data-menu-open');
             this.$watch('open', (open) => document.documentElement.toggleAttribute('data-menu-open', open));
-            this.onScroll = () => {
+            const update = () => {
+                this.ticking = false;
+
                 const y = Math.max(0, window.scrollY);
                 const atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 2;
 
@@ -497,14 +504,24 @@ document.addEventListener('alpine:init', () => {
 
                 // The floating menu button slides away while the page scrolls
                 // down (past a threshold) and comes back on any scroll up, at
-                // the top and at the end of the page
+                // the top and at the end of the page. It never hides while it
+                // is focused (tap, script, screen reader), so a focused control
+                // is not moved away
                 if (y <= 80 || atEnd || y < this.lastY - 4) {
                     this.buttonHidden = false;
-                } else if (y > this.lastY + 4) {
+                } else if (y > this.lastY + 4 && !this.$refs.menuButton?.matches(':focus')) {
                     this.buttonHidden = true;
                 }
 
                 this.lastY = y;
+            };
+
+            // At most one update per frame
+            this.onScroll = () => {
+                if (!this.ticking) {
+                    this.ticking = true;
+                    window.requestAnimationFrame(update);
+                }
             };
             window.addEventListener('scroll', this.onScroll, { passive: true });
             this.lastY = Math.max(0, window.scrollY);
@@ -530,6 +547,7 @@ document.addEventListener('alpine:init', () => {
 
         toggle() {
             this.open = !this.open;
+            this.buttonHidden = false;
         },
 
         close(event) {

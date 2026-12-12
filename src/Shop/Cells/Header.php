@@ -85,7 +85,7 @@ final class Header
     {
         $options = service('router')->getMatchedRouteOptions();
         $name    = is_array($options) && is_string($options['as'] ?? null) ? $options['as'] : '';
-        $name    = str_contains($name, ':') ? substr($name, (int) strpos($name, ':') + 1) : $name;
+        $name    = substr((string) strrchr(':' . $name, ':'), 1); // without a locale prefix
 
         return $name === 'checkout' || str_starts_with($name, 'checkout-');
     }
