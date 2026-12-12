@@ -7,8 +7,9 @@
  *
  * Below the lg breakpoint the bar keeps the search, the logo in the
  * middle and the cart; everything else is in a full-screen menu opened
- * by a round button at the bottom in the middle, within reach of the thumb
- * (siteHeader, public/assets/js/shop-ui.js).
+ * by a pill button at the bottom in the middle, within reach of the thumb
+ * (siteHeader, public/assets/js/shop-ui.js), which slides away while the page
+ * scrolls down. The checkout has neither the button nor the menu ($checkout).
  *
  * @var string                                      $shopName
  * @var string|null                                 $logoUrl
@@ -17,6 +18,7 @@
  * @var list<IgniterShop\Shop\ViewModels\MenuItem>   $menu      every menu entry; on large screens only those on the left
  * @var list<IgniterShop\Shop\ViewModels\MenuItem>   $rightMenu entries right of the logo on large screens
  * @var int                                         $cartCount
+ * @var bool                                        $checkout whether the checkout is being shown (no menu button there); optional, false when not set
  * @var bool                                        $loggedIn
  * @var string|null                                 $userName
  * @var bool                                        $canAdmin
@@ -26,7 +28,7 @@
 $navLink = 'block rounded-control px-3 py-2 caps text-sm lg:text-[0.8125rem] xl:text-sm whitespace-nowrap transition-colors hover:text-accent-ink lg:px-0 lg:py-1';
 $userIcon = '<svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></svg>';
 ?>
-<header class="group sticky top-0 z-40 border-b-2 border-line bg-canvas transition-shadow duration-300 data-[scrolled=true]:shadow-[0_10px_24px_-18px_rgb(75_59_46/0.55)]" x-data="siteHeader" x-bind:data-menu="menuState" x-bind:data-scrolled="scrollState" x-bind:data-search="searchState" x-on:keydown.escape="close">
+<header class="group sticky top-0 z-40 border-b-2 border-line bg-canvas transition-shadow duration-300 data-[scrolled=true]:shadow-[0_10px_24px_-18px_rgb(75_59_46/0.55)]" x-data="siteHeader" x-bind:data-menu="menuState" x-bind:data-menu-button-state="menuButtonState" x-bind:data-scrolled="scrollState" x-bind:data-search="searchState" x-on:keydown.escape="close">
     <div class="container-shop grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 py-2 transition-[padding] duration-300 group-data-[scrolled=true]:py-1.5 sm:py-3 sm:group-data-[scrolled=true]:py-2 lg:gap-x-5 xl:gap-x-8 lg:py-5 lg:group-data-[scrolled=true]:py-2.5">
         <?php // Small screens: the search on the left balances the cart on the right ?>
         <a href="<?= esc(url_to('search')); ?>" class="col-start-1 row-start-1 -ml-1 inline-flex size-10 items-center justify-center justify-self-start rounded-full transition-colors hover:bg-surface-muted group-data-[search=open]:bg-surface-muted lg:hidden"
@@ -121,7 +123,9 @@ $userIcon = '<svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="current
 
     </div>
 
-    <?= view('IgniterShop\Shop\Views\Shop\_mobile_menu', compact('shopName', 'logoUrl', 'logoWidth', 'logoHeight', 'menu', 'loggedIn', 'userName', 'canAdmin', 'accountLinks', 'languages'), ['saveData' => false]); ?>
+    <?php if (! ($checkout ?? false)): ?>
+        <?= view('IgniterShop\Shop\Views\Shop\_mobile_menu', compact('shopName', 'logoUrl', 'logoWidth', 'logoHeight', 'menu', 'loggedIn', 'userName', 'canAdmin', 'accountLinks', 'languages'), ['saveData' => false]); ?>
+    <?php endif; ?>
 
     <?php // Opened by the magnifier; without JavaScript the magnifier links to the search page ?>
     <div id="site-search" class="hidden border-t-2 border-line group-data-[search=open]:block" x-on:click.outside="closeSearch($event)">
