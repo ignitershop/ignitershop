@@ -32,6 +32,12 @@ class ProfileController extends BaseController
      */
     private const int ATTEMPTS_PER_MINUTE = 5;
 
+    /**
+     * Tries per hour for one user from any address, so a stolen session
+     * cannot guess the password by rotating IPs.
+     */
+    private const int ATTEMPTS_PER_HOUR = 10;
+
     private const int LOGINS_SHOWN = 10;
 
     public function index(): string
@@ -41,10 +47,7 @@ class ProfileController extends BaseController
         return view('IgniterShop\Users\Views\Admin\Profile\index', [
             'email'  => (string) $user->email,
             'group'  => lang('Users.staff.groups.' . StaffService::groupOf($user)),
-            'logins' => model(LoginModel::class, false)
-                ->where('user_id', $user->id)
-                ->orderBy('id', 'DESC')
-                ->findAll(self::LOGINS_SHOWN),
+            'logins' => $this->logins($user),
         ]);
     }
 
@@ -56,7 +59,12 @@ class ProfileController extends BaseController
         $user = $this->user();
         $key  = 'staff-password-' . md5(ClientAddress::bucket($this->request->getIPAddress()) . '|' . $user->id);
 
-        if (service('throttler')->check($key, self::ATTEMPTS_PER_MINUTE, MINUTE) === false) {
+        $throttler = service('throttler');
+
+        if ($throttler->check($key, self::ATTEMPTS_PER_MINUTE, MINUTE) === false
+            || $throttler->check('staff-password-user-' . $user->id, self::ATTEMPTS_PER_HOUR, HOUR) === false) {
+            log_message('warning', 'Staff profile: password change throttled for user {id} from {ip}', ['id' => $user->id, 'ip' => $this->request->getIPAddress()]);
+
             return $this->response
                 ->setStatusCode(ResponseInterface::HTTP_TOO_MANY_REQUESTS)
                 ->setHeader('Retry-After', '60')
@@ -85,6 +93,8 @@ class ProfileController extends BaseController
         }
 
         if (! $this->passwordMatches($user, $input['current_password'])) {
+            log_message('warning', 'Staff profile: wrong current password for user {id} from {ip}', ['id' => $user->id, 'ip' => $this->request->getIPAddress()]);
+
             return $this->back(['current_password' => lang('Users.profile.wrongCurrent')]);
         }
 
@@ -92,7 +102,7 @@ class ProfileController extends BaseController
             return $this->back(['password' => lang('Users.profile.samePassword')]);
         }
 
-        (new PasswordService())->set($user, $input['password']);
+        (new PasswordService())->change($user, $input['password']);
 
         // Remember-me cookies and sessions on other devices stop working;
         // this session stays logged in with a new id.
@@ -106,6 +116,27 @@ class ProfileController extends BaseController
         session()->regenerate(true);
 
         return redirect()->route('admin-profile')->with('message', lang('Users.profile.passwordChanged'));
+    }
+
+    /**
+     * The latest sign-in attempts: the user's own, and the failed ones
+     * Shield stores without a user id (by the e-mail that was tried).
+     *
+     * @return list<object>
+     */
+    private function logins(User $user): array
+    {
+        return model(LoginModel::class, false)
+            ->groupStart()
+            ->where('user_id', $user->id)
+            ->orGroupStart()
+            ->where('user_id')
+            ->where('id_type', Session::ID_TYPE_EMAIL_PASSWORD)
+            ->where('identifier', (string) $user->email)
+            ->groupEnd()
+            ->groupEnd()
+            ->orderBy('id', 'DESC')
+            ->findAll(self::LOGINS_SHOWN);
     }
 
     private function user(): User

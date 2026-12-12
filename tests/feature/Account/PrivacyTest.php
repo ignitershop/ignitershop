@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Account;
 
+use CodeIgniter\Config\Services;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Test\AuthenticationTesting;
 use CodeIgniter\Test\FeatureTestTrait;
@@ -190,6 +191,29 @@ final class PrivacyTest extends DatabaseTestCase
         $this->get('account/privacy/delete')->assertRedirectTo(url_to('admin-profile'));
         $this->post('account/privacy/delete', $this->withCsrf(['password' => $this->password, 'confirm' => '1']))
             ->assertRedirectTo(url_to('admin-profile'));
+
+        // Without that filter the controller's own guard still holds
+        $filters = config('Filters');
+        $saved   = $filters->filters;
+        unset($filters->filters['staff-account']);
+        Services::resetSingle('filters');
+
+        try {
+            $page = $this->get('account/privacy');
+            $page->assertOK();
+            $page->assertSee(lang('Account.delete.staff'));
+            $page->assertDontSee(url_to('account-delete-confirm'));
+
+            $this->get('account/privacy/delete')->assertRedirectTo(url_to('account-privacy'));
+            $this->assertSame(lang('Account.delete.staff'), session()->getFlashdata('error'));
+
+            $this->post('account/privacy/delete', $this->withCsrf(['password' => $this->password, 'confirm' => '1']))
+                ->assertRedirectTo(url_to('account-privacy'));
+            $this->assertSame(lang('Account.delete.staff'), session()->getFlashdata('error'));
+        } finally {
+            $filters->filters = $saved;
+            Services::resetSingle('filters');
+        }
 
         $this->assertTrue(auth()->loggedIn());
         $this->seeInDatabase('users', ['id' => $this->user->id]);

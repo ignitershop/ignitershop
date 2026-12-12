@@ -27,7 +27,7 @@ Rules that hold for every event:
 Until 1.0 no event is frozen. Two groups differ in intent:
 
 - **Extension points**: the domain events below (`order.*`, `invoice.issued`, `inquiry.*`, `withdrawal.*`, `complaint.*`, `review.changed`, `wishlist.*`, `account.deleted`, `customer.erased`, the `catalog.*` signals and `settings.saved`). They describe what happened in the business and are meant for add-ons and installations.
-- **Audit signals**: `customer.updated`, `customer.exported`, `customer.anonymised`, `staff.*` and `user.passwordSet`. They exist mainly so the Audit domain can log staff actions without depending on the domains that perform them; their payloads are shaped for the log. You may listen to them, but expect them to follow the audit log's needs. Like the domain events they are fired by the services, so your own code calling the same service fires them too.
+- **Audit signals**: `customer.updated`, `customer.exported`, `customer.anonymised`, `staff.*`, `user.passwordSet` and `user.passwordChanged`. They exist mainly so the Audit domain can log staff actions without depending on the domains that perform them; their payloads are shaped for the log. You may listen to them, but expect them to follow the audit log's needs. Like the domain events they are fired by the services, so your own code calling the same service fires them too.
 
 ## Catalog
 
@@ -109,7 +109,7 @@ Entities are in `IgniterShop\Returns\Entities`, the status enums in `IgniterShop
 
 ## Staff
 
-Fired by `IgniterShop\Users\Services\StaffService` and, for `user.passwordSet`, by `IgniterShop\Users\Services\PasswordService`.
+Fired by `IgniterShop\Users\Services\StaffService` and, for `user.passwordSet` and `user.passwordChanged`, by `IgniterShop\Users\Services\PasswordService`.
 
 | Event | Arguments | When | Listeners in the platform |
 |---|---|---|---|
@@ -120,6 +120,7 @@ Fired by `IgniterShop\Users\Services\StaffService` and, for `user.passwordSet`, 
 | `staff.activated` | `User $user` | A deactivated staff account was activated again. | Audit |
 | `staff.passwordResetForced` | `User $user` | A superadmin forced a password reset. | Audit |
 | `user.passwordSet` | `User $user` | A user set a new password after a forced reset or an invite. | Audit (staff only) |
+| `user.passwordChanged` | `User $user` | A user changed their own password, with the current one (`PasswordService::change()`, `admin/profile`). | Audit (staff only) |
 
 `User` is `CodeIgniter\Shield\Entities\User`.
 

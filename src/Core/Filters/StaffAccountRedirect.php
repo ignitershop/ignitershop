@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace IgniterShop\Core\Filters;
 
 use CodeIgniter\Filters\FilterInterface;
+use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
+use IgniterShop\Core\Libraries\ShopLocales;
 use Override;
 
 /**
@@ -14,6 +16,11 @@ use Override;
  * and asks for an `account*` page (a bookmark, an e-mail link) is sent to
  * their profile in the admin, with a note that explains it. It goes after
  * `session`, so a guest is still sent to sign in first.
+ *
+ * The order pages (`account/orders*`) stay open: they belong to whoever
+ * placed the order, so a staff member's own past or pay-later orders remain
+ * reachable. Other staff orders are not shown there, the pages are scoped to
+ * the signed-in user's own customer.
  *
  * @internal
  */
@@ -27,6 +34,10 @@ final class StaffAccountRedirect implements FilterInterface
     {
         $user = auth()->user();
 
+        if ($request instanceof IncomingRequest && self::isOrderPage($request)) {
+            return null;
+        }
+
         if ($user === null || ! $user->can('admin.access') || ! is_string(route_to('admin-profile'))) {
             return null;
         }
@@ -38,5 +49,19 @@ final class StaffAccountRedirect implements FilterInterface
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
     {
         return null;
+    }
+
+    /**
+     * Whether the path is `account/orders…`, with or without a language prefix.
+     */
+    private static function isOrderPage(IncomingRequest $request): bool
+    {
+        $segments = array_values(array_filter(explode('/', trim($request->getPath(), '/')), static fn (string $s): bool => $s !== ''));
+
+        if (isset($segments[0]) && in_array($segments[0], ShopLocales::prefixed(), true)) {
+            array_shift($segments);
+        }
+
+        return ($segments[0] ?? '') === 'account' && ($segments[1] ?? '') === 'orders';
     }
 }

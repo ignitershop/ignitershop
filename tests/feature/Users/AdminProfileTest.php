@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Users;
 
+use CodeIgniter\Config\Services;
+use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Entities\User;
+use CodeIgniter\Shield\Models\RememberModel;
+use CodeIgniter\Test\Mock\MockSession;
 use IgniterShop\Testing\AdminFeatureTestCase;
 use IgniterShop\Users\Models\UserModel;
+use Tests\Support\Users\SessionFixtures;
 
 /**
  * admin/profile: every staff member sees their own account and changes
@@ -16,6 +21,8 @@ use IgniterShop\Users\Models\UserModel;
  */
 final class AdminProfileTest extends AdminFeatureTestCase
 {
+    use SessionFixtures;
+
     private const string PASSWORD = 'correct-horse-battery-9';
 
     public function testGuestIsSentToLogin(): void
@@ -72,6 +79,61 @@ final class AdminProfileTest extends AdminFeatureTestCase
         $result->assertDontSee('198.51.100.9');
     }
 
+    public function testShowsFailedAttemptsStoredWithoutAUserId(): void
+    {
+        $user = $this->staff('admin');
+
+        $this->hasInDatabase('auth_logins', [
+            'ip_address' => '192.0.2.44', 'user_agent' => 'test', 'id_type' => 'email_password',
+            'identifier' => (string) $user->email, 'user_id' => null, 'date' => '2026-01-03 10:00:00', 'success' => 0,
+        ]);
+        // Somebody else's failed attempt, and a failed attempt of another type
+        $this->hasInDatabase('auth_logins', [
+            'ip_address' => '192.0.2.45', 'user_agent' => 'test', 'id_type' => 'email_password',
+            'identifier' => 'someone@example.com', 'user_id' => null, 'date' => '2026-01-03 10:00:00', 'success' => 0,
+        ]);
+        $this->hasInDatabase('auth_logins', [
+            'ip_address' => '192.0.2.46', 'user_agent' => 'test', 'id_type' => 'magic-link',
+            'identifier' => (string) $user->email, 'user_id' => null, 'date' => '2026-01-03 10:00:00', 'success' => 0,
+        ]);
+
+        $result = $this->actingAs($user)->get('admin/profile');
+
+        $result->assertSee('192.0.2.44');
+        $result->assertSee(lang('Users.profile.loginFailed'));
+        $result->assertDontSee('192.0.2.45');
+        $result->assertDontSee('192.0.2.46');
+    }
+
+    public function testChangingThePasswordEndsOtherSessionsRotatesThisOneAndDropsRememberTokens(): void
+    {
+        $user  = $this->staff('admin');
+        $other = $this->sessionOf($user);
+        $mine  = $this->sessionOf($user);
+        $token = config('Security')->tokenName;
+        $hash  = bin2hex(random_bytes(16));
+        model(RememberModel::class)->rememberUser($user, bin2hex(random_bytes(12)), hash('sha256', 'x'), Time::now()->addDays(1)->toDateTimeString());
+        $this->seeNumRecords(1, 'auth_remember_tokens', ['user_id' => $user->id]);
+
+        Services::resetSingle('auth');
+        Services::resetSingle('security');
+
+        $this->withSession([...$mine, $token => $hash])->post('admin/profile/password', [
+            'current_password' => self::PASSWORD,
+            'password'         => 'Novy-Sneh-Kopec-73',
+            'password_confirm' => 'Novy-Sneh-Kopec-73',
+            $token             => $hash,
+        ])->assertRedirectTo(url_to('admin-profile'));
+
+        $this->assertTrue($this->loggedInWith($_SESSION));
+        $this->assertFalse($this->loggedInWith($other));
+        // The session id was regenerated (the test session records it)
+        $session = session();
+        $this->assertInstanceOf(MockSession::class, $session);
+        $this->assertTrue($session->didRegenerate);
+        $this->seeNumRecords(0, 'auth_remember_tokens', ['user_id' => $user->id]);
+    }
+
     public function testChangesThePasswordWithTheCurrentOne(): void
     {
         $user = $this->staff('admin');
@@ -86,7 +148,7 @@ final class AdminProfileTest extends AdminFeatureTestCase
         $this->assertSame(lang('Users.profile.passwordChanged'), session()->getFlashdata('message'));
         $this->assertTrue($this->passwordWorks($user, 'Novy-Sneh-Kopec-73'));
         $this->assertFalse($this->passwordWorks($user, self::PASSWORD));
-        $this->seeInDatabase('audit_logs', ['action' => 'user.passwordSet', 'subject_id' => $user->id]);
+        $this->seeInDatabase('audit_logs', ['action' => 'user.passwordChanged', 'subject_id' => $user->id, 'user_id' => $user->id]);
     }
 
     public function testWrongCurrentPasswordIsRefused(): void
@@ -131,6 +193,19 @@ final class AdminProfileTest extends AdminFeatureTestCase
         }
 
         $this->postAs($user, 'admin/profile/password', ['current_password' => 'wrong'])->assertStatus(429);
+    }
+
+    public function testGuessingFromManyAddressesIsLimitedPerUser(): void
+    {
+        $user = $this->staff('admin');
+
+        // Ten tries in the last hour, whatever the addresses (the per-user bucket)
+        for ($i = 0; $i < 10; $i++) {
+            $this->assertTrue(service('throttler')->check('staff-password-user-' . $user->id, 10, HOUR));
+        }
+
+        $this->postAs($user, 'admin/profile/password', ['current_password' => self::PASSWORD, 'password' => 'Novy-Sneh-Kopec-73', 'password_confirm' => 'Novy-Sneh-Kopec-73'])->assertStatus(429);
+        $this->assertTrue($this->passwordWorks($user, self::PASSWORD));
     }
 
     private function passwordWorks(User $user, string $password): bool

@@ -21,7 +21,7 @@ final class StaffAccountTest extends AdminFeatureTestCase
         foreach (['admin', 'superadmin'] as $group) {
             $user = $this->userInGroup($group);
 
-            foreach (['account', 'account/profile', 'account/orders', 'account/addresses', 'account/privacy', 'account/wishlist'] as $path) {
+            foreach (['account', 'account/profile', 'account/addresses', 'account/privacy', 'account/wishlist'] as $path) {
                 $result = $this->actingAs($user)->get($path);
 
                 $result->assertRedirectTo(url_to('admin-profile'));
@@ -29,6 +29,31 @@ final class StaffAccountTest extends AdminFeatureTestCase
             }
 
             $this->postAs($user, 'account/profile/password', ['current_password' => 'x'])->assertRedirectTo(url_to('admin-profile'));
+        }
+    }
+
+    public function testTheLocalisedAccountPagesRedirectToo(): void
+    {
+        $user = $this->userInGroup('admin');
+
+        foreach (['sk/account', 'sk/account/privacy', 'sk/account/profile'] as $path) {
+            $this->actingAs($user)->get($path)->assertRedirectTo(url_to('admin-profile'));
+        }
+    }
+
+    public function testTheOrderPagesStayOpenToStaff(): void
+    {
+        $users = model(UserModel::class);
+        $users->save(new User(['email' => 'boss@example.com', 'password' => 'Trieda-Lipa-4821', 'active' => true]));
+        /** @var User $staff */
+        $staff = $users->findById($users->getInsertID());
+        $staff->addGroup('admin');
+
+        foreach (['account/orders', 'sk/account/orders'] as $path) {
+            $result = $this->actingAs($staff)->get($path);
+
+            $result->assertOK();
+            $this->assertNull($result->getRedirectUrl(), $path);
         }
     }
 

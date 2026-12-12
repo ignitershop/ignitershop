@@ -49,7 +49,8 @@ final class Header
         );
 
         $accountLinks = [];
-        $isStaff      = $user !== null && $user->can('admin.access');
+        // The same test as the staff-account filter: without the profile route there is no staff menu
+        $isStaff = $user !== null && $user->can('admin.access') && is_string(route_to('admin-profile'));
 
         if ($isStaff) {
             // Staff have no customer account (no orders, no wishlist): the admin and their profile there
@@ -77,7 +78,7 @@ final class Header
             'checkout'     => self::isCheckout(),
             'loggedIn'     => $user !== null,
             'userName'     => $user === null ? null : ($user->email ?? $user->username),
-            'canAdmin'     => false, // staff get the admin link among the account links
+            'canAdmin'     => $isStaff, // staff: the admin link is among accountLinks already, the views do not render it twice
             'accountLinks' => $accountLinks,
             'languages'    => (new LanguageSwitcher())->links(),
         ], ['saveData' => false]);

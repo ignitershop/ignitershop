@@ -14,7 +14,7 @@
  * @var list<IgniterShop\Shop\ViewModels\MenuItem>    $menu
  * @var bool                                      $loggedIn
  * @var string|null                               $userName
- * @var bool                                      $canAdmin
+ * @var bool                                      $canAdmin whether the user is staff; the admin link is already among $accountLinks
  * @var list<array{label: string, url: string}>   $accountLinks
  * @var list<array{locale: string, code: string, name: string, url: string, current: bool}> $languages
  */
@@ -102,9 +102,6 @@ if ($mainItems === []) {
                     <?php foreach ($accountLinks as $link): ?>
                         <li><a href="<?= esc($link['url']); ?>" class="<?= $row; ?>"><span class="font-bold"><?= esc($link['label']); ?></span><?= $chevron; ?></a></li>
                     <?php endforeach; ?>
-                    <?php if ($canAdmin): ?>
-                        <li><a href="<?= esc(url_to('admin-dashboard')); ?>" class="<?= $row; ?>"><span class="font-bold"><?= esc(lang('Shop.nav.admin')); ?></span><?= $chevron; ?></a></li>
-                    <?php endif; ?>
                     <li>
                         <form method="post" action="<?= esc(url_to('logout'), 'attr'); ?>">
                             <?= csrf_field(); ?>
