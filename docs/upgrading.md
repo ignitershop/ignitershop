@@ -22,7 +22,7 @@ composer require ignitershop/ignitershop:^0.2 --no-update
 composer update "ignitershop/*" --with-all-dependencies
 ```
 
-The country pack and the add-ons (`ignitershop/country-sk`, `ignitershop/meilisearch`, `ignitershop/comgate`, `ignitershop/packeta`) already accept 0.2.0 in their constraints, and the command above updates them too.
+The country pack and the add-ons (`ignitershop/country-sk`, `ignitershop/meilisearch`, `ignitershop/comgate`, `ignitershop/packeta`) accept 0.2 from their releases that require `^0.2`; the command above updates them together with the platform. A shop that follows `develop` requires `^0.2@dev` (the branch is aliased as `0.2.x-dev`).
 
 ## 3. Run the migrations
 
