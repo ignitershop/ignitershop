@@ -117,6 +117,8 @@ final readonly class PaymentService
      * Whether an order paid with the method (active or not) must be paid
      * before it ships. False when the method no longer exists or its
      * driver is broken, so such orders are never released automatically.
+     * The "To process" and "To ship" lists of the admin use the same rule
+     * (prepaymentCodes()).
      */
     public function requiresPrepayment(string $code): bool
     {
@@ -131,6 +133,38 @@ final readonly class PaymentService
         } catch (InvalidDriverException) {
             return false;
         }
+    }
+
+    /**
+     * Codes of the methods (active or not) that must be paid before the
+     * order ships, the same rule as requiresPrepayment() for every method
+     * at once: one query, and a broken driver counts as not prepaid.
+     *
+     * @return list<string>
+     */
+    public function prepaymentCodes(): array
+    {
+        $rows  = $this->methods->builder()->select('code, driver')->get()->getResultArray();
+        $known = [];
+        $codes = [];
+
+        foreach ($rows as $row) {
+            $driver = (string) $row['driver'];
+
+            if (! isset($known[$driver])) {
+                try {
+                    $known[$driver] = $this->drivers->make($driver)->requiresPrepayment();
+                } catch (InvalidDriverException) {
+                    $known[$driver] = false;
+                }
+            }
+
+            if ($known[$driver]) {
+                $codes[] = (string) $row['code'];
+            }
+        }
+
+        return $codes;
     }
 
     private function option(PaymentMethod $method): ?PaymentOption
