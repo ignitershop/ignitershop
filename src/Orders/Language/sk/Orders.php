@@ -123,7 +123,7 @@ return [
         'progress'   => 'Priebeh objednávky',
         'stepDone'   => 'hotovo',
         'stepTodo'   => 'zatiaľ nie',
-        'thanksBody' => 'Potvrdenie sme poslali na {0}. Odkaz z e-mailu si uschovajte, cez neho sa k objednávke vrátite.',
+        'thanksBody' => 'Potvrdenie sme poslali na {0}. Odkaz z e-mailu si uschovajte, aby ste sa k objednávke mohli vrátiť.',
     ],
     // „Čo bude nasledovať“ na stránke objednávky, kým nie je odoslaná
     'nextSteps' => [
@@ -148,7 +148,7 @@ return [
             'processing' => 'V príprave',
             'shipped'    => 'Odoslaná',
         ],
-        'footer'       => 'Tento e-mail dostávate, pretože bola v obchode {0} vytvorená objednávka s touto e-mailovou adresou.',
+        'footer'       => 'Tento e-mail dostávate, pretože ste vytvorili objednávku v obchode {0}.',
         'confirmation' => [
             'subject' => 'Objednávka {0} bola prijatá',
             'heading' => 'Ďakujeme za objednávku {0}',
@@ -176,9 +176,9 @@ return [
         'link' => [
             'subject'  => 'Nový odkaz na objednávku {0}',
             'heading'  => 'Váš nový odkaz na objednávku {0}',
-            'body'     => 'Prišla žiadosť o nový odkaz na vašu objednávku. Otvoríte ju tlačidlom nižšie.',
+            'body'     => 'Požiadali ste o nový odkaz na vašu objednávku. Otvoríte ju tlačidlom nižšie.',
             'validity' => 'Odkaz platí {0, plural, one {# deň} few {# dni} other {# dní}}.',
-            'notYou'   => 'Ak žiadosť nepochádza od vás, tento e-mail môžete ignorovať.',
+            'notYou'   => 'Ak ste oň nežiadali, tento e-mail môžete ignorovať.',
         ],
     ],
     'link' => [
@@ -187,7 +187,7 @@ return [
         'signIn'    => 'Prihlásiť sa a zobraziť objednávku',
         'formTitle' => 'Poslať nový odkaz',
         'email'     => 'E-mailová adresa objednávky',
-        'emailHint' => 'Adresa zadaná pri objednávke. Nový odkaz pošleme len na ňu.',
+        'emailHint' => 'Adresa, ktorú ste zadali pri objednávke. Nový odkaz pošleme len na ňu.',
         'submit'    => 'Poslať nový odkaz',
         'sent'      => 'Ak adresa zodpovedá objednávke, poslali sme na ňu nový odkaz. Môže prísť o pár minút.',
         'tooMany'   => 'Príliš veľa žiadostí. Skúste to neskôr.',
@@ -213,7 +213,7 @@ return [
         'bulkCreate'      => 'Vytvoriť zásielky vybraných',
         'bulkLabels'      => 'Stiahnuť štítky vybraných',
         'bulkCreated'     => 'Vytvorené zásielky: {0}.',
-        'nothingSelected' => 'Nie je vybraná žiadna objednávka.',
+        'nothingSelected' => 'Nevybrali ste žiadnu objednávku.',
         'noLabels'        => 'Vybrané objednávky zatiaľ nemajú zásielku so štítkom.',
         'oneCarrier'      => 'Štítky sa dajú stiahnuť naraz len pre jedného dopravcu. Vyfiltrujte zoznam podľa dopravcu.',
         'noCarrier'       => 'Spôsob dopravy objednávky nemá dopravcu, ktorý vytvára zásielky.',
@@ -294,7 +294,7 @@ return [
         'sync'            => 'Overiť stav platby',
         'synced'          => 'Stav online platby bol overený.',
         'returnTitle'     => 'Ďakujeme',
-        'returnBody'      => 'Ak platba prebehla, potvrdenie dostanete e-mailom. Objednávku nájdete cez odkaz v potvrdzujúcom e-maile.',
+        'returnBody'      => 'Ak ste platbu dokončili, potvrdenie dostanete e-mailom. Objednávku nájdete cez odkaz v potvrdzujúcom e-maile.',
         'result'          => [
             'paid'      => 'Platba prebehla úspešne. Ďakujeme!',
             'pending'   => 'Platba zatiaľ nie je potvrdená. Keď ju brána potvrdí, pošleme vám e-mail.',
@@ -333,7 +333,7 @@ return [
         'unsettled'     => 'Výsledok nie je známy: overte toto vrátenie v platobnej bráne a zaznamenajte, ako dopadlo.',
         'markRefunded'  => 'Peniaze boli vrátené',
         'markFailed'    => 'Peniaze neboli vrátené',
-        'confirmMark'   => 'Je toto vrátenie overené v platobnej bráne?',
+        'confirmMark'   => 'Overili ste toto vrátenie v platobnej bráne?',
         'resolved'      => 'Vrátenie bolo zaznamenané ako: {0}.',
         'notPending'    => 'Toto vrátenie už nečaká na vyriešenie.',
     ],

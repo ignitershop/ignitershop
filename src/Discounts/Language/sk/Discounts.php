@@ -21,7 +21,7 @@ return [
         'loginRequired'  => 'Na použitie tohto zľavového kódu sa prihláste.',
         'minimum'        => 'Tento zľavový kód platí pre objednávky od {0}.',
         'notApplicable'  => 'Tento zľavový kód sa nevzťahuje na žiadnu položku v košíku.',
-        'alreadyUsed'    => 'Tento zľavový kód už bol použitý.',
+        'alreadyUsed'    => 'Tento zľavový kód ste už použili.',
         'firstOrderOnly' => 'Tento zľavový kód platí len na prvú objednávku.',
     ],
     'admin' => [

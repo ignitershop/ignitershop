@@ -129,7 +129,7 @@ return [
         'fixedQuantity'      => 'Množstvo cenovej ponuky na mieru nie je možné meniť.',
     ],
     'prune' => [
-        'done'        => 'Odstránených košíkov: {0} (bez objednávky, nezmenené za {1, plural, one {# deň} few {# dni} other {# dní}}).',
+        'done'        => 'Odstránených košíkov: {0} (bez objednávky, bez zmeny aspoň {1, plural, one {# deň} few {# dni} other {# dní}}).',
         'invalidDays' => 'Počet dní musí byť celé číslo väčšie ako 0.',
     ],
     'reminder' => [
@@ -171,13 +171,13 @@ return [
         'signIn'       => 'Prihláste sa a váš košík sa zobrazí.',
         'mail'         => [
             'subject'     => '{0}: váš košík na vás čaká',
-            'heading'     => 'Niečo vám zostalo v košíku?',
+            'heading'     => 'Zabudli ste niečo v košíku?',
             'intro'       => 'V košíku vám zostali tieto položky. Objednávku dokončíte jedným kliknutím.',
             'quantity'    => '{0} ks × {1}',
             'priceNote'   => 'Ceny a dostupnosť sa môžu zmeniť; platia tie v košíku v čase objednávky.',
             'button'      => 'Dokončiť objednávku',
             'linkExpires' => 'Odkaz platí do {0}.',
-            'why'         => 'Tento e-mail vám prišiel, pretože sa v našom obchode začal nákup s touto e-mailovou adresou.',
+            'why'         => 'Tento e-mail ste dostali, pretože ste v našom obchode začali nákup s touto e-mailovou adresou.',
             'unsubscribe' => 'Neposielať mi pripomienky košíka',
         ],
         'unsubscribe' => [

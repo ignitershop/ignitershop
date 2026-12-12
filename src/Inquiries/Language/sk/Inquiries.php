@@ -33,7 +33,7 @@ return [
         'order'          => 'Objednať',
         'orderHint'      => 'Výrobok vložíme do košíka s cenou z ponuky; objednávku dokončíte v pokladni.',
         'expired'        => 'Platnosť tejto cenovej ponuky skončila {0}. Ak máte o výrobok stále záujem, odpovedzte nám na e-mail a pripravíme novú ponuku.',
-        'accepted'       => 'Ponuka bola prijatá {0}. Objednávku dokončíte v košíku.',
+        'accepted'       => 'Ponuku ste prijali {0}. Objednávku dokončíte v košíku.',
         'addAgain'       => 'Vložiť do košíka',
         'ordered'        => 'Táto ponuka už bola objednaná.',
         'declined'       => 'Túto požiadavku sme zamietli.',
@@ -98,7 +98,7 @@ return [
         'cannotDecline'    => 'V stave „{0}“ nie je možné požiadavku zamietnuť.',
         'declineMessage'   => 'Správa môže mať najviac 5000 znakov.',
         'price'            => 'Zadajte cenu ako sumu, napríklad 249,90.',
-        'validUntil'       => 'Platnosť musí byť od dnes najviac o {0, plural, one {# deň} few {# dni} other {# dní}}.',
+        'validUntil'       => 'Platnosť môže byť najviac {0, plural, one {# deň} few {# dni} other {# dní}} odo dneška.',
         'taxClass'         => 'Vyberte sadzbu DPH.',
         'revisionChanged'  => 'Ponuka sa medzitým zmenila. Pozrite si, prosím, aktuálnu verziu.',
         'alreadyOrdered'   => 'Táto ponuka už bola objednaná.',
@@ -141,7 +141,7 @@ return [
         'received'  => [
             'subject' => 'Prijali sme vašu požiadavku {0}',
             'heading' => 'Ďakujeme, požiadavku {0} sme prijali',
-            'intro'   => 'Pripravíme vám cenovú ponuku a pošleme ju e-mailom. Vaša požiadavka:',
+            'intro'   => 'Pripravíme vám cenovú ponuku a pošleme ju e-mailom. Toto ste nám poslali:',
         ],
         'seller' => [
             'subject' => 'Nová požiadavka {0}',

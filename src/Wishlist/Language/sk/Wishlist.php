@@ -51,7 +51,7 @@ return [
         'validUntil'  => 'Kód platí do {0}.',
         'validFromTo' => 'Kód platí od {0} do {1}.',
         'button'      => 'Pozrieť produkt',
-        'why'         => 'Tento e-mail dostávate, lebo máte produkt v obľúbených a máte udelený súhlas so zasielaním ponúk.',
+        'why'         => 'Tento e-mail dostávate, lebo máte produkt v obľúbených a súhlasili ste so zasielaním ponúk.',
         'unsubscribe' => 'Nechcem dostávať ponuky',
     ],
     // Marketing › Wishlists › offer form
@@ -141,6 +141,6 @@ return [
     ],
     'prune' => [
         'invalidDays' => 'Počet dní musí byť kladné celé číslo.',
-        'done'        => 'Zmazaných zoznamov hostí: {0} (bez zmeny za {1, plural, one {# deň} few {# dni} other {# dní}}).',
+        'done'        => 'Zmazaných zoznamov hostí: {0} (bez zmeny aspoň {1, plural, one {# deň} few {# dni} other {# dní}}).',
     ],
 ];
