@@ -10,8 +10,9 @@ use IgniterShop\Orders\Services\OrderSettings;
 /**
  * Orders, see docs/order-management.md. These are defaults (overridable in
  * .env with the `orders.` prefix); Orders › Settings stores the unpaid
- * order lifetime and the order link lifetime with codeigniter4/settings,
- * and current() puts them on top.
+ * order lifetime, the order link lifetime, the dispatch time and the
+ * made-to-order text with codeigniter4/settings, and current() puts them
+ * on top.
  */
 class Orders extends BaseConfig
 {
@@ -118,6 +119,21 @@ class Orders extends BaseConfig
     public ?int $unpaidOrderLifetime = 14;
 
     /**
+     * Working days (WorkingDayCalendarInterface) within which the shop
+     * dispatches an order, from the day it was placed. The order page counts
+     * the expected dispatch date from it while the order is not shipped.
+     * Null or 0: no date is shown. Editable in Orders › Settings.
+     */
+    public ?int $shipWithinWorkingDays = 2;
+
+    /**
+     * A line for made-to-order goods on the order page, below the dispatch
+     * date (for example how much longer such an order takes). Empty: none.
+     * Plain text; editable in Orders › Settings.
+     */
+    public string $madeToOrderNote = '';
+
+    /**
      * The defaults above with what the admin set (Services\OrderSettings)
      * on top. A stored null is the admin turning a limit off.
      */
@@ -128,6 +144,12 @@ class Orders extends BaseConfig
         foreach (array_keys(OrderSettings::FIELDS) as $field) {
             $value            = setting('Orders.' . $field);
             $config->{$field} = $value === null || $value === '' ? null : (int) $value;
+        }
+
+        $note = setting('Orders.madeToOrderNote');
+
+        if ($note !== null) {
+            $config->madeToOrderNote = is_scalar($note) ? trim((string) $note) : '';
         }
 
         return $config;
