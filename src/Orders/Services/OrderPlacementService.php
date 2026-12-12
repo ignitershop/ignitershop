@@ -221,6 +221,7 @@ final readonly class OrderPlacementService
                 'discount_gross'     => $line->discountGross,
                 'stock_deducted'     => in_array($line->itemId, $deducted, true) ? 1 : 0,
                 'is_made_to_measure' => self::isMadeToMeasure($line) ? 1 : 0,
+                'lead_time_days'     => ($line->madeToOrder || $line->inquiryId !== null) && $line->leadTimeDays !== null && $line->leadTimeDays > 0 ? $line->leadTimeDays : null,
                 'inquiry_id'         => $line->inquiryId,
             ]);
         }

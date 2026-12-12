@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IgniterShop\Pages\Cells;
 
+use IgniterShop\Core\Libraries\PhoneLink;
 use IgniterShop\Pages\Services\PageService;
 use IgniterShop\Settings\Services\SellerSettings;
 use IgniterShop\Shop\Libraries\CategoryUrl;
@@ -41,7 +42,7 @@ final class Footer
             'lines'       => $lines,
             'email'       => (string) $seller['email'],
             'phone'       => (string) $seller['phone'],
-            'phoneHref'   => (string) preg_replace('/[^0-9+]/', '', (string) $seller['phone']),
+            'phoneHref'   => PhoneLink::number((string) $seller['phone']),
             'links'       => (new PageService())->footerLinks(service('request')->getLocale()),
             'aboutUrl'    => trim((string) setting('About.title')) !== '' && is_string(route_to('about')) ? url_to('about') : null,
             'shopName'    => (string) setting('Shop.name'),

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace IgniterShop\Shop\Cells;
 
 use IgniterShop\Cart\Services\CartService;
+use IgniterShop\Core\Libraries\PhoneLink;
+use IgniterShop\Settings\Services\SellerSettings;
 use IgniterShop\Shop\Config\Shop;
 use IgniterShop\Shop\Libraries\LanguageSwitcher;
 use IgniterShop\Shop\Services\MenuSettings;
@@ -67,6 +69,8 @@ final class Header
             }
         }
 
+        $checkout = self::isCheckout();
+
         return view('IgniterShop\Shop\Views\Shop\_header', [
             'shopName'     => (string) setting('Shop.name'),
             'logoUrl'      => $logo === '' ? null : base_url($logo),
@@ -75,7 +79,8 @@ final class Header
             'menu'         => $menu,
             'rightMenu'    => array_values(array_filter($menu, static fn (MenuItem $item): bool => $item->side === MenuItem::RIGHT)),
             'cartCount'    => $cartCount,
-            'checkout'     => self::isCheckout(),
+            'checkout'     => $checkout,
+            'helpUrl'      => $checkout ? self::helpUrl() : null,
             'loggedIn'     => $user !== null,
             'userName'     => $user === null ? null : ($user->email ?? $user->username),
             'canAdmin'     => $isStaff, // staff: the admin link is among accountLinks already, the views do not render it twice
@@ -96,6 +101,24 @@ final class Header
         $name    = substr((string) strrchr(':' . $name, ':'), 1); // without a locale prefix
 
         return $name === 'checkout' || str_starts_with($name, 'checkout-');
+    }
+
+    /**
+     * Where a customer stuck in the checkout can reach the seller: the phone
+     * from Settings › Seller, else the e-mail address; null without either.
+     */
+    private static function helpUrl(): ?string
+    {
+        $seller = (new SellerSettings())->all();
+        $phone  = PhoneLink::href((string) $seller['phone']);
+
+        if ($phone !== null) {
+            return $phone;
+        }
+
+        $email = trim((string) $seller['email']);
+
+        return $email === '' ? null : 'mailto:' . $email;
     }
 
     /**
