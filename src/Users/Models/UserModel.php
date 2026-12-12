@@ -105,4 +105,20 @@ class UserModel extends ShieldUserModel
             ->groupEnd()
             ->countAllResults();
     }
+
+    /**
+     * Deletes, for good, accounts that were never activated and were
+     * created before the cutoff, with their identities and groups. Returns
+     * how many were deleted.
+     */
+    public function pruneInactive(string $cutoff): int
+    {
+        $this->builder()
+            ->where('active', 0)
+            ->where('last_active')
+            ->where('created_at <', $cutoff)
+            ->delete();
+
+        return $this->db->affectedRows();
+    }
 }

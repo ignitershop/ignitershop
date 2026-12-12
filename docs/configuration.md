@@ -883,6 +883,7 @@ CodeIgniter's own `Config\Email` (`.env`: `email.*`) is where the default `env` 
 | `emailActivateMaxAttempts` | `int` | `5` |  | Wrong activation codes allowed before the code is discarded. Counted per user; only a newly mailed code gives new tries. |
 | `authMailCooldown` | `int` | `120` |  | Seconds after a login link or activation code is mailed to an address before another one is sent to it. Requests in between get the same answer but no mail. |
 | `authMailDailyLimit` | `int` | `10` |  | Login links and activation codes mailed to one address a day at most. |
+| `inactiveAccountDays` | `int` | `7` |  | Days an account that was never activated is kept after registering; `users:prune-inactive` (daily, in the platform's schedule) deletes older ones, which frees their e-mail. |
 | `staffInviteLifetime` | `int` | `259200` |  | Seconds the link in a staff invite e-mail is valid. |
 | `mailQueue` | `string` | `"emails"` |  | Queue the staff invite e-mails are pushed to. |
 | `views` | `array` | see class |  | Storefront-styled views. |

@@ -79,6 +79,12 @@ class Auth extends ShieldAuth
     public int $authMailDailyLimit = 10;
 
     /**
+     * Days an account that was never activated is kept after registering;
+     * `users:prune-inactive` deletes older ones, which frees their e-mail.
+     */
+    public int $inactiveAccountDays = 7;
+
+    /**
      * Seconds the link in a staff invite e-mail is valid.
      */
     public int $staffInviteLifetime = 3 * DAY;
