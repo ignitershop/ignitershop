@@ -43,7 +43,16 @@ final readonly class Terms
      */
     public function url(string $locale): ?string
     {
-        $page = $this->pages->publishedByCode($this->code, $locale);
+        return $this->pageUrl($this->code, $locale);
+    }
+
+    /**
+     * Where a published page (by its code, e.g. `privacy`) can be read in
+     * the locale, null when it is not published.
+     */
+    public function pageUrl(string $code, string $locale): ?string
+    {
+        $page = $this->pages->publishedByCode($code, $locale);
 
         if (! $page instanceof PageView) {
             return null;

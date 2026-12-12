@@ -14,6 +14,7 @@ use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Models\LoginModel;
 use CodeIgniter\Shield\Models\UserIdentityModel;
 use IgniterShop\Users\Libraries\AuthMailThrottle;
+use IgniterShop\Users\Libraries\PasswordlessAccount;
 use IgniterShop\Users\Libraries\StaffInviteMailer;
 use IgniterShop\Users\Models\RememberModel;
 use Override;
@@ -82,6 +83,17 @@ class MagicLinkController extends ShieldMagicLinkController
             return $this->refuseBanned($user);
         }
 
+        // Someone is signed in: only their own link goes on. Any other link is left unused and the
+        // session untouched, so a link sent by a third party cannot swap the account under them.
+        if (auth()->loggedIn() && (! $user instanceof User || (int) $user->id !== (int) auth()->id())) {
+            return redirect()->route('account')->with('error', lang('Users.magicLink.signedInAsAnother'));
+        }
+
+        if ($user instanceof User && auth()->loggedIn()) {
+            auth()->logout();
+            session()->regenerate(true);
+        }
+
         if ($user instanceof User && ! $user->isActivated()) {
             $this->activateWithNewPassword($user);
 
@@ -91,7 +103,16 @@ class MagicLinkController extends ShieldMagicLinkController
             session()->regenerate(true);
         }
 
-        return parent::verify();
+        $signedIn = auth()->loggedIn();
+        $response = parent::verify();
+
+        // A link that was used proves the address: a passwordless account may choose its first
+        // password now. Only when nobody was signed in, and the link's own user is now.
+        if (! $signedIn && $user instanceof User && auth()->loggedIn() && (int) auth()->id() === (int) $user->id) {
+            PasswordlessAccount::addressProven($user);
+        }
+
+        return $response;
     }
 
     /**

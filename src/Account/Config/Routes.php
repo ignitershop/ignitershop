@@ -17,6 +17,7 @@ LocalisedRoutes::add($routes, static function (RouteCollection $routes, string $
         $routes->get('profile', 'ProfileController::index', ['as' => $as . 'account-profile']);
         $routes->post('profile', 'ProfileController::update', ['as' => $as . 'account-profile-update']);
         $routes->post('profile/consent', 'ProfileController::consent', ['as' => $as . 'account-consent']);
+        $routes->post('profile/login-link', 'ProfileController::loginLink', ['as' => $as . 'account-login-link', 'filter' => 'account-throttle']);
         $routes->post('profile/password', 'ProfileController::password', ['as' => $as . 'account-password', 'filter' => 'account-throttle']);
 
         $routes->get('addresses', 'AddressController::index', ['as' => $as . 'account-addresses']);
@@ -35,6 +36,17 @@ LocalisedRoutes::add($routes, static function (RouteCollection $routes, string $
         $routes->get('privacy/delete', 'PrivacyController::confirmDelete', ['as' => $as . 'account-delete-confirm']);
         $routes->post('privacy/delete', 'PrivacyController::delete', ['as' => $as . 'account-delete', 'filter' => 'account-throttle']);
     });
+});
+
+// An account for a guest, from the order page (GuestAccountController). Every
+// route is behind a signed URL of the order: the form on the order page, and
+// the link mailed to the order's own address, whose page creates nothing until
+// the button is pressed. Outside account*, so the `session` filter does not
+// apply: the guest is not signed in.
+LocalisedRoutes::add($routes, static function (RouteCollection $routes, string $as): void {
+    $routes->post('orders/([0-9A-HJKMNP-TV-Z]{26})/account-link', '\IgniterShop\Account\Controllers\GuestAccountController::request/$1', ['as' => $as . 'order-account-request']);
+    $routes->get('orders/([0-9A-HJKMNP-TV-Z]{26})/account/([0-9a-f]{64})', '\IgniterShop\Account\Controllers\GuestAccountController::confirm/$1/$2', ['as' => $as . 'order-account-confirm']);
+    $routes->post('orders/([0-9A-HJKMNP-TV-Z]{26})/account/([0-9a-f]{64})', '\IgniterShop\Account\Controllers\GuestAccountController::create/$1/$2', ['as' => $as . 'order-account-create']);
 });
 
 // Staff exporting or erasing a customer's data from the admin customer

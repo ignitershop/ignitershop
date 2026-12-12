@@ -14,7 +14,7 @@ namespace IgniterShop\Users\Libraries;
  * - account activation codes: one per Auth::$activationMailCooldown
  *   seconds and Auth::$activationMailDailyLimit a day.
  *
- * The two are counted apart, so codes requested for an address do not
+ * The kinds are counted apart, so codes requested for an address do not
  * hold back a login link to it, or the other way round. The callers
  * answer the same way whether a mail was sent or not.
  *
@@ -36,6 +36,16 @@ final class AuthMailThrottle
     public function allowActivationCode(string $email): bool
     {
         return $this->check('activation-mail-', $email, (int) setting('Auth.activationMailCooldown'), (int) setting('Auth.activationMailDailyLimit'));
+    }
+
+    /**
+     * Whether a guest account link to this address may be sent now. Counts
+     * it if so. Counted apart from login links and activation codes, with
+     * the cooldown and daily limit of the login links.
+     */
+    public function allowGuestAccount(string $email): bool
+    {
+        return $this->check('guest-account-mail-', $email, (int) setting('Auth.authMailCooldown'), (int) setting('Auth.authMailDailyLimit'));
     }
 
     private function check(string $prefix, string $email, int $cooldown, int $dailyLimit): bool

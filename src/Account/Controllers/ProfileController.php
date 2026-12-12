@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IgniterShop\Account\Controllers;
 
+use CodeIgniter\Events\Events;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\Shield\Authentication\Passwords;
 use CodeIgniter\Shield\Models\RememberModel;
@@ -13,7 +14,10 @@ use IgniterShop\Customers\Libraries\BusinessIdFormats;
 use IgniterShop\Customers\Models\CustomerModel;
 use IgniterShop\Customers\Services\CustomerService;
 use IgniterShop\Users\Authentication\Session;
+use IgniterShop\Users\Libraries\PasswordlessAccount;
+use IgniterShop\Users\Libraries\PasswordSetNotice;
 use IgniterShop\Users\Models\UserModel;
+use IgniterShop\Users\Services\PasswordService;
 
 /**
  * GET/POST account/profile: personal and company details, marketing
@@ -29,11 +33,13 @@ class ProfileController extends AccountBaseController
         $customer = $this->customer();
 
         return view('IgniterShop\Account\Views\Shop\profile', [
-            'active'   => 'profile',
-            'email'    => (string) $this->user()->getEmail(),
-            'customer' => $customer,
-            'form'     => $this->formValues(),
-            'examples' => (new BusinessIdFormats())->examples($this->billingCountry()),
+            'active'            => 'profile',
+            'email'             => (string) $this->user()->getEmail(),
+            'passwordless'      => PasswordlessAccount::is($this->user()),
+            'mayChoosePassword' => PasswordlessAccount::recentlyProven($this->user()),
+            'customer'          => $customer,
+            'form'              => $this->formValues(),
+            'examples'          => (new BusinessIdFormats())->examples($this->billingCountry()),
         ]);
     }
 
@@ -74,15 +80,40 @@ class ProfileController extends AccountBaseController
     }
 
     /**
+     * POST account/profile/login-link: an account that has no password can
+     * only choose one soon after a login link was used. Signs out and leads
+     * to the login link form with the address filled in.
+     */
+    public function loginLink(): RedirectResponse
+    {
+        $email = (string) $this->user()->getEmail();
+
+        auth()->logout();
+        session()->regenerate(true);
+        session()->setFlashdata('_ci_old_input', ['post' => ['email' => $email]]);
+
+        return redirect()->route('magic-link');
+    }
+
+    /**
      * POST account/profile/password (rate limited): the current password,
      * then a new one that passes Shield's validators (composition, nothing
      * personal, dictionary, Have I Been Pwned).
      */
     public function password(): RedirectResponse
     {
+        $user = $this->user();
+
+        // An account made from a guest order has no password anyone knows: its first one needs no current password
+        $passwordless = PasswordlessAccount::is($user);
+
+        if ($passwordless && ! PasswordlessAccount::recentlyProven($user)) {
+            return $this->backWithErrors('account-profile', ['password' => lang('Account.password.useLoginLink')], [], false);
+        }
+
         $input = $this->postedFields(['current_password', 'password', 'password_confirm'], false);
         $rules = [
-            'current_password' => ['label' => 'Account.password.current', 'rules' => 'required'],
+            'current_password' => ['label' => 'Account.password.current', 'rules' => $passwordless ? 'permit_empty' : 'required'],
             'password'         => [
                 'label'  => 'Account.password.new',
                 'rules'  => ['required', Passwords::getMaxLengthRule(), 'strong_password[]'],
@@ -95,18 +126,22 @@ class ProfileController extends AccountBaseController
             return $this->backWithErrors('account-profile', $this->validator->getErrors(), [], false);
         }
 
-        $user = $this->user();
-
-        if (! $this->passwordMatches($input['current_password'])) {
+        if (! $passwordless && ! $this->passwordMatches($input['current_password'])) {
             return $this->backWithErrors('account-profile', ['current_password' => lang('Account.password.wrongCurrent')], [], false);
         }
 
-        if ($input['password'] === $input['current_password']) {
+        if (! $passwordless && $input['password'] === $input['current_password']) {
             return $this->backWithErrors('account-profile', ['password' => lang('Account.password.same')], [], false);
         }
 
         $user->fill(['password' => $input['password']]);
         model(UserModel::class, false)->save($user);
+        PasswordlessAccount::clear($user);
+        Events::trigger(PasswordService::CHANGED_EVENT, $user);
+
+        if ($passwordless) {
+            (new PasswordSetNotice())->send($user);
+        }
 
         // Remember-me cookies and sessions on other devices stop working;
         // this session stays logged in.
