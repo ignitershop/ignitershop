@@ -160,6 +160,10 @@ final class StaffEmail2FA extends Email2FA implements ConditionalActionInterface
         cache()->delete($this->attemptsKey($user));
         cache()->delete($this->budgetKey($user));
 
+        // The session now carries a full login: give it a new id and CSRF token
+        session()->regenerate(true);
+        service('security')->generateHash();
+
         return $response;
     }
 

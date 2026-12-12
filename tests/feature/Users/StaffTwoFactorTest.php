@@ -11,6 +11,7 @@ use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Models\UserIdentityModel;
 use CodeIgniter\Test\FeatureTestTrait;
 use CodeIgniter\Test\Mock\MockEmail;
+use CodeIgniter\Test\Mock\MockSession;
 use CodeIgniter\Test\TestResponse;
 use Config\Email;
 use IgniterShop\Testing\DatabaseTestCase;
@@ -115,6 +116,22 @@ final class StaffTwoFactorTest extends DatabaseTestCase
         $this->assertTrue($this->auth()->loggedIn());
         $this->assertSame((int) $admin->id, (int) $this->auth()->getUser()?->id);
         $this->assertNull($this->code($admin));
+    }
+
+    public function testTheRightCodeStartsANewSession(): void
+    {
+        $admin = $this->user('admin');
+        $this->login($admin);
+        $this->sendCode($admin);
+
+        $session = session();
+        $this->assertInstanceOf(MockSession::class, $session);
+        $session->didRegenerate = false;
+
+        $this->postForm('auth/a/verify', ['token' => $this->code($admin)])->assertRedirect();
+
+        $this->assertTrue($session->didRegenerate);
+        $this->assertTrue($this->auth()->loggedIn());
     }
 
     public function testAWrongCodeIsRefused(): void
