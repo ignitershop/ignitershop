@@ -82,7 +82,7 @@ return [
         ],
         'validation' => [
             'defaultName'   => 'Enter the name in the default language of the shop.',
-            'nameLength'    => 'The name may be at most {0} characters long.',
+            'nameLength'    => 'The name may be at most {0, plural, one {# character} other {# characters}} long.',
             'codeTaken'     => 'A tax class with this code already exists.',
             'date'          => 'Enter a valid date.',
             'firstInFuture' => 'The first rate of a class must start today or earlier, so that the class always has a rate in force.',
