@@ -39,14 +39,14 @@ final class FixedRatesTest extends DatabaseTestCase
     {
         $this->method('anywhere', ['countries' => null, 'price_gross' => 700]);
 
-        $this->assertSame([new FixedRate('SK', 490, 6000), new FixedRate('SK', 700)], $this->sorted((new ShippingService())->fixedRates('SK')));
+        $this->assertSame([['SK', 490, 6000], ['SK', 700, null]], $this->plain($this->sorted((new ShippingService())->fixedRates('SK'))));
     }
 
     public function testMethodsWithoutCountriesAreLeftOutWithoutAHomeCountry(): void
     {
         $this->method('anywhere', ['countries' => null]);
 
-        $this->assertSame([new FixedRate('SK', 490, 6000)], (new ShippingService())->fixedRates(''));
+        $this->assertSame([['SK', 490, 6000]], $this->plain((new ShippingService())->fixedRates('')));
     }
 
     public function testCountryListIsUsedAsIs(): void
@@ -62,7 +62,7 @@ final class FixedRatesTest extends DatabaseTestCase
     {
         $this->method('odd', ['countries' => '["SK","Slovakia","X",""]', 'price_gross' => 100]);
 
-        $this->assertSame([new FixedRate('SK', 490, 6000), new FixedRate('SK', 100)], (new ShippingService())->fixedRates(''));
+        $this->assertSame([['SK', 490, 6000], ['SK', 100, null]], $this->plain((new ShippingService())->fixedRates('')));
     }
 
     public function testInactiveMethodsAreLeftOut(): void
@@ -101,7 +101,7 @@ final class FixedRatesTest extends DatabaseTestCase
         $this->method('fake_home', ['driver' => FakeHomeDriver::CODE, 'price_gross' => 100]);
         $this->method('unknown', ['driver' => 'not_registered', 'price_gross' => 100]);
 
-        $this->assertSame([new FixedRate('SK', 490, 6000)], (new ShippingService())->fixedRates('SK'));
+        $this->assertSame([['SK', 490, 6000]], $this->plain((new ShippingService())->fixedRates('SK')));
     }
 
     /**
@@ -118,6 +118,16 @@ final class FixedRatesTest extends DatabaseTestCase
             'position'    => 5,
             ...$values,
         ]);
+    }
+
+    /**
+     * @param list<FixedRate> $rates
+     *
+     * @return list<array{string, int, int|null}>
+     */
+    private function plain(array $rates): array
+    {
+        return array_map(static fn (FixedRate $rate): array => [$rate->countryCode, $rate->priceGross, $rate->freeFromGross], $rates);
     }
 
     /**
