@@ -42,11 +42,14 @@ try {
 $theme = [
     'background' => '#ffffff', 'text' => '#1c1917', 'muted' => '#57534e', 'accent' => '#1c1917', 'buttonText' => '#ffffff',
     'font'       => 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    'headingFont' => '', 'headingCase' => 'none', 'card' => '', 'border' => '#e7e5e4', 'radius' => '.25rem', 'shadow' => '',
+    'fontFaces'   => [],
 ];
 
 try {
     // Colours and font of the shop's theme (Config\ErrorPages), each checked there
-    $theme = config('ErrorPages')->theme();
+    // (an override of theme() that lacks a newer key keeps the default of that key)
+    $theme = array_replace($theme, config('ErrorPages')->theme());
 } catch (Throwable) {
     // Today's look.
 }
@@ -71,6 +74,20 @@ try {
     // No logo.
 }
 
+$headingFont = $theme['headingFont'] !== '' ? $theme['headingFont'] : $theme['font'];
+$fontBase    = '/';
+// A display font usually has one weight, which the browser would fake in bold
+$headingWeight = $theme['headingFont'] !== '' ? 400 : 600;
+
+try {
+    // Web fonts are the shop's own static files; the stack falls back when one is missing
+    // the path of the site only, so a font is always from this origin; it goes into the style block as it is
+    $basePath = rtrim((string) parse_url(base_url('/'), PHP_URL_PATH), '/') . '/';
+    $fontBase = preg_match('~\A[\w/.-]+\z~', $basePath) === 1 ? $basePath : '/';
+} catch (Throwable) {
+    // The web root.
+}
+
 try {
     $homeUrl = site_url('/');
 } catch (Throwable) {
@@ -87,14 +104,20 @@ try {
     <style>
         *, *::before, *::after { box-sizing: border-box; }
         body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; background: <?= $theme['background']; ?>; color: <?= $theme['text']; ?>; font-family: <?= $theme['font']; ?>; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+<?php foreach ($theme['fontFaces'] as $face): ?>
+        @font-face { font-family: "<?= $face['family']; ?>"; font-weight: <?= $face['weight']; ?>; font-style: <?= $face['style']; ?>; font-display: swap; src: url("<?= $fontBase . $face['url']; ?>"); }
+<?php endforeach; ?>
         main { max-width: 32rem; text-align: center; }
+        <?php if ($theme['card'] !== ''): ?>main { width: 100%; }
+        .card { padding: 2rem 1.5rem; border-radius: <?= $theme['radius']; ?>; background: <?= $theme['card']; ?>; border: 1px solid <?= $theme['border']; ?>; }
+        <?php endif; ?>
         .brand { margin: 0 0 2rem; font-weight: 600; letter-spacing: .02em; }
         .logo { display: block; width: auto; height: auto; max-width: min(100%, <?= $logoWidth; ?>px); max-height: <?= $logoHeight; ?>px; margin: 0 auto 2rem; }
-        .code { margin: 0; font-size: 4rem; font-weight: 600; line-height: 1; color: <?= $theme['muted']; ?>; opacity: .6; }
-        h1 { margin: 1rem 0 .5rem; font-size: 1.5rem; font-weight: 600; }
+        .code { margin: 0; font-size: 4rem; font-weight: <?= $headingWeight; ?>; line-height: 1; color: <?= $theme['muted']; ?>; opacity: .6; font-family: <?= $headingFont; ?>; text-transform: <?= $theme['headingCase']; ?>; }
+        h1 { margin: 1rem 0 .5rem; font-size: 1.5rem; font-weight: <?= $headingWeight; ?>; font-family: <?= $headingFont; ?>; text-transform: <?= $theme['headingCase']; ?>; }
         p { margin: 0; color: <?= $theme['muted']; ?>; }
-        a.button { display: inline-block; margin-top: 2rem; padding: .5rem 1rem; border-radius: .25rem; background: <?= $theme['accent']; ?>; color: <?= $theme['buttonText']; ?>; font-weight: 500; text-decoration: none; }
-        a.button:hover, a.button:focus { box-shadow: inset 0 0 0 999px rgba(0, 0, 0, .18); }
+        a.button { display: inline-block; margin-top: 2rem; padding: .5rem 1rem; border-radius: <?= $theme['radius']; ?>;<?= $theme['shadow'] !== '' ? ' box-shadow: 4px 4px 0 ' . $theme['shadow'] . ';' : ''; ?> background: <?= $theme['accent']; ?>; color: <?= $theme['buttonText']; ?>; font-weight: 500; text-decoration: none; }
+        a.button:hover, a.button:focus { box-shadow: <?= $theme['shadow'] !== '' ? '4px 4px 0 ' . $theme['shadow'] . ', ' : ''; ?>inset 0 0 0 999px rgba(0, 0, 0, .18); }
     </style>
 </head>
 <body>
@@ -104,10 +127,12 @@ try {
         <?php elseif ($shopName !== ''): ?>
             <p class="brand"><?= esc($shopName); ?></p>
         <?php endif; ?>
-        <p class="code"><?= esc((string) $statusCode); ?></p>
-        <h1><?= esc($statusTitle); ?></h1>
-        <p><?= nl2br(esc($statusMessage)); ?></p>
-        <a class="button" href="<?= esc($homeUrl); ?>"><?= esc(lang('ErrorPages.backHome')); ?></a>
+        <div class="card">
+            <p class="code"><?= esc((string) $statusCode); ?></p>
+            <h1><?= esc($statusTitle); ?></h1>
+            <p><?= nl2br(esc($statusMessage)); ?></p>
+            <a class="button" href="<?= esc($homeUrl); ?>"><?= esc(lang('ErrorPages.backHome')); ?></a>
+        </div>
     </main>
 </body>
 </html>
