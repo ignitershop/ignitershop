@@ -30,6 +30,7 @@
  */
 $checkout = $checkout ?? false;
 $helpUrl  = $helpUrl ?? null;
+$helpText = $helpUrl === null ? '' : (string) preg_replace('/^(tel|mailto):/', '', $helpUrl);
 // In the checkout the bar of phones is slim: back to the cart, the logo, help (no search, no cart link)
 $phoneSearch = $checkout ? 'hidden' : 'inline-flex lg:hidden';
 $cartDisplay = $checkout ? 'hidden lg:inline-flex' : 'inline-flex';
@@ -46,9 +47,9 @@ $userIcon = '<svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="current
         </a>
 
         <?php if ($checkout): ?>
-            <a href="<?= esc(url_to('cart')); ?>" class="col-start-1 row-start-1 -ml-1 inline-flex h-10 items-center justify-self-start gap-1 rounded-full pr-3 pl-1 text-sm transition-colors hover:bg-surface-muted lg:hidden" aria-label="<?= esc(lang('Shop.nav.backToCart'), 'attr'); ?>">
+            <a href="<?= esc(url_to('cart')); ?>" class="col-start-1 row-start-1 -ml-1 inline-flex h-10 items-center justify-self-start gap-1 rounded-full pr-3 pl-1 text-sm transition-colors hover:bg-surface-muted lg:hidden">
                 <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6l6 6"/></svg>
-                <span aria-hidden="true"><?= esc(lang('Shop.nav.cart')); ?></span>
+                <span><span class="sr-only"><?= esc(lang('Shop.nav.back')); ?></span><?= esc(lang('Shop.nav.cart')); ?></span>
             </a>
         <?php endif; ?>
 
@@ -73,7 +74,7 @@ $userIcon = '<svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="current
 
         <div class="col-start-3 row-start-1 flex items-center justify-end gap-2 lg:gap-3 xl:gap-6">
             <?php if ($checkout && $helpUrl !== null): ?>
-                <a href="<?= esc($helpUrl, 'attr'); ?>" class="inline-flex h-10 items-center rounded-full px-3 text-sm transition-colors hover:bg-surface-muted lg:hidden"><?= esc(lang('Shop.nav.help')); ?></a>
+                <a href="<?= esc($helpUrl, 'attr'); ?>" class="inline-flex h-10 items-center rounded-full px-3 text-sm transition-colors hover:bg-surface-muted lg:hidden" title="<?= esc($helpText, 'attr'); ?>"><?= esc(lang('Shop.nav.help')); ?><span class="sr-only">: <?= esc($helpText); ?></span></a>
             <?php endif; ?>
             <?php if ($rightMenu !== []): ?>
                 <nav aria-label="<?= esc(lang('Shop.nav.more')); ?>" class="hidden lg:block">

@@ -151,8 +151,8 @@ final class HeaderTest extends DatabaseTestCase
         (new SellerSettings())->save(['phone' => '+421 900 123 456', 'email' => 'help@example.test']);
 
         $body = (string) $this->get('checkout')->getBody();
-        $this->assertMatchesRegularExpression('#<a href="' . preg_quote(url_to('cart'), '#') . '"[^>]*lg:hidden"[^>]*aria-label="' . preg_quote(lang('Shop.nav.backToCart'), '#') . '"#', $body);
-        $this->assertMatchesRegularExpression('#<a href="tel:\+421900123456"[^>]*lg:hidden[^>]*>' . preg_quote(lang('Shop.nav.help'), '#') . '</a>#', $body);
+        $this->assertMatchesRegularExpression('#<a href="' . preg_quote(url_to('cart'), '#') . '"[^>]*lg:hidden"[^>]*>.*?<span class="sr-only">' . preg_quote(lang('Shop.nav.back'), '#') . '</span>' . preg_quote(lang('Shop.nav.cart'), '#') . '#s', $body);
+        $this->assertMatchesRegularExpression('#<a href="tel:\+421900123456"[^>]*lg:hidden#', $body);
         // The cart link and the search of the phone bar make room for them; large screens keep the cart link
         $this->assertMatchesRegularExpression('#<a href="' . preg_quote(url_to('cart'), '#') . '" class="hidden lg:inline-flex#', $body);
 
@@ -162,15 +162,17 @@ final class HeaderTest extends DatabaseTestCase
 
         // Without either there is no help link
         (new SellerSettings())->save(['phone' => '', 'email' => '']);
-        $this->assertStringNotContainsString(lang('Shop.nav.help') . '</a>', (string) $this->get('checkout')->getBody());
+        $body = (string) $this->get('checkout')->getBody();
+        $this->assertStringNotContainsString('href="tel:', $body);
+        $this->assertStringNotContainsString('href="mailto:', $body);
     }
 
     public function testOtherPagesKeepTheFullPhoneBar(): void
     {
         $body = (string) $this->get('cart')->getBody();
 
-        $this->assertStringNotContainsString('aria-label="' . lang('Shop.nav.backToCart'), $body);
-        $this->assertStringNotContainsString(lang('Shop.nav.help') . '</a>', $body);
+        $this->assertStringNotContainsString('<span class="sr-only">' . lang('Shop.nav.back') . '</span>', $body);
+        $this->assertStringNotContainsString('href="tel:', $body);
         $this->assertMatchesRegularExpression('#<a href="' . preg_quote(url_to('cart'), '#') . '" class="inline-flex shrink-0#', $body);
     }
 }

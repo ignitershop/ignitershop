@@ -24,7 +24,7 @@ return [
         'cart'       => 'Košík',
         'cartCount'  => 'Počet kusov v košíku: {0}',
         'menu'       => 'Menu',
-        'backToCart' => 'Späť do košíka',
+        'back'       => 'Späť: ',
         'help'       => 'Pomoc',
         'skip'       => 'Preskočiť na obsah',
     ],

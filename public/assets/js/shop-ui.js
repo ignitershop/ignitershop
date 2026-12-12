@@ -615,7 +615,8 @@ document.addEventListener('alpine:init', () => {
         // shorter, which moves the scroll position (scroll anchoring) by up
         // to its difference in height, so the two thresholds lie further
         // apart than that: one threshold would flip the state on every frame
-        // for a page resting near it
+        // for a page resting near it. The compact header must stay less than
+        // 56 px (64 - 8) shorter than the full one, or the loop is back
         scrolled: false,
         onScroll: null,
         // The menu button is out of view (scrolling down); never while the menu is open
@@ -698,7 +699,8 @@ document.addEventListener('alpine:init', () => {
         close(event) {
             if (this.searchOpen) {
                 this.searchOpen = false;
-                this.$root.querySelector('[data-search-toggle]')?.focus();
+                // The first toggle that is shown (the other is hidden on this screen size or in the checkout)
+                [...this.$root.querySelectorAll('[data-search-toggle]')].find((el) => el.offsetParent !== null)?.focus();
 
                 return;
             }

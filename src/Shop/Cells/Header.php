@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace IgniterShop\Shop\Cells;
 
 use IgniterShop\Cart\Services\CartService;
+use IgniterShop\Core\Libraries\PhoneLink;
 use IgniterShop\Settings\Services\SellerSettings;
 use IgniterShop\Shop\Config\Shop;
 use IgniterShop\Shop\Libraries\LanguageSwitcher;
@@ -109,10 +110,10 @@ final class Header
     private static function helpUrl(): ?string
     {
         $seller = (new SellerSettings())->all();
-        $phone  = (string) preg_replace('/[^0-9+]/', '', (string) $seller['phone']);
+        $phone  = PhoneLink::href((string) $seller['phone']);
 
-        if ($phone !== '') {
-            return 'tel:' . $phone;
+        if ($phone !== null) {
+            return $phone;
         }
 
         $email = trim((string) $seller['email']);
