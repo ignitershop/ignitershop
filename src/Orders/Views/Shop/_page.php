@@ -9,7 +9,7 @@ use IgniterShop\Core\Libraries\CountryNames;
  * @var \IgniterShop\Orders\Entities\Order                                                          $order
  * @var list<\IgniterShop\Orders\Entities\OrderItem>                                                $items
  * @var array<int, string>                                                                          $itemImages image URL by order item id
- * @var array{message: string, rows: list<array{label: string, value: string}>, qr: \IgniterShop\Payments\Data\PaymentQr|null}|null $instructions
+ * @var array{message: string, rows: list<array{key: string, label: string, value: string, copy: string|null}>, qr: \IgniterShop\Payments\Data\PaymentQr|null}|null $instructions
  * @var list<array{key: string, label: string, state: 'current'|'done'|'todo'}>                  $steps
  * @var bool                                                                                    $justPlaced
  * @var bool                                                                                    $owner         the signed-in owner, on the account layout

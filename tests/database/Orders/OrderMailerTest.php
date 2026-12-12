@@ -74,6 +74,16 @@ final class OrderMailerTest extends DatabaseTestCase
         $this->assertStringContainsString('orders/' . $order->public_id . '?expires=', html_entity_decode($body));
     }
 
+    public function testTheIbanInTheConfirmationDoesNotWrap(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+
+        (new OrderMailJob(['order_id' => $order->id, 'mail' => 'confirmation']))->process();
+
+        $body = (string) ($this->email->archive['body'] ?? '');
+        $this->assertMatchesRegularExpression('/<strong style="white-space: nowrap;">' . preg_quote(config(Payments::class)->bankIban, '/') . '<\/strong>/', $body);
+    }
+
     public function testTheBankTransferConfirmationEmbedsThePaymentQr(): void
     {
         if (! extension_loaded('gd')) {

@@ -3,7 +3,7 @@
 /**
  * @var \IgniterShop\Orders\Entities\Order                                                  $order
  * @var list<\IgniterShop\Orders\Entities\OrderItem>                                        $items
- * @var array{message: string, rows: list<array{label: string, value: string}>, qr: \IgniterShop\Payments\Data\PaymentQr|null}|null $instructions
+ * @var array{message: string, rows: list<array{key: string, label: string, value: string, copy: string|null}>, qr: \IgniterShop\Payments\Data\PaymentQr|null}|null $instructions
  * @var string|null                                                                     $qrImageSrc
  * @var array<int, string>                                                               $itemImages image URL by item id, empty unless Orders::$mailItemImages is on
  * @var string                                                                          $locale

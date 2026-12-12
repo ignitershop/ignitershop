@@ -11,7 +11,7 @@ use IgniterShop\Orders\Enums\Status;
  * @var array<string, string>                                                           $contactErrors
  * @var array<int, string>                                                              $staff
  * @var list<\IgniterShop\Orders\Entities\Payment>                                          $payments
- * @var array{message: string, rows: list<array{label: string, value: string}>}|null   $instructions
+ * @var array{message: string, rows: list<array{key: string, label: string, value: string, copy: string|null}>}|null   $instructions
  * @var \IgniterShop\Orders\ViewModels\OrderActions                                          $actions
  * @var array<string, string>                                                           $paymentMethodNames code => name
  * @var string|null                                                                     $customerUrl   the customer's admin page, null without customers.manage

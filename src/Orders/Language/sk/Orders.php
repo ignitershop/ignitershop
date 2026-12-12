@@ -102,8 +102,11 @@ return [
         'trackingUrl'      => 'Odkaz na sledovanie musí byť platná adresa https://.',
     ],
     'payment' => [
-        'title'   => 'Ako zaplatiť',
-        'details' => [
+        'title'     => 'Ako zaplatiť',
+        'copy'      => 'Kopírovať',
+        'copyLabel' => 'Kopírovať: {0}',
+        'copied'    => 'Skopírované',
+        'details'   => [
             'beneficiary'  => 'Príjemca',
             'iban'         => 'IBAN',
             'bic'          => 'BIC (SWIFT)',

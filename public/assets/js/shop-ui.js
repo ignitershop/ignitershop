@@ -30,6 +30,57 @@ document.addEventListener('change', (event) => {
 });
 
 document.addEventListener('alpine:init', () => {
+    // copyValue: copy buttons next to the payment details of the order page
+    // (data-copy holds the plain value). The buttons sit in [data-copy-action]
+    // wrappers that are hidden until Alpine runs, as without JavaScript there
+    // is nothing to copy with; the details stay plain text. The root carries
+    // the confirmation text (data-copied), announced in its status region.
+    window.Alpine.data('copyValue', () => ({
+        message: '',
+        timer: null,
+
+        init() {
+            this.$root.querySelectorAll('[data-copy-action]').forEach((element) => {
+                element.hidden = false;
+            });
+        },
+
+        copy(event) {
+            const value = event.currentTarget.dataset.copy ?? '';
+            const done = () => {
+                // Clear first, so the same text is announced again
+                this.message = '';
+                window.clearTimeout(this.timer);
+                window.setTimeout(() => {
+                    this.message = this.$root.dataset.copied ?? '';
+                }, 50);
+                this.timer = window.setTimeout(() => {
+                    this.message = '';
+                }, 3000);
+            };
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(value).then(done, () => {});
+
+                return;
+            }
+
+            const field = document.createElement('textarea');
+
+            field.value = value;
+            field.setAttribute('readonly', '');
+            field.className = 'sr-only';
+            document.body.appendChild(field);
+            field.select();
+
+            if (document.execCommand('copy')) {
+                done();
+            }
+
+            field.remove();
+        },
+    }));
+
     // qtyStepper: − and + around a number input (the product page). The
     // buttons are hidden until Alpine runs; the input works without them.
     // A change is dispatched like typing, so x-model and listeners follow.

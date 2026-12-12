@@ -98,6 +98,56 @@ final class OrderPageTest extends DatabaseTestCase
         $this->assertStringNotContainsString('<script', $section[0]);
     }
 
+    public function testThePaymentDetailsAreInTheBodyFontAndTheIbanAndAmountCanBeCopied(): void
+    {
+        $order = $this->order();
+        $iban  = config(Payments::class)->bankIban;
+
+        $result = $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)));
+
+        $result->assertOK();
+        preg_match('/<section[^>]*data-payment-instructions.*?<\/section>/s', $result->getBody(), $section);
+        $html = $section[0];
+
+        $this->assertStringNotContainsString('font-mono', $html);
+        $this->assertStringContainsString('tabular-nums', $html);
+        $this->assertStringContainsString('x-data="copyValue"', $html);
+        $this->assertStringContainsString('role="status"', $html);
+
+        // The IBAN stays on one line and copies without spaces; the amount copies as a plain number
+        $this->assertMatchesRegularExpression('/data-payment-row="iban".*?whitespace-nowrap.*?data-copy="' . preg_quote(str_replace(' ', '', $iban), '/') . '"/s', $html);
+        $this->assertMatchesRegularExpression('/data-payment-row="amount_gross".*?data-copy="' . preg_quote(intdiv($order->total_gross, 100) . '.' . str_pad((string) ($order->total_gross % 100), 2, '0', STR_PAD_LEFT), '/') . '"/s', $html);
+        $this->assertMatchesRegularExpression('/data-payment-row="reference".*?data-copy="' . preg_quote($order->number, '/') . '"/s', $html);
+        $this->assertStringNotContainsString('data-copy="Produkt', $html);
+        $this->assertSame(3, substr_count($html, 'data-copy="'));
+        $this->assertStringContainsString(lang('Orders.payment.copied'), $html);
+    }
+
+    public function testTheBeneficiaryAndTheBicHaveNoCopyButton(): void
+    {
+        $order = $this->order();
+        $this->db->table('payments')->where('order_id', $order->id)->update(['payload' => json_encode([
+            'type'        => 'offline',
+            'message_key' => 'Payments.bankTransfer.instructions',
+            'details'     => ['beneficiary' => 'Shop s. r. o.', 'iban' => config(Payments::class)->bankIban, 'bic' => 'TATRSKBX', 'reference' => $order->number, 'amount_gross' => $order->total_gross, 'due_days' => 7, 'order_number' => $order->number],
+        ], JSON_THROW_ON_ERROR)]);
+
+        $payment      = model(PaymentModel::class, false)->firstPayment($order->id);
+        $instructions = PaymentInstructions::present($payment, Locales::default(), $order->currency);
+
+        $this->assertNotNull($instructions);
+
+        $copy = [];
+
+        foreach ($instructions['rows'] as $row) {
+            $copy[$row['key']] = $row['copy'];
+        }
+
+        $this->assertNull($copy['beneficiary']);
+        $this->assertNull($copy['bic']);
+        $this->assertNotNull($copy['iban']);
+    }
+
     public function testWithoutAProviderABankTransferOrderHasNoQr(): void
     {
         config(Payments::class)->qrProviders = [];
