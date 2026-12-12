@@ -101,6 +101,41 @@ final class ReturnsPagesTest extends DatabaseTestCase
         $this->assertMatchesRegularExpression('#class="btn btn-secondary"[^>]*data-complaint-link#', $body);
     }
 
+    public function testBeforeShippingWithdrawalIsASecondaryButtonAndThereIsNoComplaintLink(): void
+    {
+        foreach ([Status::Pending, Status::Processing] as $status) {
+            $order = $this->moveOrderTo($this->placeOrder([$this->makeVariant('A-' . $status->value, 1000) => 1]), $status);
+
+            $body = (string) $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->getBody();
+
+            $this->assertMatchesRegularExpression('#class="btn btn-secondary"[^>]*data-withdrawal-button#', $body, $status->value);
+            $this->assertDoesNotMatchRegularExpression('#class="btn btn-primary"[^>]*data-withdrawal-button#', $body, $status->value);
+            $this->assertStringNotContainsString('data-complaint-link', $body, $status->value);
+            $this->assertStringContainsString('data-order-returns', $body, $status->value);
+        }
+    }
+
+    public function testACancelledOrderOffersNeitherButtonButKeepsTheReturnsCard(): void
+    {
+        $order = $this->moveOrderTo($this->placeOrder([$this->makeVariant('A-1', 1000) => 1]), Status::Cancelled);
+
+        $body = (string) $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->getBody();
+
+        $this->assertStringNotContainsString('data-withdrawal-button', $body);
+        $this->assertStringNotContainsString('data-complaint-link', $body);
+        $this->assertStringContainsString('data-order-returns', $body);
+    }
+
+    public function testACompletedOrderOffersBothButtonsAsAfterShipping(): void
+    {
+        $order = $this->moveOrderTo($this->placeOrder([$this->makeVariant('A-1', 1000) => 1]), Status::Completed, 2);
+
+        $body = (string) $this->get($this->relativeUrl((new OrderLinks())->signedUrl($order)))->getBody();
+
+        $this->assertMatchesRegularExpression('#class="btn btn-primary"[^>]*data-withdrawal-button#', $body);
+        $this->assertStringContainsString('data-complaint-link', $body);
+    }
+
     public function testTheComplaintButtonIsPrimaryWhenWithdrawalIsGone(): void
     {
         $order = $this->moveOrderTo($this->placeOrder([$this->makeVariant('A-1', 1000) => 1]), Status::Shipped, 30);

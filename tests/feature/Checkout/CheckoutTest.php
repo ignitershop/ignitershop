@@ -93,6 +93,43 @@ final class CheckoutTest extends DatabaseTestCase
         return $request;
     }
 
+    public function testTheOrderBarAtTheTopShowsTheTotalAndTheItems(): void
+    {
+        $this->useCart($this->cart());
+
+        $body = (string) $this->get('checkout')->response()->getBody();
+
+        $this->assertStringContainsString('data-checkout-bar', $body);
+        $bar = substr($body, (int) strpos($body, 'data-checkout-bar'), (int) strpos($body, '<form action=') - (int) strpos($body, 'data-checkout-bar'));
+        $this->assertStringContainsString(lang('Checkout.showOrder'), $bar);
+        $this->assertStringContainsString('id="checkout-bar-total"', $bar);
+        $this->assertStringContainsString(format_money(2000), $bar);
+        $this->assertStringContainsString('Produkt A-1', $bar);
+        $this->assertStringContainsString('id="checkout-bar-totals"', $bar);
+        // The bar is closed, and the full summary stays beside the form.
+        $this->assertStringNotContainsString(' open', substr($bar, 0, (int) strpos($bar, '>')));
+        $this->assertStringContainsString('id="checkout-totals"', $body);
+        $this->assertSame(1, substr_count($body, 'id="checkout-totals"'));
+        $this->assertStringNotContainsString('hx-swap-oob', $body);
+    }
+
+    public function testChoosingShippingUpdatesTheTotalOfTheBarOutOfBand(): void
+    {
+        $this->useCart($this->cart());
+
+        $result = $this->withHeaders(['HX-Request' => 'true'])
+            ->post('checkout/methods', $this->csrf(['shipping_method_code' => 'courier', 'payment_method_code' => 'cash_on_delivery']));
+
+        $result->assertSee('id="checkout-bar-total"');
+        $result->assertSee('data-checkout-bar-total hx-swap-oob="true">' . esc(format_money(2640)) . '<');
+        $body = (string) $result->response()->getBody();
+
+        foreach (['checkout-totals', 'checkout-bar-totals'] as $id) {
+            $this->assertSame(1, substr_count($body, 'id="' . $id . '"'), $id);
+            $this->assertSame(1, preg_match('/id="' . $id . '"[^>]*hx-swap-oob="true"/', $body), $id);
+        }
+    }
+
     public function testWithoutACartGoesBackToTheCart(): void
     {
         $this->get('checkout')->assertRedirectTo(url_to('cart'));
@@ -394,6 +431,39 @@ final class CheckoutTest extends DatabaseTestCase
         $page->assertOK();
         $page->assertSee(lang('Orders.shop.thanks'));
         $page->assertSee(lang('Orders.payment.details.reference'));
+
+        // Right after ordering: Cart, Checkout, Confirmation, all done, and no payment step.
+        $steps = $this->steps((string) $page->response()->getBody());
+        $this->assertSame([lang('Cart.steps.cart'), lang('Cart.steps.checkout'), lang('Cart.steps.confirmation')], $steps['labels']);
+        $this->assertSame(3, $steps['done']);
+        $this->assertStringNotContainsString(lang('Cart.steps.payment'), $steps['html']);
+    }
+
+    public function testTheOrderPageShowsNoStepsWhenItIsNotTheThankYouPage(): void
+    {
+        // No `orderPlaced` flash is set for this request, so it is a later visit to the order page.
+        $this->useCart($this->cart());
+        $result = $this->post('checkout', $this->csrf($this->validInput()));
+
+        $page = $this->get($this->relativeUrl((string) $result->getRedirectUrl()));
+
+        $page->assertOK();
+        $this->assertStringNotContainsString('data-order-steps', (string) $page->response()->getBody());
+    }
+
+    public function testTheCartAndTheCheckoutShowTheirOwnStepAsCurrent(): void
+    {
+        $this->useCart($this->cart());
+
+        $cart = $this->steps((string) $this->get('cart')->response()->getBody());
+        $this->assertSame([lang('Cart.steps.cart'), lang('Cart.steps.checkout'), lang('Cart.steps.confirmation')], $cart['labels']);
+        $this->assertSame(0, $cart['done']);
+        $this->assertStringContainsString('aria-current="step">' . esc(lang('Cart.steps.cart')), $cart['html']);
+
+        $checkout = $this->steps((string) $this->get('checkout')->response()->getBody());
+        $this->assertSame(1, $checkout['done']);
+        $this->assertStringContainsString('aria-current="step">' . esc(lang('Cart.steps.checkout')), $checkout['html']);
+        $this->assertStringNotContainsString(lang('Cart.steps.payment'), $checkout['html']);
     }
 
     public function testAnOnlinePaymentGoesStraightToTheGateway(): void
@@ -437,6 +507,14 @@ final class CheckoutTest extends DatabaseTestCase
         $this->assertInstanceOf(Order::class, $order);
         $result->assertRedirectTo((new OrderLinks())->signedUrl($order));
         $this->assertSame(lang('Orders.online.gatewayError'), session()->getFlashdata('error'));
+
+        // An online payment still to be made: Payment is the current step, Confirmation is to come.
+        $page = $this->withSession(['orderPlaced' => $order->public_id, '__ci_vars' => ['orderPlaced' => 'new']])
+            ->get($this->relativeUrl((string) $result->getRedirectUrl()));
+        $steps = $this->steps((string) $page->response()->getBody());
+        $this->assertSame([lang('Cart.steps.cart'), lang('Cart.steps.checkout'), lang('Cart.steps.payment'), lang('Cart.steps.confirmation')], $steps['labels']);
+        $this->assertSame(2, $steps['done']);
+        $this->assertStringContainsString('aria-current="step">' . esc(lang('Cart.steps.payment')), $steps['html']);
     }
 
     public function testAVatPayerSeesPricesWithVat(): void
@@ -647,6 +725,21 @@ final class CheckoutTest extends DatabaseTestCase
             'payment_method_code'  => 'bank_transfer',
             'terms'                => '1',
         ];
+    }
+
+    /**
+     * The order steps of a page: the labels, the number done (✓) and the markup.
+     *
+     * @return array{labels: list<string>, done: int, html: string}
+     */
+    private function steps(string $body): array
+    {
+        $start = (int) strpos($body, 'data-order-steps');
+        $html  = substr($body, $start, (int) strpos($body, '</nav>', $start) - $start);
+        preg_match_all('/<li[^>]*>(.*?)<\/li>/s', $html, $items);
+        $labels = array_map(static fn (string $item): string => trim(html_entity_decode(str_replace(['✓', '(' . lang('Cart.steps.done') . ')', '(' . lang('Cart.steps.todo') . ')'], '', strip_tags($item)))), $items[1]);
+
+        return ['labels' => $labels, 'done' => substr_count($html, '✓'), 'html' => $html];
     }
 
     /**
