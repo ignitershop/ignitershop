@@ -10,7 +10,7 @@
  *                                                     breakpoint. A caller sets it every time, as view variables stay
  *                                                     set for the next include; the default is the product grid.
  */
-$sizes  = $sizes ?? '(min-width: 1024px) 380px, 50vw';
+$sizes  = $sizes ?? '(min-width: 1280px) 380px, (min-width: 1024px) calc(33vw - 32px), 50vw';
 $url    = url_to('shop-product', $card->slug);
 $result = 'card-add-' . $card->id;
 $action = 'inline-flex shrink-0 items-center whitespace-nowrap rounded-[4px] border-2 border-line px-3 py-1.5 text-xs caps transition-colors hover:border-control hover:bg-surface-muted';

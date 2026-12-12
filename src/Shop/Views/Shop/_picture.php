@@ -8,7 +8,8 @@
  * @var bool                              $eager the image is above the fold (the main product image)
  * @var string                            $class
  * @var bool                              $deferred optional: the image is not loaded until a script moves
- *                                                 data-src / data-srcset to src / srcset (a hidden slide of a slideshow)
+ *                                                 data-src / data-srcset to src / srcset (a hidden slide of a slideshow);
+ *                                                 ignored when $eager is set
  */
 $deferred = ($deferred ?? false) && ! $eager;
 ?>

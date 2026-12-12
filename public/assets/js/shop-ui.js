@@ -161,7 +161,10 @@ document.addEventListener('alpine:init', () => {
                 this.$root.dataset.auto = 'true';
             }
 
-            if (this.ready) {
+            // No pre-loading on a saving data connection or without automatic change
+            const saving = navigator.connection?.saveData === true;
+
+            if (this.ready && !saving && this.$root.dataset.auto === 'true') {
                 if (document.readyState === 'complete') {
                     this.warm();
                 } else {
@@ -179,6 +182,10 @@ document.addEventListener('alpine:init', () => {
             }
 
             slide.querySelectorAll('[data-srcset], [data-src]').forEach((element) => {
+                if (element.tagName === 'IMG') {
+                    element.setAttribute('loading', 'eager');
+                }
+
                 if (element.hasAttribute('data-srcset')) {
                     element.setAttribute('srcset', element.getAttribute('data-srcset'));
                     element.removeAttribute('data-srcset');
@@ -187,10 +194,6 @@ document.addEventListener('alpine:init', () => {
                 if (element.hasAttribute('data-src')) {
                     element.setAttribute('src', element.getAttribute('data-src'));
                     element.removeAttribute('data-src');
-                }
-
-                if (element.tagName === 'IMG') {
-                    element.setAttribute('loading', 'eager');
                 }
             });
         },

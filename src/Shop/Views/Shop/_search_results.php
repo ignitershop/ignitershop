@@ -56,7 +56,7 @@ use IgniterShop\Shop\Enums\SearchSort;
 
             <ul class="mt-3 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
                 <?php foreach ($results->hits as $hit): ?>
-                    <?= $this->setVar('card', $hit->card)->setVar('sizes', '(min-width: 1024px) 380px, 50vw')->include('IgniterShop\Shop\Views\Shop\_card'); ?>
+                    <?= $this->setVar('card', $hit->card)->setVar('sizes', '(min-width: 1024px) 320px, 50vw')->include('IgniterShop\Shop\Views\Shop\_card'); ?>
                 <?php endforeach; ?>
             </ul>
 

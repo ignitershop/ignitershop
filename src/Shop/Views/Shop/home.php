@@ -165,7 +165,7 @@ $igIcon   = '<svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="current
             <?php // One row that scrolls sideways and runs past the right edge (.rail) ?>
             <ul id="home-newest-rail" class="rail mt-8" x-ref="track" x-on:scroll.debounce.100ms="update()" tabindex="0" aria-label="<?= esc($home->featuredTitle, 'attr'); ?>">
                 <?php foreach ($products as $card): ?>
-                    <?= $this->setVar('card', $card)->setVar('sizes', '(min-width: 1024px) 280px, (min-width: 640px) 44vw, 78vw')->include('IgniterShop\Shop\Views\Shop\_card'); ?>
+                    <?= $this->setVar('card', $card)->setVar('sizes', '(min-width: 2200px) 370px, (min-width: 1024px) 280px, (min-width: 640px) 44vw, 78vw')->include('IgniterShop\Shop\Views\Shop\_card'); ?>
                 <?php endforeach; ?>
             </ul>
         <?php endif; ?>

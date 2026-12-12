@@ -8,6 +8,8 @@ use CodeIgniter\Config\Services;
 use CodeIgniter\Test\FeatureTestTrait;
 use IgniterShop\Catalog\Services\CategoryService;
 use IgniterShop\Catalog\Services\ProductService;
+use IgniterShop\Search\Data\IndexHit;
+use IgniterShop\Search\Data\SearchResponse;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Testing\Locales;
 use IgniterShop\Testing\Tax\TaxRatesSeeder;
@@ -25,8 +27,9 @@ final class StorefrontImageLoadingTest extends DatabaseTestCase
     use FeatureTestTrait;
     use SearchFixtures;
 
-    private const string GRID_SIZES = '(min-width: 1024px) 380px, 50vw';
-    private const string RAIL_SIZES = '(min-width: 1024px) 280px, (min-width: 640px) 44vw, 78vw';
+    private const string GRID_SIZES   = '(min-width: 1280px) 380px, (min-width: 1024px) calc(33vw - 32px), 50vw';
+    private const string SEARCH_SIZES = '(min-width: 1024px) 320px, 50vw';
+    private const string RAIL_SIZES   = '(min-width: 2200px) 370px, (min-width: 1024px) 280px, (min-width: 640px) 44vw, 78vw';
 
     protected $seed = TaxRatesSeeder::class;
     private ProductService $products;
@@ -103,13 +106,49 @@ final class StorefrontImageLoadingTest extends DatabaseTestCase
         }
     }
 
+    public function testCardsInTheSearchGridSizeThePhotoForTheNarrowerColumn(): void
+    {
+        $id = $this->productWithImage('Mug', 'MUG-1', 'a1');
+        $this->useFakeSearch()->searchReturns(new SearchResponse([new IndexHit(['product_id' => $id], ['name' => 'Mug'])], 1));
+
+        $body = $this->body('search?q=mug');
+        $grid = preg_match('#<ul class="mt-3 grid grid-cols-2.*?</ul>#s', $body, $match) === 1 ? $match[0] : '';
+
+        $this->assertNotSame('', $grid);
+        $this->assertSame(2, substr_count($grid, 'sizes="' . self::SEARCH_SIZES . '"'));
+    }
+
+    public function testHeroPhotosFromTheSettingsWaitExceptTheFirst(): void
+    {
+        $files = [FCPATH . 'hero-test-1.png', FCPATH . 'hero-test-2.png'];
+
+        try {
+            foreach ($files as $file) {
+                file_put_contents($file, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAHnOcQAAAAABJRU5ErkJggg==', true));
+            }
+            setting()->set('Home.heroImage1', 'hero-test-1.png');
+            setting()->set('Home.heroImage2', 'hero-test-2.png');
+
+            $slides = $this->heroSlides($this->body('/'));
+        } finally {
+            array_map(static fn (string $file): bool => is_file($file) && unlink($file), $files);
+        }
+
+        $this->assertCount(2, $slides);
+        $this->assertStringContainsString(' src="' . esc(base_url('hero-test-1.png'), 'attr') . '"', $slides[0]);
+        $this->assertStringContainsString('fetchpriority="high"', $slides[0]);
+        $this->assertDoesNotMatchRegularExpression('# src="#', $slides[1]);
+        $this->assertStringContainsString('data-src="' . esc(base_url('hero-test-2.png'), 'attr') . '"', $slides[1]);
+        $this->assertStringContainsString('loading="lazy"', $slides[1]);
+    }
+
     /**
      * @return list<string> the markup of each hero slide
      */
     private function heroSlides(string $body): array
     {
         preg_match('#data-hero-slides>(.*?)<div class="mt-4 flex#s', $body, $section);
-        $parts = preg_split('#(?=<a class="hero-slide )#', $section[1] ?? '');
+        $parts = preg_split('#(?=<(?:a|div) class="hero-slide )#', $section[1] ?? '');
 
         return array_values(array_filter(array_map(strval(...), $parts ?: []), static fn (string $part): bool => str_contains($part, 'data-slide=')));
     }
