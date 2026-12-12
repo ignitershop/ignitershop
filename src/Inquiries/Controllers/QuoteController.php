@@ -76,7 +76,7 @@ class QuoteController extends BaseController
             return $back->with('errors', $e->getErrors());
         }
 
-        return redirect()->route('cart')->with('message', $inquiry->text('quote.added'))->withCookies();
+        return redirect()->to(url_to('cart'))->with('message', $inquiry->text('quote.added'))->withCookies();
     }
 
     /**

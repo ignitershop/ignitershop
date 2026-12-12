@@ -67,11 +67,11 @@ class CheckoutController extends BaseController
         $totals = $cart instanceof Cart ? (new CartCalculator())->calculate($cart) : null;
 
         if (! $cart instanceof Cart || ! $totals instanceof CartTotals || $totals->lines === []) {
-            return redirect()->route('cart')->with('error', lang('Checkout.errors.emptyCart'));
+            return redirect()->to(url_to('cart'))->with('error', lang('Checkout.errors.emptyCart'));
         }
 
         if ($totals->hasUnavailableLines()) {
-            return redirect()->route('cart')->with('error', lang('Checkout.errors.unavailableLines'));
+            return redirect()->to(url_to('cart'))->with('error', lang('Checkout.errors.unavailableLines'));
         }
 
         // The only shipping or payment method is chosen for the customer.
@@ -309,7 +309,7 @@ class CheckoutController extends BaseController
         $cart = $this->cart()->current();
 
         if (! $cart instanceof Cart) {
-            return redirect()->route('cart')->with('error', lang('Checkout.errors.emptyCart'));
+            return redirect()->to(url_to('cart'))->with('error', lang('Checkout.errors.emptyCart'));
         }
 
         $post  = $this->request->getPost(CheckoutForm::FIELDS);
@@ -348,7 +348,7 @@ class CheckoutController extends BaseController
         } catch (CartAlreadyOrderedException $e) {
             $order = model(OrderModel::class, false)->find($e->orderId);
 
-            return $order instanceof Order ? $this->toOrder($order) : redirect()->route('cart');
+            return $order instanceof Order ? $this->toOrder($order) : redirect()->to(url_to('cart'));
         } catch (OrderException $e) {
             return $this->backWithErrors($e->getErrors());
         }

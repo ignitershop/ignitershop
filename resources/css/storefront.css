@@ -131,6 +131,13 @@
         }
     }
 
+    /* An htmx swap of the cart or the checkout methods replaces the focused
+       radio's block: with scroll anchoring on, the browser follows the old
+       block and pushes the page down by the height of the new one */
+    html:has(#cart, #checkout-methods) {
+        overflow-anchor: none;
+    }
+
     /* A theme may lay a texture over the canvas (--shop-canvas-texture) */
     body {
         background-color: var(--color-canvas);
