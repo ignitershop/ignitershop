@@ -16,6 +16,7 @@ use Config\Services;
 use IgniterShop\Cart\Config\Cart as CartConfig;
 use IgniterShop\Cart\Libraries\CartThrottle;
 use IgniterShop\Cart\Services\CartService;
+use IgniterShop\Payments\Services\PaymentService;
 use IgniterShop\Testing\Cart\CartFixtures;
 use IgniterShop\Testing\DatabaseTestCase;
 use Tests\Support\Settings\VatModeFixtures;
@@ -323,9 +324,10 @@ final class CartRoutesTest extends DatabaseTestCase
             ->post('cart/shipping', $this->csrf(['shipping_method_code' => 'pickup']));
 
         $result->assertOK();
-        $result->assertSee(lang('Cart.paymentCleared'));
+        $result->assertSee(lang('Cart.paymentReplaced', [(string) (new PaymentService())->find('bank_transfer')?->name]));
         $result->assertDontSee('value="cash_on_delivery"');
-        $this->seeInDatabase('carts', ['public_id' => $cart, 'shipping_method_code' => 'pickup', 'payment_method_code' => null]);
+        // Pickup leaves bank transfer as the only payment method, so it is chosen.
+        $this->seeInDatabase('carts', ['public_id' => $cart, 'shipping_method_code' => 'pickup', 'payment_method_code' => 'bank_transfer']);
     }
 
     public function testAPaymentNotAllowedWithTheShippingIsRefused(): void
