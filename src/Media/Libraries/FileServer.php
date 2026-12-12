@@ -33,9 +33,10 @@ final readonly class FileServer
     public const string POLICY = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
     /**
-     * A PDF's policy. The browser's PDF viewer stops working in a sandbox
-     * or without plugins, so those are left out; it still runs no script
-     * of the file's origin and may only be framed by the shop.
+     * A PDF's policy. The built-in PDF viewer of some browsers can stop
+     * working under `sandbox` or without plugins, so those are left out;
+     * it still runs no script of the file's origin and may only be framed
+     * by the shop.
      */
     public const string PDF_POLICY = "default-src 'none'; object-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'";
 

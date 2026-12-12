@@ -50,9 +50,12 @@ class Inquiries extends BaseConfig
     public int $attemptsPerMinute = 5;
 
     /**
-     * Budget of accepted requests, counted in the database so a cache
-     * clear does not reset it; null turns a limit off. Each request keeps
-     * its photos and queues e-mails, one to the address the visitor typed.
+     * Budget of requests; null turns a limit off. Each request keeps its
+     * photos and queues e-mails, one to the address the visitor typed.
+     * Stored requests are counted in the database. A request that passed
+     * the check but was not stored (a photo that could not be decoded, a
+     * failed save) also counts, through a best-effort counter in the cache
+     * for the same window; a photo refused for its size or type does not.
      *
      * - anonymousPerHour, anonymousPerDay: requests from visitors who are
      *   not signed in, shop-wide, in the last hour and the last 24 hours

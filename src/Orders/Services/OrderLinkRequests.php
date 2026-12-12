@@ -16,9 +16,9 @@ use IgniterShop\Orders\Libraries\OrderMailer;
  * the same whether a mail went out or not.
  *
  * Throttled per client (Orders::$linkResendsPerHour, every request) and per
- * order (one mail every Orders::$linkResendCooldown seconds, at most
- * Orders::$linkResendDailyLimit a day), so neither guessing addresses nor
- * flooding the customer's mailbox works.
+ * order (orderAllowed(): one mail every Orders::$linkResendCooldown
+ * seconds, at most Orders::$linkResendDailyLimit a day), so neither
+ * guessing addresses nor flooding the customer's mailbox works.
  *
  * @internal
  */
@@ -52,17 +52,29 @@ final readonly class OrderLinkRequests
             return false;
         }
 
-        $key       = 'order-link-order-' . $order->id;
+        if (! $this->orderAllowed($order)) {
+            return false;
+        }
+
+        return ($this->mailer ?? new OrderMailer())->queue($order, OrderMailer::LINK);
+    }
+
+    /**
+     * Whether the order may get another mail of this purpose now: one
+     * every Orders::$linkResendCooldown seconds, at most
+     * Orders::$linkResendDailyLimit a day. Counts it if so. Other link
+     * mails a visitor can trigger (the returns entry link) use it too, each
+     * with its own purpose.
+     */
+    public function orderAllowed(Order $order, string $purpose = 'link'): bool
+    {
+        $key       = 'order-' . $purpose . '-order-' . $order->id;
         $throttler = service('throttler');
 
         if ($throttler->check($key . '-cooldown', 1, max(1, $this->config->linkResendCooldown)) === false) {
             return false;
         }
 
-        if ($throttler->check($key . '-daily', max(1, $this->config->linkResendDailyLimit), DAY) === false) {
-            return false;
-        }
-
-        return ($this->mailer ?? new OrderMailer())->queue($order, OrderMailer::LINK);
+        return $throttler->check($key . '-daily', max(1, $this->config->linkResendDailyLimit), DAY) !== false;
     }
 }

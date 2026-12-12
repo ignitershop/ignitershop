@@ -55,6 +55,39 @@ final class AdminWishlistTest extends AdminFeatureTestCase
         $this->actingAs($user)->get('admin/wishlist/products/1/offer')->assertRedirect();
     }
 
+    public function testTheSettingsNeedTheSettingsPermission(): void
+    {
+        $user = $this->userInGroup('customer');
+        $user->addPermission('admin.access', 'wishlist.manage');
+
+        $this->actingAs($user)->get('admin/wishlist')->assertOK();
+        $this->actingAs($user)->get('admin/wishlist/settings')->assertRedirect();
+        $this->postAs($user, 'admin/wishlist/settings', ['maxItems' => '7'])->assertRedirect();
+        $this->assertNotSame(7, (int) service('settings')->get('Wishlist.maxItems'));
+    }
+
+    public function testEveryAdminRouteOfTheModuleNeedsAPermission(): void
+    {
+        $routes = service('routes');
+        $routes->loadRoutes();
+
+        $checked = 0;
+
+        foreach (['GET', 'POST'] as $verb) {
+            foreach (array_keys($routes->getRoutes($verb)) as $route) {
+                if (! str_starts_with((string) $route, 'admin/wishlist')) {
+                    continue;
+                }
+
+                $filters = $routes->getFiltersForRoute((string) $route, $verb);
+                $this->assertNotSame([], array_filter($filters, static fn (string $filter): bool => str_starts_with($filter, 'permission:')), $verb . ' ' . $route);
+                $checked++;
+            }
+        }
+
+        $this->assertGreaterThan(3, $checked);
+    }
+
     public function testAnOfferAlsoNeedsTheDiscountsPermission(): void
     {
         $productId = $this->makeProduct('W-1');

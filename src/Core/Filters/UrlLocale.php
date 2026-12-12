@@ -17,8 +17,9 @@ use Override;
  * without a locale prefix is the shop's default language. A prefix of a
  * language that is not switched on answers 404, so a language appears
  * only once its translations are ready. Runs globally, before the
- * controller (routes in a group cannot carry their own filters without
- * replacing the routes' ones).
+ * controller, so a module's routes need nothing for it. (A route group's
+ * filters are merged with the filters of its routes, not replaced by
+ * them; Tests\Unit\Core\RouteGroupFiltersTest pins that.)
  *
  * @internal
  */

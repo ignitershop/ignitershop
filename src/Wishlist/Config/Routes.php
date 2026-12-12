@@ -35,12 +35,16 @@ $routes->group('wishlist', static function (RouteCollection $routes): void {
  * Marketing › Wishlists. session and permission:admin.access already guard
  * admin* (app Registrar); the insights need wishlist.manage, the settings
  * admin.settings. An offer creates a discount code, so it also needs
- * discounts.manage: wishlist.manage alone must not mint coupons.
+ * discounts.manage: wishlist.manage alone must not mint coupons. Each
+ * group carries its permission, so a route added to it later is guarded
+ * too.
  */
-$routes->group('admin/wishlist', ['namespace' => 'IgniterShop\Wishlist\Controllers\Admin'], static function (RouteCollection $routes): void {
-    $routes->get('/', 'WishlistController::index', ['as' => 'admin-wishlist', 'filter' => 'permission:wishlist.manage']);
-    $routes->get('products/(:num)/offer', 'WishlistController::offer/$1', ['as' => 'admin-wishlist-offer', 'filter' => ['permission:wishlist.manage', 'permission:discounts.manage']]);
-    $routes->post('products/(:num)/offer', 'WishlistController::createOffer/$1', ['as' => 'admin-wishlist-offer-create', 'filter' => ['permission:wishlist.manage', 'permission:discounts.manage']]);
-    $routes->get('settings', 'WishlistSettingsController::edit', ['as' => 'admin-wishlist-settings', 'filter' => 'permission:admin.settings']);
-    $routes->post('settings', 'WishlistSettingsController::update', ['as' => 'admin-wishlist-settings-update', 'filter' => 'permission:admin.settings']);
+$routes->group('admin/wishlist', ['filter' => 'permission:wishlist.manage', 'namespace' => 'IgniterShop\Wishlist\Controllers\Admin'], static function (RouteCollection $routes): void {
+    $routes->get('/', 'WishlistController::index', ['as' => 'admin-wishlist']);
+    $routes->get('products/(:num)/offer', 'WishlistController::offer/$1', ['as' => 'admin-wishlist-offer', 'filter' => 'permission:discounts.manage']);
+    $routes->post('products/(:num)/offer', 'WishlistController::createOffer/$1', ['as' => 'admin-wishlist-offer-create', 'filter' => 'permission:discounts.manage']);
+});
+$routes->group('admin/wishlist', ['filter' => 'permission:admin.settings', 'namespace' => 'IgniterShop\Wishlist\Controllers\Admin'], static function (RouteCollection $routes): void {
+    $routes->get('settings', 'WishlistSettingsController::edit', ['as' => 'admin-wishlist-settings']);
+    $routes->post('settings', 'WishlistSettingsController::update', ['as' => 'admin-wishlist-settings-update']);
 });

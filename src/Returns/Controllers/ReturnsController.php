@@ -13,6 +13,7 @@ use IgniterShop\Orders\Entities\Order;
 use IgniterShop\Orders\Libraries\ExpiredLinkPage;
 use IgniterShop\Orders\Libraries\OrderLinks;
 use IgniterShop\Orders\Models\OrderModel;
+use IgniterShop\Orders\Services\OrderLinkRequests;
 use IgniterShop\Returns\Libraries\OrderAccess;
 use IgniterShop\Returns\Libraries\ReturnsMailer;
 
@@ -68,9 +69,10 @@ abstract class ReturnsController extends BaseController
         }
 
         // Anyone else proves they read the order's mailbox: the signed
-        // entry link goes there. The answer is the same whether the order
-        // exists or not, so numbers cannot be probed.
-        if ($order instanceof Order) {
+        // entry link goes there, as often as an order link may be resent
+        // (OrderLinkRequests). The answer is the same whether the order
+        // exists or a mail went out or not, so numbers cannot be probed.
+        if ($order instanceof Order && (new OrderLinkRequests())->orderAllowed($order, $this->kind())) {
             (new ReturnsMailer())->queue($this->kind(), $order->id, ReturnsMailer::ACCESS);
         }
 
