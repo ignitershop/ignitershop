@@ -8,6 +8,8 @@
  */
 $error     = $errors['unpaidOrderLifetime'] ?? null;
 $linkError = $errors['linkLifetimeDays'] ?? null;
+$shipError = $errors['shipWithinWorkingDays'] ?? null;
+$noteError = $errors['madeToOrderNote'] ?? null;
 ?>
 <?= $this->extend(config('Layouts')->admin); ?>
 
@@ -64,6 +66,31 @@ $linkError = $errors['linkLifetimeDays'] ?? null;
                         <small class="form-hint" id="orders-linkLifetimeDays-hint"><?= lang('Orders.settings.hints.linkLifetimeDays'); ?></small>
                         <?php if ($linkError !== null): ?>
                             <div class="invalid-feedback d-block" id="orders-linkLifetimeDays-error"><?= esc($linkError); ?></div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+            <div class="card col-lg-8 mt-3">
+                <div class="card-body">
+                    <h3 class="card-title"><?= lang('Orders.settings.dispatchTitle'); ?></h3>
+                    <div class="mb-3">
+                        <label class="form-label" for="orders-shipWithinWorkingDays"><?= lang('Orders.settings.fields.shipWithinWorkingDays'); ?></label>
+                        <div class="input-group w-auto">
+                            <input type="number" class="form-control<?= $shipError === null ? '' : ' is-invalid'; ?>" id="orders-shipWithinWorkingDays" name="shipWithinWorkingDays"<?= field_aria('orders-shipWithinWorkingDays', true, $shipError !== null); ?>
+                                   value="<?= esc($form['shipWithinWorkingDays'], 'attr'); ?>" placeholder="<?= esc(lang('Orders.settings.off'), 'attr'); ?>" min="0" max="365">
+                            <span class="input-group-text"><?= lang('Orders.settings.workingDays'); ?></span>
+                        </div>
+                        <small class="form-hint" id="orders-shipWithinWorkingDays-hint"><?= lang('Orders.settings.hints.shipWithinWorkingDays'); ?></small>
+                        <?php if ($shipError !== null): ?>
+                            <div class="invalid-feedback d-block" id="orders-shipWithinWorkingDays-error"><?= esc($shipError); ?></div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="orders-madeToOrderNote"><?= lang('Orders.settings.fields.madeToOrderNote'); ?></label>
+                        <textarea class="form-control<?= $noteError === null ? '' : ' is-invalid'; ?>" id="orders-madeToOrderNote" name="madeToOrderNote" rows="3" maxlength="500"<?= field_aria('orders-madeToOrderNote', true, $noteError !== null); ?>><?= esc($form['madeToOrderNote']); ?></textarea>
+                        <small class="form-hint" id="orders-madeToOrderNote-hint"><?= lang('Orders.settings.hints.madeToOrderNote'); ?></small>
+                        <?php if ($noteError !== null): ?>
+                            <div class="invalid-feedback d-block" id="orders-madeToOrderNote-error"><?= esc($noteError); ?></div>
                         <?php endif; ?>
                     </div>
                 </div>
