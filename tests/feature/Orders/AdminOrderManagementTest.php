@@ -7,6 +7,7 @@ namespace Tests\Feature\Orders;
 use CodeIgniter\Config\Services;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Test\TestResponse;
+use IgniterShop\Core\Libraries\CountryNames;
 use IgniterShop\Orders\Entities\Order;
 use IgniterShop\Orders\Enums\PaymentStatus;
 use IgniterShop\Orders\Enums\Status;
@@ -19,6 +20,7 @@ use IgniterShop\Testing\AdminFeatureTestCase;
 use IgniterShop\Testing\Cart\CartFixtures;
 use IgniterShop\Testing\Orders\OrderFixtures;
 use IgniterShop\Testing\Orders\SignsUrls;
+use Locale;
 
 /**
  * Notes, timeline, packing slips, pick list, bulk status changes and the
@@ -143,6 +145,15 @@ final class AdminOrderManagementTest extends AdminFeatureTestCase
         $result->assertSee('data-packing-slip="' . $second->number . '"');
         $result->assertSee('Demo Shop Ltd');
         $result->assertSee('Main Street 1');
+        $country = CountryNames::name('SK', service('request')->getLocale());
+        $result->assertSee($country);
+
+        if (class_exists(Locale::class)) {
+            $this->assertNotSame('SK', $country);
+            // The bare code is not printed as a line of its own, neither for the seller nor for the recipient
+            $this->assertDoesNotMatchRegularExpression('/^\s*SK\s*$/m', strip_tags(str_replace('<br>', "\n", (string) $result->getBody())));
+        }
+
         $result->assertSee('print.css');
         $result->assertDontSee('admin-toasts');
     }
