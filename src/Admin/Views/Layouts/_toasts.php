@@ -1,15 +1,17 @@
 <?php
 
 /**
- * Flash messages of the last redirect as toasts in the corner. A success
- * hides itself after a while (admin.js), an error stays until closed. The
+ * Flash messages of the last redirect as toasts in the top right corner. A
+ * success or an info hides itself after a while (admin.js; it waits while the
+ * pointer or the focus is on it), an error stays until closed. Without
+ * JavaScript they are plain markup and stay visible. The
  * template is the toast admin-feedback.js adds when an htmx request fails.
  *
- * @var array{success: array<array-key, string>, danger: array<array-key, string>} $adminToasts
+ * @var array{success: array<array-key, string>, info: array<array-key, string>, danger: array<array-key, string>} $adminToasts
  */
-$icons = ['success' => 'circle-check', 'danger' => 'alert-circle'];
+$icons = ['success' => 'circle-check', 'info' => 'info-circle', 'danger' => 'alert-circle'];
 ?>
-<div class="toast-container admin-toasts position-fixed bottom-0 end-0 p-3" id="admin-toasts">
+<div class="toast-container admin-toasts position-fixed end-0 p-3" id="admin-toasts">
     <?php foreach ($adminToasts as $type => $messages): ?>
         <?php foreach ($messages as $message): ?>
             <div class="toast show border-<?= $type; ?>" <?= $type === 'danger' ? 'role="alert" aria-live="assertive"' : 'role="status" aria-live="polite" data-autohide="6000"'; ?> aria-atomic="true">

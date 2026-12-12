@@ -8,10 +8,10 @@
  * (Security::$regenerate), so without it the next form on the page would
  * fail.
  *
- * @var 'danger'|'success' $type
+ * @var 'danger'|'info'|'success' $type
  * @var string             $message
  */
-$icon = $type === 'danger' ? 'alert-circle' : 'circle-check';
+$icon = ['success' => 'circle-check', 'info' => 'info-circle', 'danger' => 'alert-circle'][$type];
 ?>
 <div hx-swap-oob="beforeend:#admin-toasts">
     <div class="toast show border-<?= $type; ?>" <?= $type === 'danger' ? 'role="alert" aria-live="assertive"' : 'role="status" aria-live="polite" data-autohide="3000"'; ?> aria-atomic="true">

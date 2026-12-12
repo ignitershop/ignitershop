@@ -218,13 +218,38 @@ html:not([data-bs-sidebar^="folded"]) .sidebar-tooltip {
 }
 
 /* Flash messages */
+/* Top right, below the sticky top bar; the full width on a phone. Over the
+   page, so a long page shows the result without scrolling. */
 .admin-toasts {
+    top: 4rem;
     z-index: 1090;
+}
+
+@media (max-width: 575.98px) {
+    .admin-toasts {
+        left: 0;
+    }
+
+    .admin-toasts .toast {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .admin-toasts .toast {
+        animation: admin-toast-in .2s ease-out;
+    }
+}
+
+@keyframes admin-toast-in {
+    from { opacity: 0; transform: translateY(-.5rem); }
 }
 
 .admin-toasts .toast {
     width: 22rem;
     max-width: calc(100vw - 2rem);
+    /* Opaque, as it lies over the page content */
+    background: var(--tblr-bg-surface);
 }
 
 .admin-toasts .toast + .toast {

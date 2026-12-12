@@ -88,6 +88,51 @@ final class AdminLayoutTest extends AdminFeatureTestCase
         $this->assertStringNotContainsString('role="alert"', $this->toasts($result));
     }
 
+    public function testAnInfoIsAToastThatHidesItself(): void
+    {
+        $result = $this->actingAs($this->admin())->withSession(['info' => 'Čaká na platbu'])->get('admin');
+
+        $this->assertMatchesRegularExpression('#<div class="toast show border-info" role="status" aria-live="polite" data-autohide="\d+"#', (string) $result->response()->getBody());
+        $result->assertSee('Čaká na platbu');
+        $this->assertStringNotContainsString('role="alert"', $this->toasts($result));
+    }
+
+    public function testEveryToastHasACloseButtonAndAnErrorStaysUntilClosed(): void
+    {
+        $result = $this->actingAs($this->admin())
+            ->withSession(['message' => 'Uložené', 'info' => 'Poznámka', 'error' => 'Zlyhalo'])
+            ->get('admin');
+        $toasts = $this->toasts($result);
+
+        $this->assertSame(3, substr_count($toasts, 'data-bs-dismiss="toast"'));
+        $this->assertSame(3, substr_count($toasts, 'aria-label="' . esc(lang('App.admin.close'), 'attr') . '"'));
+        $this->assertSame(1, preg_match('#<div class="toast show border-danger" role="alert" aria-live="assertive" aria-atomic="true">#', $toasts));
+        $this->assertSame(2, substr_count($toasts, 'data-autohide='));
+        $this->assertStringContainsString('Zlyhalo', $toasts);
+    }
+
+    public function testTheToastsSitInTheTopCornerAndNotInTheBottomOne(): void
+    {
+        $result = $this->actingAs($this->admin())->withSession(['message' => 'Uložené'])->get('admin');
+        $body   = (string) $result->response()->getBody();
+
+        $this->assertMatchesRegularExpression('#<div class="toast-container admin-toasts position-fixed end-0 p-3" id="admin-toasts">#', $body);
+        $this->assertStringNotContainsString('bottom-0', $this->toastContainerTag($body));
+    }
+
+    public function testAnHtmxAnswerAddsAnInfoToastToTheContainer(): void
+    {
+        $html = view('IgniterShop\Core\Views\Layouts\Admin\_htmx_feedback', ['type' => 'info', 'message' => 'Hotovo']);
+
+        $this->assertStringContainsString('hx-swap-oob="beforeend:#admin-toasts"', $html);
+        $this->assertMatchesRegularExpression('#<div class="toast show border-info" role="status" aria-live="polite" data-autohide="\d+"#', $html);
+        $this->assertStringContainsString('data-bs-dismiss="toast"', $html);
+
+        $error = view('IgniterShop\Core\Views\Layouts\Admin\_htmx_feedback', ['type' => 'danger', 'message' => 'Zlyhalo']);
+        $this->assertStringContainsString('role="alert"', $error);
+        $this->assertStringNotContainsString('data-autohide', $error);
+    }
+
     public function testAFormShowingItsOwnErrorsGetsNoErrorToast(): void
     {
         // The staff form marks the invalid field itself
@@ -325,6 +370,13 @@ final class AdminLayoutTest extends AdminFeatureTestCase
     public function testTheThemeCssNeedsAnAdmin(): void
     {
         $this->get('admin/theme.css')->assertRedirect();
+    }
+
+    private function toastContainerTag(string $body): string
+    {
+        $this->assertSame(1, preg_match('#<div class="toast-container[^>]*>#', $body, $tag));
+
+        return $tag[0];
     }
 
     /**

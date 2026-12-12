@@ -128,6 +128,34 @@
         store('tabler-sidebar', folded ? 'folded' : 'default');
     });
 
+    const autohide = (toast) => {
+        if (toast.hasAttribute('data-autohide-armed')) {
+            return;
+        }
+
+        toast.setAttribute('data-autohide-armed', '');
+
+        const delay = Number(toast.getAttribute('data-autohide')) || 5000;
+        let timer = null;
+
+        const start = () => {
+            window.clearTimeout(timer);
+            timer = window.setTimeout(() => toast.remove(), delay);
+        };
+        const pause = () => window.clearTimeout(timer);
+        const resume = () => {
+            if (!toast.matches(':hover') && !toast.contains(document.activeElement)) {
+                start();
+            }
+        };
+
+        toast.addEventListener('mouseenter', pause);
+        toast.addEventListener('focusin', pause);
+        toast.addEventListener('mouseleave', resume);
+        toast.addEventListener('focusout', () => window.setTimeout(resume, 0));
+        start();
+    };
+
     const enhance = (element) => {
         // Names of the menu entries while the folded sidebar shows only icons
         if (window.tabler && window.tabler.Tooltip) {
@@ -136,14 +164,13 @@
             });
         }
 
-        // Flash messages: a success hides itself, an error stays until closed.
-        // An htmx answer adds the toast itself (_htmx_feedback), so the
-        // element may be the toast.
+        // Flash messages: a success or an info hides itself, an error stays
+        // until closed. The timer waits while the pointer or the focus is on
+        // the toast. An htmx answer adds the toast itself (_htmx_feedback), so
+        // the element may be the toast.
         const toasts = element.matches('.toast[data-autohide]') ? [element] : element.querySelectorAll('.toast[data-autohide]');
 
-        toasts.forEach((toast) => {
-            window.setTimeout(() => toast.remove(), Number(toast.getAttribute('data-autohide')) || 5000);
-        });
+        toasts.forEach(autohide);
     };
 
     if (window.htmx) {
