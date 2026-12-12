@@ -102,6 +102,7 @@ Entities are in `IgniterShop\Returns\Entities`, the status enums in `IgniterShop
 | Event | Arguments | When | Listeners in the platform |
 |---|---|---|---|
 | `account.deleted` | `int $userId` | A user account was deleted and its customer records anonymised, by the customer or by staff (GDPR erasure; `AccountDeletion::delete()`). | Audit: `user.deleted`, without a user when customers delete their own account |
+| `user.pruned` | `int $userId` | An account that was never activated was deleted by `users:prune-inactive`. | Audit: `user.pruned`, without a user |
 | `customer.updated` | `int $customerId`, `array $before`, `array $after` | A customer's details were saved (`CustomerService::updateDetails()`, the admin edit); `$before` and `$after` hold `CustomerService::EDITABLE_FIELDS`. | Audit: which fields changed, never their values |
 | `customer.exported` | `int $customerId` | Staff downloaded a customer's personal data export (`PersonalDataExport::buildForStaff()`; the customer's own download fires nothing). | Audit |
 | `customer.erased` | `int $customerId`, `string $email` | A customer record was anonymised (`CustomerService::anonymise()`, by any path), inside its transaction; `$email` is the former address, lower-cased. Listeners erase what their domain keeps about the person. | Cart: clears e-mail, consent and addresses on the carts; Reviews: anonymises the author, drops the IP and photos |

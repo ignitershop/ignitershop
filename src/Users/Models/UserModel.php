@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace IgniterShop\Users\Models;
 
+use CodeIgniter\Database\BaseBuilder;
+use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Shield\Authentication\Authenticators\Session;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Models\UserModel as ShieldUserModel;
 use Faker\Generator;
 use IgniterShop\Core\Config\Dev;
+use IgniterShop\Users\Config\AuthGroups;
 
 class UserModel extends ShieldUserModel
 {
@@ -104,5 +107,110 @@ class UserModel extends ShieldUserModel
             ->orWhere($this->table . '.status !=', 'banned')
             ->groupEnd()
             ->countAllResults();
+    }
+
+    /**
+     * Ids of accounts that were never activated and were created before the
+     * cutoff, in id order. Staff accounts and accounts with an order are
+     * left out. Soft-deleted accounts are included: they are deleted for
+     * good like the others, as nothing else would remove them.
+     *
+     * @return list<int>
+     */
+    public function findInactiveIds(string $cutoff): array
+    {
+        $rows = $this->inactive()
+            ->select('id')
+            ->where('created_at <', $cutoff)
+            ->orderBy('id')
+            ->get()
+            ->getResultArray();
+
+        return array_map(static fn (array $row): int => (int) $row['id'], $rows);
+    }
+
+    /**
+     * Deletes the accounts for good, with their identities and groups
+     * (foreign keys) and their login records, in chunks. Each delete checks
+     * again that the account is still not activated, not staff and without
+     * an order, so one that changed since findInactiveIds() stays. Returns
+     * the ids deleted.
+     *
+     * @param list<int> $ids
+     *
+     * @return list<int>
+     */
+    public function deleteInactive(array $ids, int $chunk = 500): array
+    {
+        $deleted = [];
+
+        foreach (array_chunk($ids, max(1, $chunk)) as $part) {
+            $emails = $this->emailsOf($part);
+
+            $this->inactive()->whereIn('id', $part)->delete();
+
+            $left = array_map(
+                static fn (array $row): int => (int) $row['id'],
+                $this->builder()->select('id')->whereIn('id', $part)->get()->getResultArray(),
+            );
+            $gone = array_values(array_diff($part, $left));
+
+            if ($gone === []) {
+                continue;
+            }
+
+            $logins     = $this->db->table($this->tables['logins'])->whereIn('user_id', $gone);
+            $goneEmails = array_values(array_intersect_key($emails, array_flip($gone)));
+
+            if ($goneEmails !== []) {
+                $logins->orWhereIn('identifier', $goneEmails);
+            }
+
+            $logins->delete();
+
+            $deleted = [...$deleted, ...$gone];
+        }
+
+        return $deleted;
+    }
+
+    /**
+     * Accounts never activated, other than staff and accounts with an order.
+     *
+     * @return BaseBuilder<BaseConnection<object|resource, object|resource>>
+     */
+    private function inactive(): BaseBuilder
+    {
+        $groupsUsers = $this->tables['groups_users'];
+
+        return $this->db->table($this->table)
+            ->where('active', 0)
+            ->whereNotIn('id', static fn (BaseBuilder $staff): BaseBuilder => $staff->select('user_id')->from($groupsUsers)->whereIn('group', AuthGroups::STAFF_GROUPS))
+            ->whereNotIn('id', static fn (BaseBuilder $orders): BaseBuilder => $orders->select('user_id')->from('orders')->where('user_id IS NOT NULL'));
+    }
+
+    /**
+     * The e-mail addresses of the users, by user id.
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, string>
+     */
+    private function emailsOf(array $ids): array
+    {
+        $rows = $this->db->table($this->tables['identities'])
+            ->select('user_id, secret')
+            ->whereIn('user_id', $ids)
+            ->where('type', Session::ID_TYPE_EMAIL_PASSWORD)
+            ->get()
+            ->getResultArray();
+
+        $emails = [];
+
+        foreach ($rows as $row) {
+            $emails[(int) $row['user_id']] = (string) $row['secret'];
+        }
+
+        return $emails;
     }
 }

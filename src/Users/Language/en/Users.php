@@ -25,6 +25,13 @@ return [
         'expired'         => 'The code is no longer valid. A new one is on its way to your e-mail; if it does not arrive, reload this page in a few minutes.',
         'tooManyAttempts' => 'Too many wrong codes. A new one is on its way to your e-mail; if it does not arrive, reload this page in a few minutes.',
     ],
+    'prune' => [
+        'failed'      => 'The accounts could not be deleted; nothing was changed.',
+        'off'         => 'Pruning accounts that were never activated is off (Auth::$inactiveAccountDays).',
+        'dryRun'      => 'Accounts that would be deleted: {0} (never activated, registered more than {1} days ago).',
+        'done'        => 'Accounts deleted: {0} (never activated, registered more than {1} days ago).',
+        'invalidDays' => 'The number of days must be a whole number above 0.',
+    ],
     'password' => [
         'title'  => 'Set your password',
         'intro'  => 'Choose a new password before you continue.',
