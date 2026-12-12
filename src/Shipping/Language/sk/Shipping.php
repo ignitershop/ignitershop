@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'free'          => 'Zadarmo',
+    'free'          => 'zadarmo',
     'invalidDriver' => 'Typ dopravy „{0}“ nie je k dispozícii.',
     'drivers'       => [
         'flatRate' => 'Pevná cena (kuriér)',
