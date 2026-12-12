@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 return [
-    'admin' => [
+    'staffAccount' => 'Staff accounts have no customer account. This is your profile; to shop, use a separate customer account with another e-mail.',
+    'admin'        => [
         'close'         => 'Close',
         'logout'        => 'Log out',
         'confirmTitle'  => 'Are you sure?',

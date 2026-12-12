@@ -13,6 +13,7 @@ use IgniterShop\Core\Filters\ForcePasswordReset;
 use IgniterShop\Core\Filters\PermissionsPolicy;
 use IgniterShop\Core\Filters\PostFormHoneypot;
 use IgniterShop\Core\Filters\SameOriginRequest;
+use IgniterShop\Core\Filters\StaffAccountRedirect;
 use IgniterShop\Core\Filters\UrlLocale;
 use IgniterShop\Core\Libraries\OrderedList;
 use IgniterShop\Core\Libraries\ShopLocales;
@@ -80,6 +81,8 @@ final class Registrar
                 'auth-throttle' => AuthThrottle::class,
                 // Refuses GET actions started from another site (see the class)
                 'same-origin' => SameOriginRequest::class,
+                // Staff have no customer account: account* leads to their admin profile
+                'staff-account' => StaffAccountRedirect::class,
             ],
             'globals' => [
                 // A storefront has forms everywhere, so CSRF is global rather
@@ -122,6 +125,9 @@ final class Registrar
                 // to password/set (outside these paths, so it cannot loop)
                 'password-reset' => [
                     'before' => ['admin*', ...self::localised('account*')],
+                ],
+                'staff-account' => [
+                    'before' => self::localised('account*'),
                 ],
             ],
         ];

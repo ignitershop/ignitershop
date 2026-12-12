@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Account;
+
+use CodeIgniter\Shield\Entities\User;
+use IgniterShop\Testing\AdminFeatureTestCase;
+use IgniterShop\Users\Models\UserModel;
+
+/**
+ * Staff have no customer account: its pages lead to the admin profile,
+ * and the storefront menus offer the admin and the profile instead.
+ *
+ * @internal
+ */
+final class StaffAccountTest extends AdminFeatureTestCase
+{
+    public function testAccountPagesSendStaffToTheirProfile(): void
+    {
+        foreach (['admin', 'superadmin'] as $group) {
+            $user = $this->userInGroup($group);
+
+            foreach (['account', 'account/profile', 'account/orders', 'account/addresses', 'account/privacy', 'account/wishlist'] as $path) {
+                $result = $this->actingAs($user)->get($path);
+
+                $result->assertRedirectTo(url_to('admin-profile'));
+                $this->assertSame(lang('App.staffAccount'), session()->getFlashdata('message'), $path);
+            }
+
+            $this->postAs($user, 'account/profile/password', ['current_password' => 'x'])->assertRedirectTo(url_to('admin-profile'));
+        }
+    }
+
+    public function testCustomersKeepTheirAccount(): void
+    {
+        $users = model(UserModel::class);
+        $users->save(new User(['email' => 'jana@example.com', 'password' => 'Trieda-Lipa-4821', 'active' => true]));
+        /** @var User $customer */
+        $customer = $users->findById($users->getInsertID());
+        $customer->addGroup('customer');
+
+        $result = $this->actingAs($customer)->get('account/privacy');
+
+        $result->assertOK();
+        $this->assertNull($result->getRedirectUrl());
+    }
+
+    public function testStorefrontMenusOfStaffLeadToTheAdminAndTheProfile(): void
+    {
+        $body = (string) $this->actingAs($this->userInGroup('admin'))->get('/')->response()->getBody();
+
+        $this->assertStringContainsString('href="' . esc(url_to('admin-profile')) . '"', $body);
+        $this->assertStringContainsString('href="' . esc(url_to('admin-dashboard')) . '"', $body);
+        $this->assertStringContainsString(lang('Shop.nav.myProfile'), $body);
+        $this->assertStringNotContainsString('href="' . esc(url_to('account')) . '"', $body);
+        $this->assertStringNotContainsString('href="' . esc(url_to('account-orders')) . '"', $body);
+        $this->assertStringContainsString(lang('Shop.nav.logout'), $body);
+    }
+
+    public function testStorefrontMenusOfCustomersAreUnchanged(): void
+    {
+        $body = (string) $this->actingAs($this->userInGroup('customer'))->get('/')->response()->getBody();
+
+        $this->assertStringContainsString('href="' . esc(url_to('account')) . '"', $body);
+        $this->assertStringNotContainsString('href="' . esc(url_to('admin-profile')) . '"', $body);
+    }
+}

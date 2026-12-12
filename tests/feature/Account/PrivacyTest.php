@@ -185,17 +185,11 @@ final class PrivacyTest extends DatabaseTestCase
     {
         $this->user->addGroup('superadmin');
 
-        $page = $this->get('account/privacy');
-        $page->assertOK();
-        $page->assertSee(lang('Account.delete.staff'));
-        $page->assertDontSee(url_to('account-delete-confirm'));
-
-        $this->get('account/privacy/delete')->assertRedirectTo(url_to('account-privacy'));
-        $this->assertSame(lang('Account.delete.staff'), session()->getFlashdata('error'));
-
+        // Account pages lead staff to their admin profile
+        $this->get('account/privacy')->assertRedirectTo(url_to('admin-profile'));
+        $this->get('account/privacy/delete')->assertRedirectTo(url_to('admin-profile'));
         $this->post('account/privacy/delete', $this->withCsrf(['password' => $this->password, 'confirm' => '1']))
-            ->assertRedirectTo(url_to('account-privacy'));
-        $this->assertSame(lang('Account.delete.staff'), session()->getFlashdata('error'));
+            ->assertRedirectTo(url_to('admin-profile'));
 
         $this->assertTrue(auth()->loggedIn());
         $this->seeInDatabase('users', ['id' => $this->user->id]);

@@ -49,8 +49,15 @@ final class Header
         );
 
         $accountLinks = [];
+        $isStaff      = $user !== null && $user->can('admin.access');
 
-        if ($user !== null) {
+        if ($isStaff) {
+            // Staff have no customer account (no orders, no wishlist): the admin and their profile there
+            $accountLinks = [
+                ['label' => lang('Shop.nav.admin'), 'url' => url_to('admin-dashboard')],
+                ['label' => lang('Shop.nav.myProfile'), 'url' => url_to('admin-profile')],
+            ];
+        } elseif ($user !== null) {
             // A route (wishlist) may be missing: route_to() then returns false
             foreach (['account' => 'myAccount', 'account-orders' => 'orders', 'wishlist' => 'wishlist'] as $route => $label) {
                 if (is_string(route_to($route))) {
@@ -70,7 +77,7 @@ final class Header
             'checkout'     => self::isCheckout(),
             'loggedIn'     => $user !== null,
             'userName'     => $user === null ? null : ($user->email ?? $user->username),
-            'canAdmin'     => $user !== null && $user->can('admin.access'),
+            'canAdmin'     => false, // staff get the admin link among the account links
             'accountLinks' => $accountLinks,
             'languages'    => (new LanguageSwitcher())->links(),
         ], ['saveData' => false]);

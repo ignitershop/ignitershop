@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 return [
-    'admin' => [
+    'staffAccount' => 'Účty zamestnancov nemajú zákaznícky účet. Toto je váš profil; ak chcete nakupovať, použite samostatný zákaznícky účet s iným e-mailom.',
+    'admin'        => [
         'close'         => 'Zavrieť',
         'logout'        => 'Odhlásiť sa',
         'confirmTitle'  => 'Naozaj?',
