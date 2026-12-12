@@ -128,7 +128,7 @@ final class ActivationPasswordTest extends DatabaseTestCase
     }
 
     /**
-     * @param array<mixed> $session
+     * @param array<array-key, mixed> $session
      */
     private function register(array &$session): void
     {
@@ -142,7 +142,7 @@ final class ActivationPasswordTest extends DatabaseTestCase
     }
 
     /**
-     * @param array<mixed> $session
+     * @param array<array-key, mixed> $session
      */
     private function getIn(array &$session, string $uri): TestResponse
     {
@@ -157,8 +157,8 @@ final class ActivationPasswordTest extends DatabaseTestCase
     /**
      * Posts a form with the CSRF token it would carry.
      *
-     * @param array<mixed> $session
-     * @param array<string, mixed> $data
+     * @param array<array-key, mixed> $session
+     * @param array<string, mixed>    $data
      */
     private function postIn(array &$session, string $uri, array $data): TestResponse
     {
@@ -176,7 +176,7 @@ final class ActivationPasswordTest extends DatabaseTestCase
     }
 
     /**
-     * @param array<mixed> $session
+     * @param array<array-key, mixed> $session
      */
     private function loggedIn(array $session): bool
     {
