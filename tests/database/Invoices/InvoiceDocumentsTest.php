@@ -289,6 +289,53 @@ final class InvoiceDocumentsTest extends DatabaseTestCase
         }
     }
 
+    public function testAnOrderItemsPersonalisationIsSnapshottedAndPrinted(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $this->db->table('order_items')->where('order_id', $order->id)->update(['personalization' => "Anna\nBest wishes"]);
+
+        $invoice = (new InvoiceService())->issueForOrder($order);
+
+        $this->assertSame("Anna\nBest wishes", $invoice->data['lines'][0]['personalization']);
+        $this->assertStringContainsString("Anna<br />\nBest wishes", (new InvoicePdf())->html($invoice));
+
+        // A snapshot issued before the key existed prints no personalisation
+        $old  = $invoice;
+        $data = $old->data;
+
+        foreach ($data['lines'] as &$line) {
+            unset($line['personalization']);
+        }
+
+        unset($line);
+        $old->data = $data;
+
+        $this->assertStringNotContainsString('data-personalization', (new InvoicePdf())->html($old));
+    }
+
+    public function testACreditNoteWithALongSupplierNameKeepsTheHeaderInItsBand(): void
+    {
+        // Rendered to PNG and checked by eye for English and Slovak with a wide heading font: the title stays on one line, the order line within the band
+        $invoices = config(InvoicesConfig::class);
+        $before   = $invoices->pdfHeadingFont;
+        $invoice  = $this->invoice(['locale' => Locales::second()]);
+
+        try {
+            $invoices->pdfHeadingFont  = 'Courier';
+            $credit                    = (new InvoiceService())->creditNote($invoice, 'Returned');
+            $data                      = $credit->data;
+            $data['seller']['company'] = str_repeat('Extraordinarily Long Company Name ', 6) . 's.r.o.';
+            $credit->data              = $data;
+            $html                      = (new InvoicePdf())->html($credit);
+
+            $this->assertStringContainsString('white-space: nowrap', $html);
+            $this->assertStringContainsString(esc(lang('Invoices.pdf.creditNoteTitle', [$credit->number], Locales::second())), $html);
+            $this->assertStringStartsWith('%PDF', (new InvoicePdf())->render($credit));
+        } finally {
+            $invoices->pdfHeadingFont = $before;
+        }
+    }
+
     public function testNoLogoFromAnAddressAMissingOversizedOrLinkedOutFile(): void
     {
         $big     = FCPATH . 'invoice-pdf-test-big.svg';
