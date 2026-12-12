@@ -34,7 +34,7 @@ class PageController extends BaseController
         return view('IgniterShop\Pages\Views\Shop\page', [
             'page' => $page,
             // The Shop head partial writes the description, canonical URL, Open Graph and Twitter tags
-            'meta' => new PageMeta($page->documentTitle(), $page->description(), $canonical, socialTitle: $page->title),
+            'meta' => new PageMeta($page->documentTitle((string) setting('Shop.name'), $this->request->getLocale()), $page->description(), $canonical, socialTitle: $page->title),
         ]);
     }
 }
