@@ -104,8 +104,8 @@ final class Session extends ShieldSession
      * Shield's login link puts the user in the session here, not through
      * startLogin(), when a login action (the staff e-mail code) follows.
      * The session then gets the same fingerprint as a password login, or
-     * the next request would drop the pending login, and a new id when
-     * the pending login is new.
+     * the next request would drop the pending login, and a new id unless
+     * the session already held a valid pending login for this user.
      *
      * An expired staff login code left from an earlier login is removed
      * first, so it does not count as an open action.
@@ -128,7 +128,9 @@ final class Session extends ShieldSession
             ->groupEnd()
             ->delete();
 
-        $before     = parent::getSessionUserInfo();
+        // Checked first: a pending login whose fingerprint no longer matches
+        // is dropped here, so it counts as not pending and gets a new id
+        $before     = $this->getSessionUserInfo();
         $wasPending = isset($before['id'], $before['auth_action']) && (string) $before['id'] === (string) $userId;
 
         $checked             = $this->checkedUserId;

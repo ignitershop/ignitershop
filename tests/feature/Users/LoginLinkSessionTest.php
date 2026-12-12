@@ -16,6 +16,8 @@ use CodeIgniter\Test\TestResponse;
 use Config\Email;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Users\Authentication\ExpiringEmailActivator;
+use IgniterShop\Users\Authentication\Session as AppSession;
+use IgniterShop\Users\Authentication\StaffEmail2FA;
 use IgniterShop\Users\Models\UserModel;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -103,6 +105,31 @@ final class LoginLinkSessionTest extends DatabaseTestCase
         yield 'expired' => ['-1 minute'];
 
         yield 'without expiry' => [null];
+    }
+
+    public function testAnOutdatedPendingLoginIsNotTakenOver(): void
+    {
+        $admin = $this->user('admin');
+        $field = setting('Auth.sessionConfig')['field'];
+
+        // A pending login from before the password changed
+        $_SESSION[$field] = [
+            'id'                        => $admin->id,
+            'auth_action'               => StaffEmail2FA::class,
+            'auth_action_message'       => 'outdated',
+            AppSession::CREDENTIALS_KEY => hash('sha256', 'an old password hash|0'),
+        ];
+
+        $session = session();
+        $this->assertInstanceOf(MockSession::class, $session);
+        $session->didRegenerate = false;
+
+        $this->open($admin)->assertRedirectTo(url_to('auth-action-show'));
+
+        $this->assertTrue($session->didRegenerate);
+        $this->assertNotSame('outdated', $_SESSION[$field]['auth_action_message'] ?? null);
+        $this->assertNotSame(hash('sha256', 'an old password hash|0'), $_SESSION[$field][AppSession::CREDENTIALS_KEY] ?? null);
+        $this->assertTrue($this->auth()->isPending());
     }
 
     public function testAnAccountNotActivatedYetWaitsOnTheActivationPage(): void
