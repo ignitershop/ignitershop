@@ -30,6 +30,23 @@ final readonly class ReviewPhotoFiles
     }
 
     /**
+     * Writes a new photo's renditions where its review needs them: in the
+     * public folder for a published review, next to the original for one
+     * that waits for moderation, so they are never public before approval.
+     */
+    public function processor(bool $public): ImageProcessor
+    {
+        if ($public) {
+            return new ImageProcessor($this->config);
+        }
+
+        $config             = clone $this->config;
+        $config->publicPath = $this->config->originalsPath;
+
+        return new ImageProcessor($config);
+    }
+
+    /**
      * Moves the renditions into the public folder (the review is approved).
      */
     public function publish(ReviewPhoto $photo): void

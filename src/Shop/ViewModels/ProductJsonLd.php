@@ -23,10 +23,11 @@ final class ProductJsonLd
 
     /**
      * @param list<array<string, mixed>> $reviews schema.org Review objects, used only with a published rating
+     * @param string                     $country the seller's ISO country (SellerSettings::homeCountry()); without it no return policy is sent, as Google requires it
      *
      * @return array<string, mixed>
      */
-    public static function data(ProductView $product, string $url, string $brand, array $reviews = []): array
+    public static function data(ProductView $product, string $url, string $brand, array $reviews = [], string $country = ''): array
     {
         $data = [
             '@context' => 'https://schema.org',
@@ -75,6 +76,15 @@ final class ProductJsonLd
             if ($variant->gtin !== null && $variant->gtin !== '') {
                 $offers[array_key_last($offers)]['gtin'] = $variant->gtin;
             }
+
+            // The shop's general policy (Organization) does not apply to goods made to order
+            if ($product->isMadeToMeasure && $country !== '') {
+                $offers[array_key_last($offers)]['hasMerchantReturnPolicy'] = [
+                    '@type'                => 'MerchantReturnPolicy',
+                    'applicableCountry'    => $country,
+                    'returnPolicyCategory' => 'https://schema.org/MerchantReturnNotPermitted',
+                ];
+            }
         }
 
         $images = array_map(static fn (ImageView $image): string => $image->largest, $product->images);
@@ -108,9 +118,9 @@ final class ProductJsonLd
     /**
      * @param list<array<string, mixed>> $reviews see data()
      */
-    public static function encode(ProductView $product, string $url, string $brand, array $reviews = []): string
+    public static function encode(ProductView $product, string $url, string $brand, array $reviews = [], string $country = ''): string
     {
-        return json_encode(self::data($product, $url, $brand, $reviews), self::FLAGS);
+        return json_encode(self::data($product, $url, $brand, $reviews, $country), self::FLAGS);
     }
 
     /**

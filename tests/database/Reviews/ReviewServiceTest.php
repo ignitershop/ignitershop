@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Database\Reviews;
 
 use CodeIgniter\Config\Factories;
+use CodeIgniter\Database\Query;
 use CodeIgniter\Events\Events;
 use CodeIgniter\I18n\Time;
 use IgniterShop\Customers\Services\CustomerService;
@@ -197,6 +198,37 @@ final class ReviewServiceTest extends DatabaseTestCase
             $this->assertSame($public, $this->filesIn($fixtures, 'public'));
             $this->assertNull($review->rejected_at);
         } finally {
+            $fixtures->cleanUp();
+        }
+    }
+
+    public function testAPendingReviewsPhotosAreNeverWrittenToThePublicFolder(): void
+    {
+        $fixtures = $this->photoStorage();
+        $seen     = [];
+        // While the review is stored, after the photos are processed
+        $listener = function (Query $query) use ($fixtures, &$seen): void {
+            if (str_contains($query->getQuery(), 'review_photos') && str_starts_with(ltrim($query->getQuery()), 'INSERT')) {
+                $seen[] = $this->filesIn($fixtures, 'public');
+            }
+        };
+        Events::on('DBQuery', $listener);
+
+        try {
+            $order   = $this->orderOfTwo();
+            $service = new ReviewService();
+            $line    = $service->reviewable($order)[0];
+
+            $review = $service->submit($order, (int) $line['item']->id, $this->input(), null, [$fixtures->jpeg(1600, 1200, 'a.jpg')]);
+
+            $this->assertSame([[]], $seen);
+            $this->assertSame([], $this->filesIn($fixtures, 'public'));
+            $this->assertGreaterThan(1, count($this->filesIn($fixtures, 'originals')), 'The original and its renditions');
+
+            $service->approve($review);
+            $this->assertNotSame([], $this->filesIn($fixtures, 'public'));
+        } finally {
+            Events::removeListener('DBQuery', $listener);
             $fixtures->cleanUp();
         }
     }

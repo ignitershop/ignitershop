@@ -43,6 +43,19 @@ final readonly class ComplaintPhotos
     }
 
     /**
+     * The checks of store() that need no decoding: size, type from the
+     * content and dimensions from the header.
+     *
+     * @param string $file a readable file, e.g. UploadedFile::getTempName() after isValid()
+     *
+     * @throws ReturnsException when the file is refused
+     */
+    public function check(string $file): void
+    {
+        $this->inspect($file);
+    }
+
+    /**
      * Checks and stores an uploaded photo.
      *
      * @param string $file a readable file, e.g. UploadedFile::getTempName() after isValid()

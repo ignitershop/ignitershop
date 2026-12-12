@@ -11,6 +11,7 @@ use IgniterShop\Orders\Config\SalesStats;
 use IgniterShop\Orders\Entities\Order;
 use IgniterShop\Orders\Enums\PaymentStatus;
 use IgniterShop\Orders\Enums\Status;
+use IgniterShop\Payments\Services\PaymentService;
 
 /**
  * Orders are written by OrderPlacementService and OrderStatus only; this
@@ -84,6 +85,7 @@ class OrderModel extends Model
      * leaves it as it is.
      *
      * @param list<string> $bankTransferMethods payment method codes paid by bank transfer (SalesStats)
+     * @param list<string> $prepaidMethods      payment method codes that must be paid before shipping (PaymentService::prepaymentCodes())
      *
      * @template T of BaseBuilder
      *
@@ -91,14 +93,34 @@ class OrderModel extends Model
      *
      * @return T
      */
-    public static function quickFilter(BaseBuilder $builder, string $name, array $bankTransferMethods): BaseBuilder
+    public static function quickFilter(BaseBuilder $builder, string $name, array $bankTransferMethods, array $prepaidMethods): BaseBuilder
     {
         return match ($name) {
-            'toProcess' => $builder->where('orders.status', Status::Pending->value),
-            'toShip'    => self::toShip($builder, $bankTransferMethods),
+            'toProcess' => self::toProcess($builder, $prepaidMethods),
+            'toShip'    => self::toShip($builder, $prepaidMethods),
             'unpaid'    => self::unpaidTransfers($builder, $bankTransferMethods),
             default     => $builder,
         };
+    }
+
+    /**
+     * Pending orders to take on: all of them except a prepaid order whose
+     * payment is still pending. A failed payment stays in, so the staff can
+     * act on it.
+     *
+     * @param list<string> $prepaidMethods
+     *
+     * @template T of BaseBuilder
+     *
+     * @param T $builder
+     *
+     * @return T
+     */
+    public static function toProcess(BaseBuilder $builder, array $prepaidMethods): BaseBuilder
+    {
+        $builder->where('orders.status', Status::Pending->value);
+
+        return self::exceptUnpaidPrepaid($builder, $prepaidMethods, [PaymentStatus::Pending]);
     }
 
     /**
@@ -125,10 +147,11 @@ class OrderModel extends Model
     }
 
     /**
-     * Orders that can go out: pending or processing, and not waiting for a
-     * bank transfer (paid, or paid another way such as on delivery).
+     * Orders that can go out: pending or processing, and not a prepaid
+     * order whose payment is still pending or has failed (paid, authorized,
+     * or paid another way such as on delivery).
      *
-     * @param list<string> $bankTransferMethods
+     * @param list<string> $prepaidMethods
      *
      * @template T of BaseBuilder
      *
@@ -136,18 +159,11 @@ class OrderModel extends Model
      *
      * @return T
      */
-    public static function toShip(BaseBuilder $builder, array $bankTransferMethods): BaseBuilder
+    public static function toShip(BaseBuilder $builder, array $prepaidMethods): BaseBuilder
     {
         $builder->whereIn('orders.status', [Status::Pending->value, Status::Processing->value]);
 
-        if ($bankTransferMethods === []) {
-            return $builder;
-        }
-
-        return $builder->groupStart()
-            ->where('orders.payment_status', PaymentStatus::Paid->value)
-            ->orWhereNotIn('orders.payment_method_code', $bankTransferMethods)
-            ->groupEnd();
+        return self::exceptUnpaidPrepaid($builder, $prepaidMethods, [PaymentStatus::Pending, PaymentStatus::Failed]);
     }
 
     /**
@@ -178,13 +194,39 @@ class OrderModel extends Model
     public function quickFilterCounts(): array
     {
         $methods = config(SalesStats::class)->bankTransferMethods;
+        $prepaid = (new PaymentService())->prepaymentCodes();
         $counts  = [];
 
         foreach (self::QUICK_FILTERS as $name) {
-            $counts[$name] = self::quickFilter($this->db->table($this->table), $name, $methods)->countAllResults();
+            $counts[$name] = self::quickFilter($this->db->table($this->table), $name, $methods, $prepaid)->countAllResults();
         }
 
         return $counts;
+    }
+
+    /**
+     * Leaves out the orders of prepaid methods in one of the payment
+     * statuses.
+     *
+     * @param list<string>        $prepaidMethods
+     * @param list<PaymentStatus> $statuses
+     *
+     * @template T of BaseBuilder
+     *
+     * @param T $builder
+     *
+     * @return T
+     */
+    private static function exceptUnpaidPrepaid(BaseBuilder $builder, array $prepaidMethods, array $statuses): BaseBuilder
+    {
+        if ($prepaidMethods === []) {
+            return $builder;
+        }
+
+        return $builder->groupStart()
+            ->whereNotIn('orders.payment_method_code', $prepaidMethods)
+            ->orWhereNotIn('orders.payment_status', array_map(static fn (PaymentStatus $status): string => $status->value, $statuses))
+            ->groupEnd();
     }
 
     /**
@@ -193,7 +235,7 @@ class OrderModel extends Model
     private function applyFilters(array $filters): void
     {
         if (($filters['quick'] ?? '') !== '') {
-            self::quickFilter($this->builder(), $filters['quick'], config(SalesStats::class)->bankTransferMethods);
+            self::quickFilter($this->builder(), $filters['quick'], config(SalesStats::class)->bankTransferMethods, (new PaymentService())->prepaymentCodes());
         }
 
         if (($filters['status'] ?? '') !== '') {

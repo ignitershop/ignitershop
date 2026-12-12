@@ -16,6 +16,7 @@ use Config\Email;
 use IgniterShop\Orders\Entities\Order;
 use IgniterShop\Orders\Enums\Status;
 use IgniterShop\Orders\Libraries\OrderLinks;
+use IgniterShop\Orders\Services\OrderLinkRequests;
 use IgniterShop\Returns\Config\Returns as ReturnsConfig;
 use IgniterShop\Returns\Entities\Complaint;
 use IgniterShop\Returns\Entities\Withdrawal;
@@ -523,6 +524,41 @@ final class ReturnsPagesTest extends DatabaseTestCase
         $this->withSession();
         $this->expectException(PageNotFoundException::class);
         $this->get('withdrawal/' . $order->public_id);
+    }
+
+    public function testTheLookupMailsAnOrderOnlyOnceInTheCooldown(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+
+        for ($i = 0; $i < 3; $i++) {
+            $result = $this->postForm('withdrawal', ['number' => $order->number, 'email' => 'jana@example.com']);
+            $result->assertRedirectTo(url_to('withdrawal'));
+            $result->assertSessionHas('message', lang('Returns.linkSent'));
+        }
+
+        $this->assertSame([['kind' => 'withdrawal', 'id' => $order->id, 'mail' => ReturnsMailer::ACCESS]], $this->queuedJobs(ReturnsMailer::JOB));
+
+        // The other form has its own link and its own cooldown
+        $this->postForm('complaint', ['number' => $order->number, 'email' => 'jana@example.com'])->assertRedirectTo(url_to('complaint'));
+        $this->assertCount(2, $this->queuedJobs(ReturnsMailer::JOB));
+    }
+
+    public function testTheLookupCooldownIsSeparateFromTheExpiredLinkResend(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+
+        $this->postForm('withdrawal', ['number' => $order->number, 'email' => 'jana@example.com'])->assertRedirectTo(url_to('withdrawal'));
+        $this->assertCount(1, $this->queuedJobs(ReturnsMailer::JOB));
+
+        $requests = new OrderLinkRequests();
+        $this->assertFalse($requests->orderAllowed($order, 'withdrawal'));
+        // The expired order link can still be resent once, then waits too
+        $this->assertTrue($requests->orderAllowed($order));
+        $this->assertFalse($requests->orderAllowed($order));
+
+        // And a resent link does not use up the complaint lookup
+        $this->postForm('complaint', ['number' => $order->number, 'email' => 'jana@example.com'])->assertRedirectTo(url_to('complaint'));
+        $this->assertCount(2, $this->queuedJobs(ReturnsMailer::JOB));
     }
 
     public function testTheLookupAnswersTheSameWhenNothingMatches(): void
