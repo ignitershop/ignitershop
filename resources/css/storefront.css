@@ -400,7 +400,8 @@
        lists the items until it is wider than any screen (home.php), so the
        band is always full. --marquee-duration is set from the measured
        width (shop-ui.js) for a constant speed of about 50 px/s; the value
-       here is the fallback without JavaScript (a track of 2600 to 3500 px) */
+       here is the fallback without JavaScript: 60 s suits a track of about
+       3000 px, so a longer band is faster and a shorter one slower */
     .marquee {
         display: flex;
         overflow: hidden;
@@ -416,7 +417,8 @@
         animation: shop-marquee var(--marquee-duration, 60s) linear infinite;
     }
 
-    .marquee:hover .marquee-track {
+    .marquee:hover .marquee-track,
+    .marquee:focus-within .marquee-track {
         animation-play-state: paused;
     }
 

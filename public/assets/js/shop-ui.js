@@ -122,10 +122,13 @@ document.addEventListener('alpine:init', () => {
                 }
             };
 
-            update();
-
+            // observe() reports the size once at once, and again when the width
+            // changes (a breakpoint, or a web font replacing the fallback font),
+            // which retimes the running animation a little
             if ('ResizeObserver' in window) {
                 new ResizeObserver(update).observe(track);
+            } else {
+                update();
             }
         },
     }));

@@ -19,9 +19,10 @@ namespace IgniterShop\Shop\ViewModels;
 final class MarqueeBand
 {
     /**
-     * The width one track must reach, in pixels.
+     * The width one track must reach, in pixels: the band is full-bleed, so
+     * it must cover the widest screens (5120 CSS px) too.
      */
-    public const int MIN_WIDTH = 2560;
+    public const int MIN_WIDTH = 5120;
 
     /**
      * Average width of a bold uppercase letter with its spacing, in pixels at
@@ -42,16 +43,29 @@ final class MarqueeBand
      */
     public static function repeats(array $items): int
     {
-        $width = 0.0;
-
-        foreach ($items as $item) {
-            $width += mb_strlen($item['label']) * self::GLYPH_WIDTH + self::ITEM_EXTRA;
-        }
+        $width = self::width($items);
 
         if ($width <= 0.0) {
             return 1;
         }
 
         return max(1, (int) ceil(self::MIN_WIDTH / $width));
+    }
+
+    /**
+     * The estimated width of the items listed once, in pixels.
+     *
+     * @param list<array{label: string, url: string|null}> $items
+     */
+    public static function width(array $items): float
+    {
+        $width = 0.0;
+
+        foreach ($items as $item) {
+            $length = function_exists('grapheme_strlen') ? grapheme_strlen($item['label']) : false;
+            $width += ($length === false ? mb_strlen($item['label']) : $length) * self::GLYPH_WIDTH + self::ITEM_EXTRA;
+        }
+
+        return $width;
     }
 }
