@@ -147,11 +147,47 @@
         }
     };
 
+    // The banner is fixed to the bottom over the floating menu button of phones:
+    // its height goes to --consent-banner-h, which lifts the button above it
+    // (storefront.css). The property is removed when there is nothing to
+    // measure, so the stylesheet's estimate applies (no banner: no lift)
+    let bannerObserver = null;
+
+    const trackBanner = () => {
+        const root = document.documentElement;
+        const banner = document.querySelector('[data-consent-banner]');
+
+        if (bannerObserver) {
+            bannerObserver.disconnect();
+            bannerObserver = null;
+        }
+
+        if (!banner || typeof ResizeObserver === 'undefined') {
+            root.style.removeProperty('--consent-banner-h');
+
+            return;
+        }
+
+        let last = null;
+
+        bannerObserver = new ResizeObserver((entries) => {
+            const height = Math.round(entries[0]?.borderBoxSize?.[0]?.blockSize ?? banner.offsetHeight);
+
+            if (height !== last) {
+                last = height;
+                root.style.setProperty('--consent-banner-h', `${height}px`);
+            }
+        });
+        bannerObserver.observe(banner);
+    };
+
     document.addEventListener('DOMContentLoaded', apply);
+    document.addEventListener('DOMContentLoaded', trackBanner);
     // A boosted navigation brings a new #consent-state with the body
     document.addEventListener('htmx:afterSettle', (event) => {
         if (event.target === document.body) {
             apply();
+            trackBanner();
         }
     });
     document.addEventListener('htmx:pushedIntoHistory', pageView);

@@ -1098,6 +1098,25 @@ html:not([data-menu-open]) body:has(main :is(textarea, select, input:is([type="t
     display: none;
 }
 
+/*
+ * The consent banner (IgniterShop\Consent) is fixed to the bottom and not
+ * modal, so the floating menu button is lifted above it while it is shown.
+ * consent.js sets --consent-banner-h on <html> to the banner's height (a
+ * ResizeObserver) and removes it when the banner is gone. While the banner
+ * is on the page and the property is not set (no JavaScript), the button is
+ * lifted by an estimate, --consent-banner-guess. The lift is capped so the
+ * button stays on screen in landscape. Unlayered, like the rule above, to win
+ * over the button's own `bottom-*` utility (which stays as the fallback for a
+ * stylesheet built without this rule).
+ */
+body:has([data-consent-banner]) {
+    --consent-banner-guess: 11rem;
+}
+
+[data-menu-button] {
+    bottom: min(calc(1rem + env(safe-area-inset-bottom) + var(--consent-banner-h, var(--consent-banner-guess, 0px))), calc(100dvh - 4.5rem));
+}
+
 /* The full-screen menu of small screens (IgniterShop\Shop\Views\Shop\_mobile_menu):
    the page behind stays put, the sheet and its entries slide in. */
 html[data-menu-open] {

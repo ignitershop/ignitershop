@@ -57,8 +57,9 @@ final class StyleSrcAttrTest extends CIUnitTestCase
         $config->styleSrc     = 'self';
         $config->styleSrcAttr = Registrar::styleSrcAttr($environment);
         $csp                  = new ContentSecurityPolicy($config);
-        $response             = service('response');
-        $response->removeHeader('Content-Security-Policy');
+
+        // A fresh response: the shared one would carry this policy into later tests.
+        $response = service('response', null, false);
 
         $csp->getStyleNonce();
         $csp->finalize($response);

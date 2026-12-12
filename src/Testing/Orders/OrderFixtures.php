@@ -11,6 +11,7 @@ use IgniterShop\Cart\Services\CartService;
 use IgniterShop\Orders\Data\CheckoutData;
 use IgniterShop\Orders\Entities\Order;
 use IgniterShop\Orders\Services\OrderPlacementService;
+use IgniterShop\Testing\Payments\BankAccount;
 use Michalsn\CodeIgniterUuid\Uuid;
 
 /**
@@ -75,7 +76,7 @@ trait OrderFixtures
 
     /**
      * Places an order for the given lines (shop seeded, courier and bank
-     * transfer by default).
+     * transfer by default, with a sample IBAN when the shop has none).
      *
      * @param array<int, int>      $lines     variant id => quantity
      * @param array<string, mixed> $overrides CheckoutData arguments
@@ -114,6 +115,12 @@ trait OrderFixtures
             'ipAddress'          => '203.0.113.7',
             'locale'             => config('App')->defaultLocale,
         ], $overrides);
+
+        // Bank transfer is not offered without an IBAN, and a shop's config
+        // has none: give the test one unless the shop already has an account.
+        if ($arguments['paymentMethodCode'] === 'bank_transfer') {
+            BankAccount::ensure();
+        }
 
         return new CheckoutData(...$arguments);
     }
