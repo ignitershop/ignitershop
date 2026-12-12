@@ -949,7 +949,8 @@
         > input[type="checkbox"] {
             appearance: none;
             position: absolute;
-            top: 0.875rem;
+            /* Centred on the first line of the card, whatever its line-height */
+            top: calc(0.875rem + (1lh - 1.25rem) / 2);
             left: 1rem;
             display: grid;
             place-content: center;
