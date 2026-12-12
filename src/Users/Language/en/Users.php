@@ -11,8 +11,8 @@ return [
         'device'   => 'Device',
         'date'     => 'Date',
     ],
-    'magicLinkSent'     => 'If an account exists for this address, we have just sent it an e-mail with a login link. The link is valid for {0} minutes.',
-    'magicLinkMailBody' => 'Click the button below to log in. The link is valid for {0} minutes.',
+    'magicLinkSent'     => 'If an account exists for this address, we have just sent it an e-mail with a login link. The link is valid for {0, plural, one {# minute} other {# minutes}}.',
+    'magicLinkMailBody' => 'Click the button below to log in. The link is valid for {0, plural, one {# minute} other {# minutes}}.',
     'devLogin'          => [
         'title'      => 'Development: sign in as',
         'loggedInAs' => 'Signed in as {0}.',
@@ -113,7 +113,7 @@ return [
         'invite' => [
             'subject'  => 'Your invite to the {0} admin',
             'body'     => 'You have been invited to the {0} shop admin. Click the button below to log in and set your password.',
-            'validity' => 'The link is valid for {0} days and works only once.',
+            'validity' => 'The link is valid for {0, plural, one {# day} other {# days}} and works only once.',
             'button'   => 'Log in',
         ],
     ],

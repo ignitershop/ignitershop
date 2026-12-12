@@ -76,7 +76,7 @@ final class MagicLinkRequestTest extends DatabaseTestCase
         $known   = $this->request((string) $user->email);
         $unknown = $this->request('nobody-' . bin2hex(random_bytes(4)) . '@example.com');
 
-        $message = esc(lang('Users.magicLinkSent', [(int) setting('Auth.magicLinkLifetime') / 60]));
+        $message = esc(lang('Users.magicLinkSent', [(int) ceil(setting('Auth.magicLinkLifetime') / 60)]));
 
         foreach ([$known, $unknown] as $result) {
             $result->assertOK();
@@ -135,7 +135,7 @@ final class MagicLinkRequestTest extends DatabaseTestCase
     public function testASecondRequestWithinTheCooldownSendsNoMail(): void
     {
         $user    = $this->user('customer');
-        $message = esc(lang('Users.magicLinkSent', [(int) setting('Auth.magicLinkLifetime') / 60]));
+        $message = esc(lang('Users.magicLinkSent', [(int) ceil(setting('Auth.magicLinkLifetime') / 60)]));
 
         $this->request((string) $user->email)->assertSee($message);
         $link = $this->magicLink($user);
@@ -190,7 +190,7 @@ final class MagicLinkRequestTest extends DatabaseTestCase
         $result = $this->request((string) $user->email);
 
         $result->assertOK();
-        $result->assertSee(esc(lang('Users.magicLinkSent', [(int) setting('Auth.magicLinkLifetime') / 60])));
+        $result->assertSee(esc(lang('Users.magicLinkSent', [(int) ceil(setting('Auth.magicLinkLifetime') / 60)])));
         $this->assertSame([], $this->email->sent);
         $this->assertNull($this->magicLink($user));
     }

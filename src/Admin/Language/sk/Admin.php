@@ -28,7 +28,7 @@ return [
         'goTo'        => 'Prejsť na',
         'nothing'     => 'Nič sa nenašlo.',
         'noResults'   => 'Pre „{0}“ sa nič nenašlo.',
-        'tooShort'    => 'Zadajte aspoň {0} znaky.',
+        'tooShort'    => 'Zadajte aspoň {0, plural, one {# znak} few {# znaky} other {# znakov}}.',
         'showAll'     => 'Všetky výsledky pre „{0}“',
         'submit'      => 'Hľadať',
         'hintMove'    => 'presun',

@@ -139,7 +139,7 @@ return [
         'photoMissing'       => 'The file is empty.',
         'photoTooLarge'      => 'The photo may have at most {0} MB.',
         'photoType'          => 'The photo must be a JPEG, PNG or WebP.',
-        'photoDimensions'    => 'The photo may have at most {0} px per side and {1} megapixels.',
+        'photoDimensions'    => 'The photo may have at most {0} px per side and {1, plural, one {# megapixel} other {# megapixels}}.',
         'photoUnreadable'    => 'The photo could not be processed.',
         'photoTooMany'       => 'You can add at most {0, plural, one{# photo} other{# photos}}.',
     ],

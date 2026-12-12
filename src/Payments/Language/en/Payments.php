@@ -6,7 +6,7 @@ return [
     'invalidDriver' => 'Payment type "{0}" is not available.',
     'unknownMethod' => 'Payment method "{0}" does not exist or is not active.',
     'bankTransfer'  => [
-        'instructions' => 'Please pay the order total by bank transfer within {due_days} days. Quote the payment reference {reference} with it.',
+        'instructions' => 'Please pay the order total by bank transfer within {due_days, plural, one {# day} other {# days}}. Quote the payment reference {reference} with it.',
         'beneficiary'  => 'Beneficiary',
         'iban'         => 'IBAN',
         'bic'          => 'BIC (SWIFT)',
