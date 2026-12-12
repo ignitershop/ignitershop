@@ -121,19 +121,24 @@ $igIcon   = '<svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="current
     <?php endif; ?>
 
     <?php if ($home->band !== []): ?>
-        <nav class="marquee border-y-2 border-line py-3.5" aria-label="<?= esc(lang('Shop.home.categories'), 'attr'); ?>" data-home-band>
+        <?php // Each track lists the items until it is wider than any screen; the repeats and the second track are hidden from screen readers and the tab order ?>
+        <?php $bandRepeats = $home->bandRepeats(); ?>
+        <nav class="marquee border-y-2 border-line py-3.5" aria-label="<?= esc(lang('Shop.home.categories'), 'attr'); ?>" data-home-band x-data="marquee">
             <?php foreach ([false, true] as $copy): ?>
-                <ul class="marquee-track text-lg caps sm:text-2xl"<?= $copy ? ' aria-hidden="true"' : ''; ?>>
-                    <?php foreach ($home->band as $item): ?>
-                        <li class="whitespace-nowrap">
-                            <?php if ($item['url'] !== null): ?>
-                                <a href="<?= esc($item['url'], 'attr'); ?>" class="hover:text-accent-ink"<?= $copy ? ' tabindex="-1"' : ''; ?>><?= esc($item['label']); ?></a>
-                            <?php else: ?>
-                                <?= esc($item['label']); ?>
-                            <?php endif; ?>
-                        </li>
-                        <li aria-hidden="true" class="text-accent-ink">✦</li>
-                    <?php endforeach; ?>
+                <ul class="marquee-track text-lg caps sm:text-2xl"<?= $copy ? ' aria-hidden="true"' : ' x-ref="track"'; ?>>
+                    <?php for ($repeat = 0; $repeat < $bandRepeats; $repeat++): ?>
+                        <?php $hidden = $copy || $repeat > 0; ?>
+                        <?php foreach ($home->band as $item): ?>
+                            <li class="whitespace-nowrap<?= $repeat > 0 ? ' marquee-repeat' : ''; ?>"<?= $repeat > 0 ? ' aria-hidden="true"' : ''; ?>>
+                                <?php if ($item['url'] !== null): ?>
+                                    <a href="<?= esc($item['url'], 'attr'); ?>" class="hover:text-accent-ink"<?= $hidden ? ' tabindex="-1"' : ''; ?>><?= esc($item['label']); ?></a>
+                                <?php else: ?>
+                                    <?= esc($item['label']); ?>
+                                <?php endif; ?>
+                            </li>
+                            <li aria-hidden="true" class="text-accent-ink<?= $repeat > 0 ? ' marquee-repeat' : ''; ?>">✦</li>
+                        <?php endforeach; ?>
+                    <?php endfor; ?>
                 </ul>
             <?php endforeach; ?>
         </nav>

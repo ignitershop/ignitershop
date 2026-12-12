@@ -100,6 +100,39 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 
+    // The running band of the home page: the track is as long as the items
+    // make it (at least a wide screen), so the duration of one run comes from
+    // its measured width to keep the speed constant, whatever the number of
+    // items (--marquee-duration, read by shop-marquee in storefront.css).
+    window.Alpine.data('marquee', () => ({
+        speed: 50,
+
+        init() {
+            const track = this.$refs.track;
+
+            if (!track) {
+                return;
+            }
+
+            const update = () => {
+                const width = track.getBoundingClientRect().width;
+
+                if (width > 0) {
+                    this.$el.style.setProperty('--marquee-duration', `${(width / this.speed).toFixed(1)}s`);
+                }
+            };
+
+            // observe() reports the size once at once, and again when the width
+            // changes (a breakpoint, or a web font replacing the fallback font),
+            // which retimes the running animation a little
+            if ('ResizeObserver' in window) {
+                new ResizeObserver(update).observe(track);
+            } else {
+                update();
+            }
+        },
+    }));
+
     // heroSlides: the slideshow of the home page hero. One slide is shown
     // (data-active, faded by CSS). The active dot fills over data-interval
     // ms (a CSS animation) and its end moves to the next slide, so pausing
