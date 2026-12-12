@@ -128,6 +128,43 @@
         store('tabler-sidebar', folded ? 'folded' : 'default');
     });
 
+    // Focus on a toast that goes away returns to where it was before, or to
+    // the main content, so a keyboard user does not start from the top again.
+    let lastOutside = null;
+
+    document.addEventListener('focusin', (event) => {
+        if (event.target instanceof Element && !event.target.closest('.toast')) {
+            lastOutside = event.target;
+        }
+    });
+
+    const dismiss = (toast) => {
+        const hadFocus = toast.contains(document.activeElement);
+
+        toast.remove();
+
+        if (!hadFocus) {
+            return;
+        }
+
+        const target = lastOutside !== null && document.contains(lastOutside) ? lastOutside : document.querySelector('main, .page-wrapper');
+
+        if (target instanceof HTMLElement) {
+            if (!target.matches('a, button, input, select, textarea, [tabindex]')) {
+                target.setAttribute('tabindex', '-1');
+            }
+
+            target.focus();
+        }
+    };
+
+    // The close button hides the toast (Bootstrap); then it goes
+    document.addEventListener('hidden.bs.toast', (event) => {
+        if (event.target instanceof Element) {
+            dismiss(event.target);
+        }
+    });
+
     const autohide = (toast) => {
         if (toast.hasAttribute('data-autohide-armed')) {
             return;
@@ -140,7 +177,7 @@
 
         const start = () => {
             window.clearTimeout(timer);
-            timer = window.setTimeout(() => toast.remove(), delay);
+            timer = window.setTimeout(() => dismiss(toast), delay);
         };
         const pause = () => window.clearTimeout(timer);
         const resume = () => {

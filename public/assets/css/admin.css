@@ -217,21 +217,44 @@ html:not([data-bs-sidebar^="folded"]) .sidebar-tooltip {
     margin: 0;
 }
 
-/* Flash messages */
-/* Top right, below the sticky top bar; the full width on a phone. Over the
-   page, so a long page shows the result without scrolling. */
+/* Flash messages: over the page, so a long page shows the result without
+   scrolling. From lg up in the top right corner below the sticky top bar;
+   below it the top bar is not sticky with the sidebar header, so they sit at
+   the bottom (full width on a phone) and never cover it. */
 .admin-toasts {
-    top: 4rem;
     z-index: 1090;
+}
+
+.admin-toasts .toast {
+    width: 22rem;
+    max-width: calc(100vw - 2rem);
+}
+
+.admin-toasts .toast + .toast {
+    margin-top: .5rem;
+}
+
+@media (min-width: 992px) {
+    .admin-toasts {
+        top: 4rem;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .admin-toasts {
+        bottom: 0;
+    }
 }
 
 @media (max-width: 575.98px) {
     .admin-toasts {
         left: 0;
+        width: auto;
     }
 
     .admin-toasts .toast {
         width: 100%;
+        max-width: none;
     }
 }
 
@@ -243,17 +266,6 @@ html:not([data-bs-sidebar^="folded"]) .sidebar-tooltip {
 
 @keyframes admin-toast-in {
     from { opacity: 0; transform: translateY(-.5rem); }
-}
-
-.admin-toasts .toast {
-    width: 22rem;
-    max-width: calc(100vw - 2rem);
-    /* Opaque, as it lies over the page content */
-    background: var(--tblr-bg-surface);
-}
-
-.admin-toasts .toast + .toast {
-    margin-top: .5rem;
 }
 
 .toast .toast-status {
