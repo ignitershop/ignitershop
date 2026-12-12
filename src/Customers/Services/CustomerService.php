@@ -13,6 +13,7 @@ use IgniterShop\Customers\Entities\CustomerAddress;
 use IgniterShop\Customers\Exceptions\CustomerException;
 use IgniterShop\Customers\Models\CustomerAddressModel;
 use IgniterShop\Customers\Models\CustomerModel;
+use IgniterShop\Users\Services\StaffService;
 use Throwable;
 
 /**
@@ -122,7 +123,8 @@ final readonly class CustomerService
      * Links the guest customer with the user's e-mail to the user.
      *
      * Only a verified (activated) user is linked, so nobody can claim another
-     * person's order history by registering with their e-mail. Returns the
+     * person's order history by registering with their e-mail. A staff
+     * account is never linked to a guest customer. Returns the
      * linked customer, or null when there is nothing to link.
      */
     public function linkUser(User $user): ?Customer
@@ -138,6 +140,12 @@ final readonly class CustomerService
 
         if ($linked instanceof Customer) {
             return $linked;
+        }
+
+        // Staff and customer accounts are kept apart: a staff account never
+        // gets a guest's orders. A record linked earlier stays as it is.
+        if (StaffService::isStaff($user)) {
+            return null;
         }
 
         $customer = $this->customers->findByEmail($email);

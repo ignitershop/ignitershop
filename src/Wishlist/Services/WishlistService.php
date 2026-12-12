@@ -10,6 +10,7 @@ use CodeIgniter\Events\Events;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Entities\User;
 use IgniterShop\Catalog\Enums\ProductStatus;
+use IgniterShop\Core\Libraries\StaffAccount;
 use IgniterShop\Wishlist\Config\Wishlist as WishlistConfig;
 use IgniterShop\Wishlist\Entities\Wishlist;
 use IgniterShop\Wishlist\Exceptions\WishlistException;
@@ -243,7 +244,8 @@ final class WishlistService
      */
     public function handleLogin(User $user): void
     {
-        if ($user->id === null) {
+        // A staff account never takes over a guest list: staff and customer accounts are kept apart.
+        if ($user->id === null || StaffAccount::is($user)) {
             return;
         }
 

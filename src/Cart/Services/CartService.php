@@ -21,6 +21,7 @@ use IgniterShop\Catalog\Entities\Product;
 use IgniterShop\Catalog\Entities\ProductVariant;
 use IgniterShop\Catalog\Models\ProductModel;
 use IgniterShop\Catalog\Models\ProductVariantModel;
+use IgniterShop\Core\Libraries\StaffAccount;
 use IgniterShop\Payments\Data\PaymentOption;
 use IgniterShop\Payments\Services\PaymentService;
 use IgniterShop\Shipping\Data\PickupPoint;
@@ -605,7 +606,8 @@ final readonly class CartService
      */
     public function handleLogin(User $user): void
     {
-        if ($user->id === null) {
+        // A staff account never takes over a guest cart: staff and customer accounts are kept apart.
+        if ($user->id === null || StaffAccount::is($user)) {
             return;
         }
 
