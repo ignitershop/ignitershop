@@ -48,6 +48,7 @@ return [
         'item'             => 'Položka',
         'quantity'         => 'Množstvo',
         'pieces'           => 'ks',
+        'personalization'  => 'Personalizácia',
         'unitPrice'        => 'Jedn. cena',
         'unitPriceNet'     => 'Jedn. cena bez DPH',
         'unitPriceGross'   => 'Jedn. cena s DPH',
