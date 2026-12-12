@@ -28,6 +28,7 @@ class OrderItemModel extends Model
         'discount_gross',
         'stock_deducted',
         'is_made_to_measure',
+        'lead_time_days',
         'personalization',
         'inquiry_id',
     ];

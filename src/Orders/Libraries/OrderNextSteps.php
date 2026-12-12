@@ -18,7 +18,10 @@ use IgniterShop\Payments\Services\PaymentService;
  * shipped (pending or processing). It carries the expected dispatch date,
  * the shop's working days after the order was placed (the shop's
  * WorkingDayCalendarInterface), and the made-to-order text of Orders ›
- * Settings when it is set. No date while the dispatch time is not set, while
+ * Settings when it is set. The days are the largest lead time among the
+ * order's made-to-order lines (kept on the line when it was placed), the
+ * shop-wide dispatch time for a line without one. No date while there are
+ * no days to count, while
  * a prepayment is still to arrive (the clock starts with the payment) or
  * when the date has already passed: a date the shop no longer keeps is not
  * promised.
@@ -46,7 +49,7 @@ final readonly class OrderNextSteps
         }
 
         $config          = $this->config ?? OrdersConfig::current();
-        $days            = $config->shipWithinWorkingDays !== null && $config->shipWithinWorkingDays > 0 ? $config->shipWithinWorkingDays : null;
+        $days            = $this->workingDays($order, $config);
         $awaitingPayment = $order->awaitsPayment() && ($this->payments ?? new PaymentService())->requiresPrepayment($order->payment_method_code);
         $date            = null;
 
@@ -60,6 +63,28 @@ final readonly class OrderNextSteps
         }
 
         return ['awaitingPayment' => $awaitingPayment, 'days' => $days, 'date' => $date, 'note' => trim($config->madeToOrderNote)];
+    }
+
+    /**
+     * The working days to dispatch: the largest of the order's lines, where
+     * a line counts its own lead time (made-to-order lines, as of the
+     * order) or, without one, the shop-wide dispatch time. Null when no
+     * line has a number to count with, so no date.
+     */
+    private function workingDays(Order $order, OrdersConfig $config): ?int
+    {
+        $shop = $config->shipWithinWorkingDays !== null && $config->shipWithinWorkingDays > 0 ? $config->shipWithinWorkingDays : null;
+        $rows = db_connect()->table('order_items')->select('lead_time_days')->where('order_id', $order->id)->get()->getResultArray();
+        $days = [];
+
+        foreach ($rows as $row) {
+            $own    = $row['lead_time_days'] === null ? 0 : (int) $row['lead_time_days'];
+            $days[] = $own > 0 ? $own : ($shop ?? 0);
+        }
+
+        $longest = $days === [] ? ($shop ?? 0) : max($days);
+
+        return $longest > 0 ? $longest : null;
     }
 
     /**

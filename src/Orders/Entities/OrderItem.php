@@ -13,6 +13,7 @@ use CodeIgniter\Entity\Entity;
  * @property int         $id
  * @property int|null    $inquiry_id         the made-to-measure quote the line was ordered from
  * @property bool        $is_made_to_measure excluded from the right of withdrawal
+ * @property int|null    $lead_time_days     working days a made-to-order line took when ordered
  * @property int         $line_total_gross
  * @property int         $line_vat
  * @property string      $name
@@ -42,6 +43,7 @@ class OrderItem extends Entity
         'discount_gross'     => 'int',
         'stock_deducted'     => 'bool',
         'is_made_to_measure' => 'bool',
+        'lead_time_days'     => '?int',
         'inquiry_id'         => '?int',
     ];
 
