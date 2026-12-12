@@ -41,7 +41,7 @@ $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppe
             <div class="space-y-10">
                 <section aria-labelledby="cart-items">
                     <div class="flex items-baseline justify-between gap-4">
-                        <h2 id="cart-items" class="<?= $heading; ?>"><?= esc(lang('Cart.summary')); ?> · <?= esc(lang('Cart.itemsCount', [count($totals->allLines())])); ?></h2>
+                        <h2 id="cart-items" tabindex="-1" class="<?= $heading; ?> focus:outline-none"><?= esc(lang('Cart.summary')); ?> · <?= esc(lang('Cart.itemsCount', [count($totals->allLines())])); ?></h2>
                         <form action="<?= esc(url_to('cart-clear')); ?>" method="post" <?= $htmx(url_to('cart-clear')); ?> hx-confirm="<?= esc(lang('Cart.clearConfirm'), 'attr'); ?>">
                             <?= csrf_field(); ?>
                             <button type="submit" class="link-caps text-xs" data-cart-clear><?= esc(lang('Cart.clear')); ?></button>
@@ -105,7 +105,7 @@ $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppe
                                                 <form action="<?= esc(url_to('cart-update', $line->itemId)); ?>" method="post" <?= $htmx(url_to('cart-update', $line->itemId)); ?>>
                                                     <?= csrf_field(); ?>
                                                     <input type="hidden" name="quantity" value="<?= esc((string) max(1, $line->quantity - 1), 'attr'); ?>">
-                                                    <button type="submit" class="<?= $step; ?>" aria-label="<?= esc(lang('Cart.decrease', [$line->name]), 'attr'); ?>" <?= $line->quantity <= 1 ? 'disabled' : ''; ?>>−</button>
+                                                    <button type="submit" id="qty-dec-<?= esc((string) $line->itemId, 'attr'); ?>" class="<?= $step; ?>" aria-label="<?= esc(lang('Cart.decrease', [$line->name]), 'attr'); ?>" <?= $line->quantity <= 1 ? 'disabled' : ''; ?>>−</button>
                                                 </form>
                                                 <form action="<?= esc(url_to('cart-update', $line->itemId)); ?>" method="post" <?= $htmx(url_to('cart-update', $line->itemId)); ?> hx-trigger="change">
                                                     <?= csrf_field(); ?>
@@ -118,7 +118,7 @@ $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppe
                                                 <form action="<?= esc(url_to('cart-update', $line->itemId)); ?>" method="post" <?= $htmx(url_to('cart-update', $line->itemId)); ?>>
                                                     <?= csrf_field(); ?>
                                                     <input type="hidden" name="quantity" value="<?= esc((string) min($max, $line->quantity + 1), 'attr'); ?>">
-                                                    <button type="submit" class="<?= $step; ?>" aria-label="<?= esc(lang('Cart.increase', [$line->name]), 'attr'); ?>" <?= $line->quantity >= $max ? 'disabled' : ''; ?>>+</button>
+                                                    <button type="submit" id="qty-inc-<?= esc((string) $line->itemId, 'attr'); ?>" class="<?= $step; ?>" aria-label="<?= esc(lang('Cart.increase', [$line->name]), 'attr'); ?>" <?= $line->quantity >= $max ? 'disabled' : ''; ?>>+</button>
                                                 </form>
                                             </div>
                                         <?php endif; ?>
@@ -126,7 +126,7 @@ $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppe
                                             <span class="text-lg font-bold whitespace-nowrap tabular-nums"><?= esc(format_money($line->lineTotalGross)); ?></span>
                                             <form action="<?= esc(url_to('cart-remove', $line->itemId)); ?>" method="post" <?= $htmx(url_to('cart-remove', $line->itemId)); ?>>
                                                 <?= csrf_field(); ?>
-                                                <button type="submit" class="inline-flex size-8 items-center justify-center rounded-full border-2 border-line text-ink-muted transition-colors hover:border-control hover:text-ink" aria-label="<?= esc(lang('Cart.removeItem', [$line->name]), 'attr'); ?>" title="<?= esc(lang('Cart.remove'), 'attr'); ?>">
+                                                <button type="submit" id="qty-remove-<?= esc((string) $line->itemId, 'attr'); ?>" class="inline-flex size-8 items-center justify-center rounded-full border-2 border-line text-ink-muted transition-colors hover:border-control hover:text-ink" aria-label="<?= esc(lang('Cart.removeItem', [$line->name]), 'attr'); ?>" title="<?= esc(lang('Cart.remove'), 'attr'); ?>">
                                                     <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg>
                                                 </button>
                                             </form>
@@ -160,7 +160,7 @@ $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppe
                             <?php endif; ?>
                             <?php foreach ($shippingOptions as $option) : ?>
                                 <label class="<?= $choice; ?>">
-                                    <input type="radio" name="shipping_method_code" value="<?= esc($option->code, 'attr'); ?>"
+                                    <input type="radio" id="cart-shipping-<?= esc($option->code, 'attr'); ?>" name="shipping_method_code" value="<?= esc($option->code, 'attr'); ?>"
                                         <?= $totals->shipping?->code === $option->code ? 'checked' : ''; ?>>
                                     <span>
                                         <span class="block font-bold"><?= esc($option->name); ?></span>
@@ -186,7 +186,7 @@ $heading   = 'font-sans text-xs font-bold tracking-[0.12em] text-accent-ink uppe
                             <?php endif; ?>
                             <?php foreach ($paymentOptions as $option) : ?>
                                 <label class="<?= $choice; ?>">
-                                    <input type="radio" name="payment_method_code" value="<?= esc($option->code, 'attr'); ?>"
+                                    <input type="radio" id="cart-payment-<?= esc($option->code, 'attr'); ?>" name="payment_method_code" value="<?= esc($option->code, 'attr'); ?>"
                                         <?= $totals->payment?->code === $option->code ? 'checked' : ''; ?>>
                                     <span>
                                         <span class="block font-bold"><?= esc($option->name); ?></span>

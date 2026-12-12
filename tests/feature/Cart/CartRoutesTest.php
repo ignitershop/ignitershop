@@ -228,6 +228,20 @@ final class CartRoutesTest extends DatabaseTestCase
         $this->seeInDatabase('cart_items', ['id' => $itemId, 'quantity' => 1]);
     }
 
+    public function testTheCartControlsHaveIdsSoTheFocusSurvivesASwap(): void
+    {
+        [$cart, $itemId] = $this->cartWithItem();
+        $this->useCart($cart);
+
+        $body = (string) $this->get('cart')->response()->getBody();
+
+        // htmx puts the focus back only on an element with an id
+        $this->assertStringContainsString('id="cart-shipping-courier" name="shipping_method_code"', $body);
+        $this->assertStringContainsString('id="cart-payment-cash_on_delivery" name="payment_method_code"', $body);
+        $this->assertStringContainsString('id="qty-inc-' . $itemId . '"', $body);
+        $this->assertStringContainsString('id="qty-dec-' . $itemId . '"', $body);
+    }
+
     public function testShippingAndPaymentAreSavedAndShownInTotals(): void
     {
         [$cart] = $this->cartWithItem('A-1', 2000);
