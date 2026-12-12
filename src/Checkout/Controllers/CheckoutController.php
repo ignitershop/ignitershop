@@ -158,21 +158,25 @@ class CheckoutController extends BaseController
         $shipping = $this->postCode('shipping_method_code');
         $payment  = $this->postCode('payment_method_code');
         $message  = null;
+        $announce = null;
         $errors   = [];
 
         try {
             if ($shipping !== '' && $shipping !== (string) $cart->shipping_method_code) {
-                $cart = $this->cart()->setShippingMethod($cart, $shipping);
+                $cart     = $this->cart()->setShippingMethod($cart, $shipping);
+                $announce = 'shipping';
             }
 
             if ($payment !== '' && ! (new PaymentService())->find($payment, $cart->shipping_method_code) instanceof PaymentOption) {
                 $message = lang('Checkout.paymentCleared');
                 $payment = '';
             } elseif ($payment !== '' && $payment !== (string) $cart->payment_method_code) {
-                $cart = $this->cart()->setPaymentMethod($cart, $payment);
+                $cart     = $this->cart()->setPaymentMethod($cart, $payment);
+                $announce = 'payment';
             }
         } catch (CartException $e) {
-            $errors = $e->getErrors();
+            $errors   = $e->getErrors();
+            $announce = null;
         }
 
         if (! $this->wantsFragment()) {
@@ -191,6 +195,7 @@ class CheckoutController extends BaseController
             'methodsMessage' => $message,
             ...$this->methodOptions($totals, $form['shipping_method_code']),
         ]) . $this->summaryOob($totals)
+            . view('IgniterShop\Cart\Views\Shop\_status', ['totals' => $totals, 'announce' => $announce], ['saveData' => false])
             . view('IgniterShop\Checkout\Views\Shop\_csrf_refresh');
     }
 

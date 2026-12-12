@@ -139,24 +139,36 @@ final class CartRoutesTest extends DatabaseTestCase
     {
         [$cart] = $this->cartWithItem('A-1', 2000);
         $this->useCart($cart);
+        $body = static fn ($result): string => (string) $result->response()->getBody();
 
         // The live region is on the page, outside #cart, and starts empty.
         $page = $this->get('cart');
-        $this->assertStringContainsString('<p id="cart-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>', (string) $page->response()->getBody());
+        $this->assertSame(1, preg_match('/<div id="cart-status"[^>]*aria-live="polite"[^>]*><\/div>/', $body($page)));
+        $this->assertStringNotContainsString('id="cart-status" hx-swap-oob', $body($page));
 
         $result = $this->withHeaders(['HX-Request' => 'true'])
             ->post('cart/shipping', $this->csrf(['shipping_method_code' => 'courier']));
-        $this->assertStringContainsString('id="cart-status"', (string) $result->response()->getBody());
-        $this->assertStringContainsString('hx-swap-oob="true"', (string) $result->response()->getBody());
-        $this->assertStringContainsString(esc(lang('Cart.announceShipping', [lang('Shipping.seed.courier.name'), format_money(2490)])), (string) $result->response()->getBody());
+        $this->assertStringContainsString('id="cart-status" hx-swap-oob="innerHTML">' . esc(lang('Cart.announceShipping', [lang('Shipping.seed.courier.name'), format_money(2490)])) . '<', $body($result));
+        // The announcement replaces the plain "saved" line.
+        $result->assertDontSee(lang('Cart.shippingSet'));
 
         $result = $this->withHeaders(['HX-Request' => 'true'])
             ->post('cart/payment', $this->csrf(['payment_method_code' => 'cash_on_delivery']));
-        $this->assertStringContainsString(esc(lang('Cart.announcePayment', [lang('Payments.seed.cashOnDelivery.name'), format_money(2640)])), (string) $result->response()->getBody());
+        $this->assertStringContainsString('id="cart-status" hx-swap-oob="innerHTML">' . esc(lang('Cart.announcePayment', [lang('Payments.seed.cashOnDelivery.name'), format_money(2640)])) . '<', $body($result));
 
-        // Other changes do not announce anything.
+        // Another change clears the region, so no stale total is left behind.
         $result = $this->withHeaders(['HX-Request' => 'true'])->post('cart/clear', $this->csrf());
-        $this->assertStringNotContainsString('hx-swap-oob', (string) $result->response()->getBody());
+        $this->assertStringContainsString('id="cart-status" hx-swap-oob="innerHTML"></div>', $body($result));
+    }
+
+    public function testAFlashErrorFromTheCheckoutStillShowsOnTheCartPage(): void
+    {
+        [$cart] = $this->cartWithItem('A-1', 2000);
+        $this->useCart($cart);
+
+        $page = $this->withSession(['error' => lang('Checkout.errors.emptyCart'), '__ci_vars' => ['error' => 'new']])->get('cart');
+
+        $page->assertSee(esc(lang('Checkout.errors.emptyCart')));
     }
 
     public function testHtmxAddAnswersWithAPartial(): void

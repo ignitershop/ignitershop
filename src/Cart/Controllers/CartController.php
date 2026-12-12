@@ -245,7 +245,8 @@ class CartController extends BaseController
      */
     private function change(Cart $cart, string $message, ?array $data, callable $apply, ?string $announce = null): ResponseInterface|string
     {
-        $errors = $data === null ? $this->validationErrors() : [];
+        $errors  = $data === null ? $this->validationErrors() : [];
+        $default = $message;
 
         if ($data !== null) {
             try {
@@ -266,11 +267,15 @@ class CartController extends BaseController
                 $this->triggerCartUpdated();
             }
 
+            // The announcement replaces the plain "saved" line; a message
+            // the change itself chose (the payment method was cleared) stays
+            $shown = $announce !== null && $message === $default ? null : $message;
+
             return view(self::VIEW_CART, $this->viewData(
                 $this->service()->current(),
-                $errors === [] ? $message : null,
+                $errors === [] ? $shown : null,
                 $errors,
-            ) + ['announce' => $errors === [] ? $announce : null]);
+            ) + ['announce' => $errors === [] ? $announce : null, 'statusOob' => true]);
         }
 
         $redirect = redirect()->route('cart')->withCookies();
