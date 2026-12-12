@@ -44,4 +44,34 @@ final class SiteJsonLdTest extends CIUnitTestCase
 
         $this->assertSame(['https://www.instagram.com/shop'], $data['sameAs']);
     }
+
+    public function testLogoAndReturnPolicy(): void
+    {
+        $data = SiteJsonLd::organization('Shop', 'https://shop.test/', ['countryCode' => 'sk'], [], 'https://shop.test/img/mail.png', 30);
+
+        $this->assertSame('https://shop.test/img/mail.png', $data['logo']);
+        $this->assertSame(30, $data['hasMerchantReturnPolicy']['merchantReturnDays']);
+        $this->assertSame('SK', $data['hasMerchantReturnPolicy']['applicableCountry']);
+        $this->assertSame('https://schema.org/MerchantReturnFiniteReturnWindow', $data['hasMerchantReturnPolicy']['returnPolicyCategory']);
+    }
+
+    public function testNoLogoOrPolicyWhenNotGiven(): void
+    {
+        $data = SiteJsonLd::organization('Shop', 'https://shop.test/', [], [], 'javascript:alert(1)', 0);
+
+        $this->assertArrayNotHasKey('logo', $data);
+        $this->assertArrayNotHasKey('hasMerchantReturnPolicy', $data);
+        $this->assertArrayNotHasKey('applicableCountry', SiteJsonLd::returnPolicy(14, ''));
+    }
+
+    public function testALogoCannotBreakOutOfTheScriptElement(): void
+    {
+        // Not an http(s) address without whitespace or markup: dropped
+        $this->assertArrayNotHasKey('logo', SiteJsonLd::organization('Shop', 'https://shop.test/', [], [], 'https://x.test/a"></script>.png'));
+
+        $blocks = SiteJsonLd::blocks('Shop', 'https://shop.test/', [], [], 'https://shop.test/search', 'https://shop.test/a.png?x=1&y=2', 14);
+
+        $this->assertStringNotContainsString('&y', $blocks[0]);
+        $this->assertSame('https://shop.test/a.png?x=1&y=2', json_decode($blocks[0], true)['logo']);
+    }
 }

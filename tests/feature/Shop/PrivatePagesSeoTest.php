@@ -7,6 +7,7 @@ namespace Tests\Feature\Shop;
 use CodeIgniter\Test\FeatureTestTrait;
 use IgniterShop\Core\Config\PrivatePaths;
 use IgniterShop\Core\Filters\NoIndex;
+use IgniterShop\Mail\Config\Mail;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Testing\Locales;
 
@@ -110,6 +111,46 @@ final class PrivatePagesSeoTest extends DatabaseTestCase
 
         $this->assertArrayNotHasKey('sameAs', $organization);
         $this->assertArrayNotHasKey('legalName', $organization);
+    }
+
+    public function testOrganizationHasTheEmailLogoAndTheReturnPolicy(): void
+    {
+        setting('Shop.name', 'Klapak');
+        setting('Seller.countryCode', 'sk');
+        config(Mail::class)->emailLogo = '/img/mail.png';
+
+        $organization = $this->jsonLdBlocks((string) $this->get('/')->response()->getBody())[0];
+
+        $this->assertSame(base_url('img/mail.png'), $organization['logo']);
+        $this->assertSame(
+            ['@type' => 'MerchantReturnPolicy', 'applicableCountry' => 'SK', 'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow', 'merchantReturnDays' => 14],
+            $organization['hasMerchantReturnPolicy'],
+        );
+
+        setting('Shop.returnDays', '30');
+
+        $organization = $this->jsonLdBlocks((string) $this->get('/')->response()->getBody())[0];
+
+        $this->assertSame(30, $organization['hasMerchantReturnPolicy']['merchantReturnDays']);
+    }
+
+    public function testOrganizationHasNoLogoWithoutAnEmailLogo(): void
+    {
+        setting('Shop.name', 'Klapak');
+        config(Mail::class)->emailLogo = '';
+
+        $this->assertArrayNotHasKey('logo', $this->jsonLdBlocks((string) $this->get('/')->response()->getBody())[0]);
+    }
+
+    public function testHomeTitleIsTheShopNameUnlessSet(): void
+    {
+        setting('Shop.name', 'Klapak');
+
+        $this->assertStringContainsString('<title>Klapak</title>', (string) $this->get('/')->response()->getBody());
+
+        setting('Shop.homeTitle', 'Gifts & decor | Klapak');
+
+        $this->assertStringContainsString('<title>Gifts &amp; decor | Klapak</title>', (string) $this->get('/')->response()->getBody());
     }
 
     public function testOtherPagesCarryNoOrganizationData(): void

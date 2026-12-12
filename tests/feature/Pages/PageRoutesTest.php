@@ -51,6 +51,16 @@ final class PageRoutesTest extends DatabaseTestCase
         parent::tearDown();
     }
 
+    public function testTheTitleEndsWithTheShopNameUnlessAMetaTitleIsSet(): void
+    {
+        setting('Shop.name', 'Klapak');
+        $this->pages->create(['is_published' => true], [Locales::default() => ['title' => 'Doprava', 'body' => 'x']]);
+        $this->pages->create(['is_published' => true], [Locales::default() => ['title' => 'Platba', 'body' => 'x', 'meta_title' => 'Ako zaplatit']]);
+
+        $this->assertInBody($this->get('page/doprava'), '<title>Doprava | Klapak</title>');
+        $this->assertInBody($this->get('page/platba'), '<title>Ako zaplatit</title>');
+    }
+
     public function testShowsAPublishedPageWithItsBodyEscaped(): void
     {
         $this->pages->create(['is_published' => true], [

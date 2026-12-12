@@ -61,6 +61,21 @@ final class ProductJsonLdTest extends CIUnitTestCase
         $this->assertSame('https://schema.org/MadeToOrder', ProductJsonLd::availability(StockState::MadeToOrder));
     }
 
+    public function testMadeToMeasureProductsAreNotReturnable(): void
+    {
+        $variants = [new VariantView(10, 'SKU-1', 'SKU-1', new PriceTag(2490), StockState::InStock)];
+        $made     = new ProductView(1, 'Mug', 'mug', '', '', 'Mug', '', $variants, isMadeToMeasure: true);
+
+        $offer = ProductJsonLd::data($made, 'u', 'b', [], 'sk')['offers'][0];
+
+        $this->assertSame(
+            ['@type' => 'MerchantReturnPolicy', 'applicableCountry' => 'SK', 'returnPolicyCategory' => 'https://schema.org/MerchantReturnNotPermitted'],
+            $offer['hasMerchantReturnPolicy'],
+        );
+
+        $this->assertArrayNotHasKey('hasMerchantReturnPolicy', ProductJsonLd::data($this->product('Mug', ''), 'u', 'b')['offers'][0]);
+    }
+
     private function product(string $name, string $description): ProductView
     {
         return new ProductView(1, $name, 'x', '', $description, $name, '', [

@@ -57,7 +57,7 @@ final readonly class ProductPageBuilder
                 $url,
                 $this->localeUrls->alternates('shop-product', array_map(static fn (string $slug): array => [$slug], $this->catalog->productSlugs($product->id))),
                 'product',
-                [ProductJsonLd::encode($product, $url, (string) setting('Shop.name'), self::jsonLdReviews($product)), $breadcrumbs->jsonLd()],
+                [ProductJsonLd::encode($product, $url, (string) setting('Shop.name'), self::jsonLdReviews($product), (string) ((new SellerSettings())->all()['countryCode'] ?? '')), $breadcrumbs->jsonLd()],
                 $product->mainImage(),
                 $product->name,
             ),

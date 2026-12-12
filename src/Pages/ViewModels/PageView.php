@@ -34,9 +34,17 @@ final readonly class PageView
         return PlainText::toHtml($this->body);
     }
 
-    public function documentTitle(): string
+    /**
+     * The meta title as written, else the page's title followed by
+     * " | <shop name>" (the way categories and products are titled).
+     */
+    public function documentTitle(string $site = ''): string
     {
-        return $this->metaTitle !== '' ? $this->metaTitle : $this->title;
+        if ($this->metaTitle !== '') {
+            return $this->metaTitle;
+        }
+
+        return trim($site) !== '' ? $this->title . ' | ' . trim($site) : $this->title;
     }
 
     /**

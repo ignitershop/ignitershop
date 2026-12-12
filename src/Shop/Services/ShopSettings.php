@@ -6,6 +6,7 @@ namespace IgniterShop\Shop\Services;
 
 use CodeIgniter\Events\Events;
 use CodeIgniter\Settings\Settings;
+use IgniterShop\Shop\Config\Shop;
 use IgniterShop\Shop\Libraries\ShareImage;
 
 /**
@@ -21,7 +22,7 @@ final readonly class ShopSettings
     /**
      * @var list<string>
      */
-    public const array FIELDS = ['name', 'description', 'logo', 'shareImage', 'deliveryNote'];
+    public const array FIELDS = ['name', 'description', 'homeTitle', 'returnDays', 'logo', 'shareImage', 'deliveryNote'];
 
     /**
      * A share image path: a PNG, WebP or JPEG under public/, never outside it
@@ -39,6 +40,8 @@ final readonly class ShopSettings
     public const array RULES = [
         'name'         => 'required|max_length[100]',
         'description'  => 'permit_empty|max_length[300]',
+        'homeTitle'    => 'permit_empty|max_length[120]',
+        'returnDays'   => 'permit_empty|is_natural_no_zero|less_than_equal_to[365]',
         'deliveryNote' => 'permit_empty|max_length[300]',
         'logo'         => 'permit_empty|max_length[255]|regex_match[/\A(?!.*\.\.)[a-z0-9][a-z0-9\/_.-]*\.(png|svg|webp|jpe?g)\z/i]',
         'shareImage'   => 'permit_empty|max_length[255]|regex_match[' . self::SHARE_IMAGE_PATTERN . ']',
@@ -105,6 +108,17 @@ final readonly class ShopSettings
     }
 
     /**
+     * Days a customer may return goods (Settings › Shop, default 14).
+     */
+    public static function returnDays(): int
+    {
+        $days = setting('Shop.returnDays');
+        $days = is_numeric($days) ? (int) $days : config(Shop::class)->returnDays;
+
+        return $days > 0 ? $days : 14;
+    }
+
+    /**
      * Caches the name and the logo for the error pages, which must not query
      * the database.
      */
@@ -127,6 +141,8 @@ final readonly class ShopSettings
         return [
             'name'          => ['label' => lang('Shop.admin.fields.name'), 'rules' => self::RULES['name']],
             'description'   => ['label' => lang('Shop.admin.fields.description'), 'rules' => self::RULES['description']],
+            'homeTitle'     => ['label' => lang('Shop.admin.fields.homeTitle'), 'rules' => self::RULES['homeTitle']],
+            'returnDays'    => ['label' => lang('Shop.admin.fields.returnDays'), 'rules' => self::RULES['returnDays']],
             'deliveryNote'  => ['label' => lang('Shop.homeAdmin.fields.deliveryNote'), 'rules' => self::RULES['deliveryNote']],
             'logo'          => ['label' => lang('Shop.admin.fields.logo'), 'rules' => self::RULES['logo'], 'errors' => ['regex_match' => lang('Shop.admin.invalidLogo')]],
             'shareImage'    => ['label' => lang('Shop.admin.fields.shareImage'), 'rules' => self::RULES['shareImage'], 'errors' => ['regex_match' => lang('Shop.admin.invalidShareImage')]],
@@ -157,6 +173,7 @@ final readonly class ShopSettings
         }
 
         $values['description']  = (string) preg_replace('/\s+/u', ' ', $values['description']);
+        $values['homeTitle']    = (string) preg_replace('/\s+/u', ' ', $values['homeTitle']);
         $values['deliveryNote'] = (string) preg_replace('/\s+/u', ' ', $values['deliveryNote']);
 
         return $values;
