@@ -4,42 +4,31 @@ declare(strict_types=1);
 
 namespace Tests\Support\Payments;
 
-use CodeIgniter\Config\Services;
-use IgniterShop\Payments\Config\Payments;
+use IgniterShop\Testing\Payments\BankAccount;
 
 /**
- * Puts the bank account of the shop in or out: the test app has
- * one in `payments.bankIban` (src/Testing/app/Config/Registrar.php), so a test of a shop
- * without an account takes it away. Call forgetBankAccount() in tearDown().
+ * The platform's own tests of the bank account: the test app has one in
+ * `payments.bankIban` (src/Testing/app/Config/Registrar.php), so a test of a
+ * shop without an account takes it away. The kit's `BankAccount` does the
+ * work; `DatabaseTestCase::tearDown()` puts the config back.
  */
 trait BankAccountFixtures
 {
-    private ?string $originalBankIban = null;
-
     /**
      * No IBAN in the settings and none in the config.
      */
     protected function withoutBankAccount(): void
     {
-        $this->useBankIban('');
-        setting('Seller.iban', '');
+        BankAccount::without();
     }
 
     protected function useBankIban(string $iban): void
     {
-        $config = config(Payments::class);
-
-        $this->originalBankIban ??= $config->bankIban;
-        $config->bankIban = $iban;
+        BankAccount::configure($iban);
     }
 
     protected function forgetBankAccount(): void
     {
-        if ($this->originalBankIban !== null) {
-            config(Payments::class)->bankIban = $this->originalBankIban;
-            $this->originalBankIban           = null;
-        }
-
-        Services::resetSingle('settings');
+        BankAccount::restore();
     }
 }
