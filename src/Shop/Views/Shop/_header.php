@@ -9,7 +9,9 @@
  * middle and the cart; everything else is in a full-screen menu opened
  * by a pill button at the bottom in the middle, within reach of the thumb
  * (siteHeader, public/assets/js/shop-ui.js), which slides away while the page
- * scrolls down. The checkout has neither the button nor the menu ($checkout).
+ * scrolls down. The checkout has neither the button nor the menu, and on
+ * phones a slim bar instead ($checkout): a link back to the cart on the left,
+ * the logo, and the seller's phone or e-mail ($helpUrl) on the right.
  *
  * @var string                                      $shopName
  * @var string|null                                 $logoUrl
@@ -18,24 +20,38 @@
  * @var list<IgniterShop\Shop\ViewModels\MenuItem>   $menu      every menu entry; on large screens only those on the left
  * @var list<IgniterShop\Shop\ViewModels\MenuItem>   $rightMenu entries right of the logo on large screens
  * @var int                                         $cartCount
- * @var bool                                        $checkout whether the checkout is being shown (no menu button there); optional, false when not set
+ * @var bool                                        $checkout whether the checkout is being shown (no menu button, a slim bar on phones); optional, false when not set
+ * @var string|null                                 $helpUrl  tel: or mailto: link of the help contact in the checkout; optional, null when not set
  * @var bool                                        $loggedIn
  * @var string|null                                 $userName
  * @var bool                                        $canAdmin whether the user is staff; the admin link is already among $accountLinks
  * @var list<array{label: string, url: string}> $accountLinks the account pages for a signed-in customer
  * @var list<array{locale: string, code: string, name: string, url: string, current: bool}> $languages the language switcher (empty for one language)
  */
+$checkout = $checkout ?? false;
+$helpUrl  = $helpUrl ?? null;
+$helpText = $helpUrl === null ? '' : (string) preg_replace('/^(tel|mailto):/', '', $helpUrl);
+// In the checkout the bar of phones is slim: back to the cart, the logo, help (no search, no cart link)
+$phoneSearch = $checkout ? 'hidden' : 'inline-flex lg:hidden';
+$cartDisplay = $checkout ? 'hidden lg:inline-flex' : 'inline-flex';
 $navLink = 'block rounded-control px-3 py-2 caps text-sm lg:text-[0.8125rem] xl:text-sm whitespace-nowrap transition-colors hover:text-accent-ink lg:px-0 lg:py-1';
 $userIcon = '<svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></svg>';
 ?>
 <header class="group sticky top-0 z-40 border-b-2 border-line bg-canvas transition-shadow duration-300 data-[scrolled=true]:shadow-[0_10px_24px_-18px_rgb(75_59_46/0.55)]" x-data="siteHeader" x-bind:data-menu="menuState" x-bind:data-menu-button-state="menuButtonState" x-bind:data-scrolled="scrollState" x-bind:data-search="searchState" x-on:keydown.escape="close">
     <div class="container-shop grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 py-2 transition-[padding] duration-300 group-data-[scrolled=true]:py-1.5 sm:py-3 sm:group-data-[scrolled=true]:py-2 lg:gap-x-5 xl:gap-x-8 lg:py-5 lg:group-data-[scrolled=true]:py-2.5">
         <?php // Small screens: the search on the left balances the cart on the right ?>
-        <a href="<?= esc(url_to('search')); ?>" class="col-start-1 row-start-1 -ml-1 inline-flex size-10 items-center justify-center justify-self-start rounded-full transition-colors hover:bg-surface-muted group-data-[search=open]:bg-surface-muted lg:hidden"
+        <a href="<?= esc(url_to('search')); ?>" class="col-start-1 row-start-1 -ml-1 <?= $phoneSearch; ?> size-10 items-center justify-center justify-self-start rounded-full transition-colors hover:bg-surface-muted group-data-[search=open]:bg-surface-muted"
            x-on:click.prevent="toggleSearch()" hx-boost="false" aria-controls="site-search" x-bind:aria-expanded="searchExpanded" title="<?= esc(lang('Shop.search.submit'), 'attr'); ?>" data-search-toggle>
             <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
             <span class="sr-only"><?= esc(lang('Shop.search.label')); ?></span>
         </a>
+
+        <?php if ($checkout): ?>
+            <a href="<?= esc(url_to('cart')); ?>" class="col-start-1 row-start-1 -ml-1 inline-flex h-10 items-center justify-self-start gap-1 rounded-full pr-3 pl-1 text-sm transition-colors hover:bg-surface-muted lg:hidden">
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6l6 6"/></svg>
+                <span><span class="sr-only"><?= esc(lang('Shop.nav.back')); ?></span><?= esc(lang('Shop.nav.cart')); ?></span>
+            </a>
+        <?php endif; ?>
 
         <?php if ($menu !== []): ?>
             <nav id="site-nav" aria-label="<?= esc(lang('Shop.nav.label')); ?>"
@@ -57,6 +73,9 @@ $userIcon = '<svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="current
         </a>
 
         <div class="col-start-3 row-start-1 flex items-center justify-end gap-2 lg:gap-3 xl:gap-6">
+            <?php if ($checkout && $helpUrl !== null): ?>
+                <a href="<?= esc($helpUrl, 'attr'); ?>" class="inline-flex h-10 items-center rounded-full px-3 text-sm transition-colors hover:bg-surface-muted lg:hidden" title="<?= esc($helpText, 'attr'); ?>"><?= esc(lang('Shop.nav.help')); ?><span class="sr-only">: <?= esc($helpText); ?></span></a>
+            <?php endif; ?>
             <?php if ($rightMenu !== []): ?>
                 <nav aria-label="<?= esc(lang('Shop.nav.more')); ?>" class="hidden lg:block">
                     <ul class="flex items-center gap-3 xl:gap-6">
@@ -108,7 +127,7 @@ $userIcon = '<svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="current
                 <div class="hidden lg:contents"><?= view_cell('IgniterShop\Wishlist\Cells\WishlistButton::header'); ?></div>
             <?php endif; ?>
 
-            <a href="<?= esc(url_to('cart')); ?>" class="inline-flex shrink-0 items-center gap-1.5 rounded-[4px] border-2 border-line px-3 py-1.5 text-sm caps shadow-[3px_3px_0_var(--color-line)] transition-transform hover:-translate-px"
+            <a href="<?= esc(url_to('cart')); ?>" class="<?= $cartDisplay; ?> shrink-0 items-center gap-1.5 rounded-[4px] border-2 border-line px-3 py-1.5 text-sm caps shadow-[3px_3px_0_var(--color-line)] transition-transform hover:-translate-px"
                aria-label="<?= esc(lang('Shop.nav.cart') . ', ' . lang('Shop.nav.cartCount', [$cartCount]), 'attr'); ?>">
                 <span class="hidden sm:inline"><?= esc(lang('Shop.nav.cart')); ?></span>
                 <svg class="size-5 sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -120,7 +139,7 @@ $userIcon = '<svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="current
 
     </div>
 
-    <?php if (! ($checkout ?? false)): ?>
+    <?php if (! $checkout): ?>
         <?= view('IgniterShop\Shop\Views\Shop\_mobile_menu', compact('shopName', 'logoUrl', 'logoWidth', 'logoHeight', 'menu', 'loggedIn', 'userName', 'canAdmin', 'accountLinks', 'languages'), ['saveData' => false]); ?>
     <?php endif; ?>
 
