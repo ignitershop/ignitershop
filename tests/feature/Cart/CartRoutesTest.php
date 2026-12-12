@@ -135,6 +135,42 @@ final class CartRoutesTest extends DatabaseTestCase
         $this->seeNumRecords(0, 'cart_items', []);
     }
 
+    public function testChoosingShippingOrPaymentAnnouncesItOutsideTheSwap(): void
+    {
+        [$cart] = $this->cartWithItem('A-1', 2000);
+        $this->useCart($cart);
+        $body = static fn ($result): string => (string) $result->response()->getBody();
+
+        // The live region is on the page, outside #cart, and starts empty.
+        $page = $this->get('cart');
+        $this->assertSame(1, preg_match('/<div id="cart-status"[^>]*aria-live="polite"[^>]*><\/div>/', $body($page)));
+        $this->assertStringNotContainsString('id="cart-status" hx-swap-oob', $body($page));
+
+        $result = $this->withHeaders(['HX-Request' => 'true'])
+            ->post('cart/shipping', $this->csrf(['shipping_method_code' => 'courier']));
+        $this->assertStringContainsString('id="cart-status" hx-swap-oob="innerHTML">' . esc(lang('Cart.announceShipping', [lang('Shipping.seed.courier.name'), format_money(2490)])) . '<', $body($result));
+        // The announcement replaces the plain "saved" line.
+        $result->assertDontSee(lang('Cart.shippingSet'));
+
+        $result = $this->withHeaders(['HX-Request' => 'true'])
+            ->post('cart/payment', $this->csrf(['payment_method_code' => 'cash_on_delivery']));
+        $this->assertStringContainsString('id="cart-status" hx-swap-oob="innerHTML">' . esc(lang('Cart.announcePayment', [lang('Payments.seed.cashOnDelivery.name'), format_money(2640)])) . '<', $body($result));
+
+        // Another change clears the region, so no stale total is left behind.
+        $result = $this->withHeaders(['HX-Request' => 'true'])->post('cart/clear', $this->csrf());
+        $this->assertStringContainsString('id="cart-status" hx-swap-oob="innerHTML"></div>', $body($result));
+    }
+
+    public function testAFlashErrorFromTheCheckoutStillShowsOnTheCartPage(): void
+    {
+        [$cart] = $this->cartWithItem('A-1', 2000);
+        $this->useCart($cart);
+
+        $page = $this->withSession(['error' => lang('Checkout.errors.emptyCart'), '__ci_vars' => ['error' => 'new']])->get('cart');
+
+        $page->assertSee(esc(lang('Checkout.errors.emptyCart')));
+    }
+
     public function testHtmxAddAnswersWithAPartial(): void
     {
         $variantId = $this->makeVariant('A-1', 1000);

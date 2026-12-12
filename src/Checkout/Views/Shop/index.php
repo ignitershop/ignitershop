@@ -141,6 +141,9 @@ $checked     = static fn (string $name, string $value = '1'): string => ($form[$
         </ul>
     </div>
 
+    <?php // Screen reader announcement of a shipping or payment choice, filled out of band (Cart _status) ?>
+    <div id="cart-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
     <?php // On a phone the summary is below the form; this bar shows the total at the top. ?>
     <details class="group panel mt-6 px-4 py-3 lg:hidden" data-checkout-bar>
         <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-bold">
