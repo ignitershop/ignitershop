@@ -17,6 +17,7 @@ use CodeIgniter\Test\TestResponse;
 use Config\Email;
 use IgniterShop\Account\Services\AccountService;
 use IgniterShop\Account\Services\GuestAccountService;
+use IgniterShop\Customers\Entities\Customer;
 use IgniterShop\Customers\Models\CustomerModel;
 use IgniterShop\Orders\Config\Orders as OrdersConfig;
 use IgniterShop\Orders\Entities\Order;
@@ -290,7 +291,7 @@ final class GuestAccountTest extends DatabaseTestCase
         $this->assertTrue(PasswordlessAccount::is($user));
 
         $customer = model(CustomerModel::class, false)->findByUserId((int) $user->id);
-        $this->assertNotNull($customer);
+        $this->assertInstanceOf(Customer::class, $customer);
         $this->assertSame($customer->id, $this->orderRow($order)->customer_id);
         $this->assertSame($customer->id, $this->orderRow($earlier)->customer_id);
         $this->assertNotSame($customer->id, $this->orderRow($other)->customer_id);
