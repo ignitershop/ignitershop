@@ -136,10 +136,11 @@ final class Registrar
      * - No nonces in production. The development debug toolbar and Kint
      *   ask the framework for nonces themselves (`autoNonce`), which adds
      *   them to script-src and style-src on those pages only.
-     * - In development only, style-src-attr allows 'unsafe-inline' so the
-     *   debug toolbar's style attributes are not blocked (styleSrcAttr()).
      * - The -elem/-attr directives of the starter config are dropped so
-     *   script-src and style-src alone decide (an empty list sends nothing).
+     *   script-src and style-src alone decide (an empty list sends nothing),
+     *   except style-src-attr in development: it allows 'unsafe-inline' for
+     *   the style attributes of the admin pages under the debug toolbar
+     *   (styleSrcAttr()). A nonce cannot cover attributes.
      * - frame-ancestors repeats the X-Frame-Options of secureheaders for
      *   browsers that only read one of them.
      * - Domains add third-party origins through the providers registered

@@ -34,19 +34,46 @@ final class StyleSrcAttrTest extends CIUnitTestCase
         $this->assertSame([], Registrar::ContentSecurityPolicy()['styleSrcAttr']);
     }
 
-    public function testTheDevelopmentValueBecomesTheDirective(): void
+    public function testDevelopmentSendsAnUnnoncedAttrDirectiveAndAStrictStyleSrc(): void
     {
-        $config = new CSPConfig();
+        $policy = $this->policyFor('development');
 
-        foreach (['development' => true, 'production' => false] as $environment => $expected) {
-            $config->styleSrcAttr = Registrar::styleSrcAttr($environment);
-            $csp                  = new ContentSecurityPolicy($config);
-            $response             = service('response');
-            $response->removeHeader('Content-Security-Policy');
-            $csp->finalize($response);
-            $header = $response->getHeaderLine('Content-Security-Policy');
+        $this->assertSame("'unsafe-inline'", $this->directive($policy, 'style-src-attr'));
+        $this->assertStringNotContainsString('unsafe-inline', (string) $this->directive($policy, 'style-src'));
+        $this->assertStringContainsString("'nonce-", (string) $this->directive($policy, 'style-src'));
+    }
 
-            $this->assertSame($expected, str_contains($header, "style-src-attr 'unsafe-inline'"), $environment);
+    public function testProductionSendsNoAttrDirective(): void
+    {
+        $policy = $this->policyFor('production');
+
+        $this->assertNull($this->directive($policy, 'style-src-attr'));
+        $this->assertStringNotContainsString('unsafe-inline', $policy);
+    }
+
+    private function policyFor(string $environment): string
+    {
+        $config               = new CSPConfig();
+        $config->styleSrc     = 'self';
+        $config->styleSrcAttr = Registrar::styleSrcAttr($environment);
+        $csp                  = new ContentSecurityPolicy($config);
+        $response             = service('response');
+        $response->removeHeader('Content-Security-Policy');
+
+        $csp->getStyleNonce();
+        $csp->finalize($response);
+
+        return $response->getHeaderLine('Content-Security-Policy');
+    }
+
+    private function directive(string $policy, string $name): ?string
+    {
+        foreach (explode('; ', $policy) as $part) {
+            if (str_starts_with($part, $name . ' ')) {
+                return substr($part, strlen($name) + 1);
+            }
         }
+
+        return null;
     }
 }
