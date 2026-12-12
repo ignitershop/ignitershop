@@ -30,6 +30,87 @@ document.addEventListener('change', (event) => {
 });
 
 document.addEventListener('alpine:init', () => {
+    // copyValue: copy buttons next to the payment details of the order page
+    // (data-copy holds the plain value). The buttons sit in [data-copy-action]
+    // wrappers that are hidden until Alpine runs, as without JavaScript there
+    // is nothing to copy with; the details stay plain text. The root carries
+    // the confirmation text (data-copied), announced in its status region.
+    window.Alpine.data('copyValue', () => ({
+        message: '',
+        timer: null,
+        delay: null,
+
+        init() {
+            this.$root.querySelectorAll('[data-copy-action]').forEach((element) => {
+                element.hidden = false;
+            });
+            this.$root.querySelectorAll('[data-copy-status]').forEach((element) => {
+                element.hidden = false;
+            });
+        },
+
+        // Shows a message in the live region; cleared first, so the same text
+        // is announced again on a second copy
+        say(text) {
+            this.message = '';
+            window.clearTimeout(this.timer);
+            window.clearTimeout(this.delay);
+            this.delay = window.setTimeout(() => {
+                this.message = text;
+            }, 50);
+            this.timer = window.setTimeout(() => {
+                this.message = '';
+            }, 3000);
+        },
+
+        copy(event) {
+            const value = event.currentTarget.dataset.copy ?? '';
+            const done = () => this.say(this.$root.dataset.copied ?? '');
+            const fallback = () => {
+                if (this.copyBySelection(value)) {
+                    done();
+                } else {
+                    this.say(this.$root.dataset.failed ?? '');
+                }
+            };
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(value).then(done, fallback);
+
+                return;
+            }
+
+            fallback();
+        },
+
+        // The old way: select a temporary field and execCommand('copy'). The
+        // focus goes back to where it was, also when the copy throws.
+        copyBySelection(value) {
+            const active = document.activeElement;
+            const field = document.createElement('textarea');
+
+            field.value = value;
+            field.setAttribute('readonly', '');
+            field.className = 'sr-only';
+            document.body.appendChild(field);
+
+            try {
+                field.select();
+                field.setSelectionRange(0, value.length);
+
+                return document.execCommand('copy');
+            } catch (error) {
+                return false;
+            } finally {
+                field.remove();
+
+                if (active instanceof HTMLElement) {
+                    active.focus();
+                }
+            }
+        },
+    }));
+
     // qtyStepper: − and + around a number input (the product page). The
     // buttons are hidden until Alpine runs; the input works without them.
     // A change is dispatched like typing, so x-model and listeners follow.
@@ -138,7 +219,10 @@ document.addEventListener('alpine:init', () => {
     // ms (a CSS animation) and its end moves to the next slide, so pausing
     // (pointer or focus inside, a touch) simply pauses the animation. No
     // automatic change for reduced motion or an interval of 0; arrows,
-    // dots and a swipe always work.
+    // dots and a swipe always work. Only the first photo loads with the
+    // page: the others wait in data-src / data-srcset (without JavaScript
+    // only the first slide shows anyway) and load, together with the
+    // next slide, once the page has loaded (a slide that is jumped to loads at once).
     window.Alpine.data('heroSlides', () => ({
         ready: false,
         current: 0,
@@ -157,6 +241,48 @@ document.addEventListener('alpine:init', () => {
                 this.$root.style.setProperty('--slide-ms', `${interval}ms`);
                 this.$root.dataset.auto = 'true';
             }
+
+            // No pre-loading on a saving data connection or without automatic change
+            const saving = navigator.connection?.saveData === true;
+
+            if (this.ready && !saving && this.$root.dataset.auto === 'true') {
+                if (document.readyState === 'complete') {
+                    this.warm();
+                } else {
+                    window.addEventListener('load', () => this.warm(), { once: true });
+                }
+            }
+        },
+
+        // Starts loading the photo of a slide
+        load(index) {
+            const slide = this.$root.querySelector(`[data-slide="${(index + this.count) % this.count}"]`);
+
+            if (slide === null) {
+                return;
+            }
+
+            slide.querySelectorAll('[data-srcset], [data-src]').forEach((element) => {
+                if (element.tagName === 'IMG') {
+                    element.setAttribute('loading', 'eager');
+                }
+
+                if (element.hasAttribute('data-srcset')) {
+                    element.setAttribute('srcset', element.getAttribute('data-srcset'));
+                    element.removeAttribute('data-srcset');
+                }
+
+                if (element.hasAttribute('data-src')) {
+                    element.setAttribute('src', element.getAttribute('data-src'));
+                    element.removeAttribute('data-src');
+                }
+            });
+        },
+
+        // The slide on show and the one that follows it
+        warm() {
+            this.load(this.current);
+            this.load(this.current + 1);
         },
 
         get pausedState() {
@@ -181,6 +307,7 @@ document.addEventListener('alpine:init', () => {
 
         go(index) {
             this.current = (index + this.count) % this.count;
+            this.warm();
         },
 
         next() {
@@ -219,6 +346,16 @@ document.addEventListener('alpine:init', () => {
                 } else {
                     this.prev();
                 }
+            }
+        },
+    }));
+
+    // couponToggle: opening "Have a coupon code?" (or getting it open after a
+    // failed code) moves the focus into the code field.
+    window.Alpine.data('couponToggle', () => ({
+        focusCode() {
+            if (this.$root.open && this.$refs.code) {
+                this.$refs.code.focus();
             }
         },
     }));

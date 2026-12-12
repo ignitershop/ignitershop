@@ -9,7 +9,7 @@ use IgniterShop\Core\Libraries\CountryNames;
  * @var \IgniterShop\Orders\Entities\Order                                                          $order
  * @var list<\IgniterShop\Orders\Entities\OrderItem>                                                $items
  * @var array<int, string>                                                                          $itemImages image URL by order item id
- * @var array{message: string, rows: list<array{label: string, value: string}>, qr: \IgniterShop\Payments\Data\PaymentQr|null}|null $instructions
+ * @var array{message: string, rows: list<array{key: string, label: string, value: string, copy: string|null}>, qr: \IgniterShop\Payments\Data\PaymentQr|null}|null $instructions
  * @var list<array{key: string, label: string, state: 'current'|'done'|'todo'}>                  $steps
  * @var bool                                                                                    $justPlaced
  * @var bool                                                                                    $owner         the signed-in owner, on the account layout
@@ -23,6 +23,11 @@ $addresses = array_filter([
 $pickupPoint = $order->pickupPoint();
 $card        = $owner ? 'panel px-5 py-4' : '';
 ?>
+<?php // Cart, Checkout, Confirmation right after ordering and after coming back from the gateway; "Payment" is the current step while an online payment is still to be made. ?>
+<?php if ($justPlaced || $paymentResult !== null) : ?>
+    <div class="mb-8"><?= view('IgniterShop\Cart\Views\Shop\_steps', ['step' => $payUrl !== null ? 3 : 'done', 'payment' => $payUrl !== null], ['saveData' => false]); ?></div>
+<?php endif; ?>
+
 <?php if ($justPlaced) : ?>
     <div role="status" class="mb-8 rounded-md bg-green-50 px-4 py-3 text-green-900">
         <p class="font-semibold"><?= esc(lang('Orders.shop.thanks')); ?></p>

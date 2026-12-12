@@ -78,3 +78,17 @@ if (! function_exists('format_money')) {
         return ($cents < 0 ? '-' : '') . $text;
     }
 }
+
+if (! function_exists('money_plain')) {
+    /**
+     * An amount in minor units as a plain number with a dot and two
+     * decimals, no currency or grouping ("2750" => "27.50"), the form to
+     * paste into a banking app or a field. A negative amount gets a minus.
+     */
+    function money_plain(int $cents): string
+    {
+        $absolute = abs($cents);
+
+        return ($cents < 0 ? '-' : '') . intdiv($absolute, 100) . '.' . str_pad((string) ($absolute % 100), 2, '0', STR_PAD_LEFT);
+    }
+}

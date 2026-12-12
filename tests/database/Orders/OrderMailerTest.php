@@ -74,6 +74,16 @@ final class OrderMailerTest extends DatabaseTestCase
         $this->assertStringContainsString('orders/' . $order->public_id . '?expires=', html_entity_decode($body));
     }
 
+    public function testTheIbanInTheConfirmationDoesNotWrap(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+
+        (new OrderMailJob(['order_id' => $order->id, 'mail' => 'confirmation']))->process();
+
+        $body = (string) ($this->email->archive['body'] ?? '');
+        $this->assertMatchesRegularExpression('/<strong style="white-space: nowrap;">' . preg_quote(config(Payments::class)->bankIban, '/') . '<\/strong>/', $body);
+    }
+
     public function testTheBankTransferConfirmationEmbedsThePaymentQr(): void
     {
         if (! extension_loaded('gd')) {
@@ -130,6 +140,19 @@ final class OrderMailerTest extends DatabaseTestCase
         $this->assertSame([], $this->email->archive['attachments'] ?? null);
         $this->assertStringContainsString(format_money(1640, Locales::second()), $body);
         $this->assertSame(Locales::default(), service('language')->getLocale());
+    }
+
+    public function testTheConfirmationLabelsFreeShippingInsteadOfAZeroAmount(): void
+    {
+        $order = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $this->assertGreaterThan(0, (int) $order->shipping_gross);
+        db_connect()->table('orders')->where('id', $order->id)->update(['shipping_gross' => 0]);
+
+        (new OrderMailer())->send($order->id, OrderMailer::CONFIRMATION);
+
+        $body = (string) ($this->email->archive['body'] ?? '');
+        $this->assertStringContainsString(lang('Orders.fields.free'), $body);
+        $this->assertStringNotContainsString(format_money(0, Locales::default()), $body);
     }
 
     public function testTheConfirmationOfAVatPayerShowsTheVat(): void
