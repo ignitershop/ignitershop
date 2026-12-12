@@ -137,7 +137,10 @@ final class Registrar
      *   ask the framework for nonces themselves (`autoNonce`), which adds
      *   them to script-src and style-src on those pages only.
      * - The -elem/-attr directives of the starter config are dropped so
-     *   script-src and style-src alone decide (an empty list sends nothing).
+     *   script-src and style-src alone decide (an empty list sends nothing),
+     *   except style-src-attr in development: it allows 'unsafe-inline' for
+     *   the style attributes of the admin pages under the debug toolbar
+     *   (styleSrcAttr()). A nonce cannot cover attributes.
      * - frame-ancestors repeats the X-Frame-Options of secureheaders for
      *   browsers that only read one of them.
      * - Domains add third-party origins through the providers registered
@@ -162,7 +165,7 @@ final class Registrar
             'scriptSrcAttr' => [],
             'styleSrc'      => 'self',
             'styleSrcElem'  => [],
-            'styleSrcAttr'  => [],
+            'styleSrcAttr'  => self::styleSrcAttr(ENVIRONMENT),
             // blob: previews of images chosen for upload, before they are sent
             'imageSrc'   => $with('imageSrc', ['self', 'data:', 'blob:']),
             'fontSrc'    => 'self',
@@ -179,6 +182,18 @@ final class Registrar
             'objectSrc'               => 'none',
             'upgradeInsecureRequests' => ENVIRONMENT === 'production',
         ];
+    }
+
+    /**
+     * style-src-attr for an environment. Only development allows inline
+     * style attributes, which the debug toolbar's markup carries and which
+     * a nonce cannot cover; production and testing send no such directive.
+     *
+     * @return list<string>
+     */
+    public static function styleSrcAttr(string $environment): array
+    {
+        return $environment === 'development' ? ['unsafe-inline'] : [];
     }
 
     /**

@@ -169,7 +169,7 @@ Run it locally with `composer deptrac` (in the package, or at the root of an ins
 ## Security
 
 - CSRF, honeypot, invalid characters and secure headers run globally. Webhooks that cannot send a token get an `except` entry and verify the provider's signature instead.
-- A strict CSP: everything from the shop's origin, no inline scripts or styles. Carriers and measuring tools add their origins through providers registered in `ContentSecurity` ([Extending the layouts](layout-extensions.md)).
+- A strict CSP: everything from the shop's origin, no inline scripts or styles (in development only, `style-src-attr` allows `'unsafe-inline'` for the debug toolbar). Carriers and measuring tools add their origins through providers registered in `ContentSecurity` ([Extending the layouts](layout-extensions.md)).
 - All input is validated on the server; models declare `$allowedFields`; output is escaped with `esc()`; queries use bindings.
 - Public identifiers (orders, carts, links in e-mails) are ULIDs or signed URLs, never auto-increment ids. Signed URLs are checked with `IgniterShop\Core\Libraries\SignedUrls::verify()`, which refuses a link naming any HMAC algorithm other than `SignedUrl::$algorithm` (the library itself would take the one in the query string).
 - State changes are POSTs. A GET with a side effect that must not be started from another site (a download that is recorded or audited) gets the `same-origin` route filter, which refuses requests whose `Sec-Fetch-Site` is `cross-site` or `same-site`.
