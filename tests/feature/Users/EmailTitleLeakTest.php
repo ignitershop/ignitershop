@@ -6,7 +6,7 @@ namespace Tests\Feature\Users;
 
 use CodeIgniter\Config\Services;
 use CodeIgniter\Shield\Entities\User;
-use CodeIgniter\Test\CIUnitTestCase;
+use IgniterShop\Testing\DatabaseTestCase;
 
 /**
  * Shield renders the activation e-mail and then the page with the same shared
@@ -14,7 +14,7 @@ use CodeIgniter\Test\CIUnitTestCase;
  *
  * @internal
  */
-final class EmailTitleLeakTest extends CIUnitTestCase
+final class EmailTitleLeakTest extends DatabaseTestCase
 {
     protected function tearDown(): void
     {
