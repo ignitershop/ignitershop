@@ -159,13 +159,21 @@ $pickupPoint = $order->pickupPoint();
                         </table>
                     </div>
                     <?php if ($instructions !== null): ?>
-                        <div class="card-body">
-                            <p class="text-secondary"><?= esc($instructions['message']); ?></p>
+                        <?php $instructionsOpen = $order->awaitsPayment(); ?>
+                        <div class="card-body" data-payment-instructions>
+                            <?php if (! $instructionsOpen): ?>
+                                <details data-instructions-collapsed>
+                                    <summary><?= lang('Orders.admin.paymentInstructions'); ?></summary>
+                            <?php endif; ?>
+                            <p class="text-secondary<?= $instructionsOpen ? '' : ' mt-2'; ?>"><?= esc($instructions['message']); ?></p>
                             <dl class="row mb-0">
                                 <?php foreach ($instructions['rows'] as $row): ?>
                                     <dt class="col-4"><?= esc($row['label']); ?></dt><dd class="col-8"><code><?= esc($row['value']); ?></code></dd>
                                 <?php endforeach; ?>
                             </dl>
+                            <?php if (! $instructionsOpen): ?>
+                                </details>
+                            <?php endif; ?>
                         </div>
                     <?php endif; ?>
                 </div>
