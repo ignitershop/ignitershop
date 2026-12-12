@@ -20,6 +20,9 @@ return [
     'twoFactor' => [
         'expired'         => 'The code has expired. Request a new one.',
         'tooManyAttempts' => 'Too many wrong codes. Request a new one.',
+        'wait'            => 'A code was sent a moment ago. Check your e-mail, or request a new one in a few minutes.',
+        'loginAgain'      => 'Too many wrong codes. Log in again.',
+        'notSent'         => 'The code could not be sent. Try again in a few minutes.',
     ],
     'activation' => [
         'expired'         => 'The code is no longer valid. A new one is on its way to your e-mail; if it does not arrive, reload this page in a few minutes.',
