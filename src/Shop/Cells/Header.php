@@ -67,12 +67,27 @@ final class Header
             'menu'         => $menu,
             'rightMenu'    => array_values(array_filter($menu, static fn (MenuItem $item): bool => $item->side === MenuItem::RIGHT)),
             'cartCount'    => $cartCount,
+            'checkout'     => self::isCheckout(),
             'loggedIn'     => $user !== null,
             'userName'     => $user === null ? null : ($user->email ?? $user->username),
             'canAdmin'     => $user !== null && $user->can('admin.access'),
             'accountLinks' => $accountLinks,
             'languages'    => (new LanguageSwitcher())->links(),
         ], ['saveData' => false]);
+    }
+
+    /**
+     * Whether the matched route is one of the checkout's ("checkout",
+     * "checkout-place", … and their localised variants such as "en:checkout"):
+     * the purchase has no floating menu button, so nothing leads out of it.
+     */
+    private static function isCheckout(): bool
+    {
+        $options = service('router')->getMatchedRouteOptions();
+        $name    = is_array($options) && is_string($options['as'] ?? null) ? $options['as'] : '';
+        $name    = str_contains($name, ':') ? substr($name, (int) strpos($name, ':') + 1) : $name;
+
+        return $name === 'checkout' || str_starts_with($name, 'checkout-');
     }
 
     /**

@@ -1125,6 +1125,33 @@ body:has([data-consent-banner]) {
     bottom: min(calc(1rem + env(safe-area-inset-bottom) + var(--consent-banner-h, var(--consent-banner-guess, 0px))), calc(100dvh - 4.5rem));
 }
 
+/*
+ * While the page scrolls down the menu button slides below the screen
+ * (siteHeader sets data-menu-button-state="hidden" on the header; it is never
+ * hidden while the menu is open). It stays reachable by keyboard and shows
+ * itself when it gets focus. With reduced motion it fades instead. Unlayered,
+ * like the rules above.
+ */
+[data-menu-button] {
+    transition: transform 250ms ease, translate 250ms ease, scale 150ms ease, opacity 250ms ease;
+}
+
+[data-menu-button-state="hidden"] [data-menu-button]:not(:focus-visible) {
+    transform: translateY(calc(100% + 2rem + env(safe-area-inset-bottom)));
+    opacity: 0;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-menu-button] {
+        transition: opacity 150ms linear;
+    }
+
+    [data-menu-button-state="hidden"] [data-menu-button]:not(:focus-visible) {
+        transform: none;
+    }
+}
+
 /* The full-screen menu of small screens (IgniterShop\Shop\Views\Shop\_mobile_menu):
    the page behind stays put, the sheet and its entries slide in. */
 html[data-menu-open] {

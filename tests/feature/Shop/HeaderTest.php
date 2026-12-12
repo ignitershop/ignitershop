@@ -107,4 +107,30 @@ final class HeaderTest extends DatabaseTestCase
         $this->assertStringContainsString('<a href="#content" class="skip-link">', $body);
         $this->assertStringContainsString('<div id="content"', $body);
     }
+
+    public function testThePhoneMenuButtonCarriesTheWordAndSlidesAwayOnScroll(): void
+    {
+        $body = (string) $this->get('/')->getBody();
+
+        $this->assertMatchesRegularExpression('#<button[^>]*data-menu-button[^>]*>.*?<span>' . preg_quote(lang('Shop.nav.menu'), '#') . '</span>\s*</button>#s', $body);
+        // The header's state is what storefront.css and shop-ui.js agree on
+        $this->assertStringContainsString('data-menu-button-state=', $body);
+        $this->assertStringContainsString('id="site-menu"', $body);
+    }
+
+    public function testTheCheckoutHasNoMenuButtonAndTheCartKeepsIt(): void
+    {
+        $this->seedShop();
+        $service = new CartService();
+        $cart    = $service->create();
+        $service->addItem($cart, $this->makeVariant('HDR-3', 1000), 1);
+        $this->withCartCookie($cart->public_id);
+
+        $checkout = $this->get('checkout');
+        $checkout->assertOK();
+        $this->assertStringNotContainsString('<button type="button" data-menu-button', (string) $checkout->getBody());
+        $this->assertStringNotContainsString('id="site-menu"', (string) $checkout->getBody());
+
+        $this->assertStringContainsString('<button type="button" data-menu-button', (string) $this->get('cart')->getBody());
+    }
 }
