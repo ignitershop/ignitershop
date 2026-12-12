@@ -39,6 +39,7 @@ return [
         'line_total'       => 'Total',
         'subtotal'         => 'Items',
         'shipping'         => 'Shipping',
+        'free'             => 'Free',
         'payment_fee'      => 'Payment fee',
         'discount'         => 'Discount',
         'total'            => 'Total',
@@ -102,8 +103,12 @@ return [
         'trackingUrl'      => 'The tracking link must be a valid https:// address.',
     ],
     'payment' => [
-        'title'   => 'How to pay',
-        'details' => [
+        'title'      => 'How to pay',
+        'copy'       => 'Copy',
+        'copyLabel'  => 'Copy {0}',
+        'copied'     => 'Copied',
+        'copyFailed' => 'Could not copy, please select the value by hand',
+        'details'    => [
             'beneficiary'  => 'Beneficiary',
             'iban'         => 'IBAN',
             'bic'          => 'BIC (SWIFT)',

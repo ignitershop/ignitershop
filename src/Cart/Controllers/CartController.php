@@ -182,7 +182,7 @@ class CartController extends BaseController
             return $cart->payment_method_code !== null && $updated->payment_method_code === null
                 ? lang('Cart.paymentCleared')
                 : null;
-        });
+        }, 'shipping');
     }
 
     /**
@@ -195,7 +195,7 @@ class CartController extends BaseController
 
         return $this->change($cart, lang('Cart.paymentSet'), $data, function (Cart $cart, array $data): void {
             $this->service()->setPaymentMethod($cart, (string) $data['payment_method_code']);
-        });
+        }, 'payment');
     }
 
     /**
@@ -236,14 +236,17 @@ class CartController extends BaseController
      * Runs a change of the cart and answers with the cart partial (htmx) or
      * a redirect to the cart page.
      *
-     * @param array<string, mixed>|null                   $data  validated input, null when validation failed
-     * @param callable(Cart, array<string, mixed>): mixed $apply may return a message replacing $message
+     * @param array<string, mixed>|null                   $data     validated input, null when validation failed
+     * @param callable(Cart, array<string, mixed>): mixed $apply    may return a message replacing $message
+     * @param string|null                                 $announce 'shipping' or 'payment': the htmx answer also carries a
+     *                                                              screen reader announcement of that choice and the new total
      *
      * @throws PageNotFoundException when the item is not in the visitor's cart
      */
-    private function change(Cart $cart, string $message, ?array $data, callable $apply): ResponseInterface|string
+    private function change(Cart $cart, string $message, ?array $data, callable $apply, ?string $announce = null): ResponseInterface|string
     {
-        $errors = $data === null ? $this->validationErrors() : [];
+        $errors  = $data === null ? $this->validationErrors() : [];
+        $default = $message;
 
         if ($data !== null) {
             try {
@@ -264,11 +267,18 @@ class CartController extends BaseController
                 $this->triggerCartUpdated();
             }
 
-            return view(self::VIEW_CART, $this->viewData(
-                $this->service()->current(),
-                $errors === [] ? $message : null,
-                $errors,
-            ));
+            // The announcement replaces the plain "saved" line; a message
+            // the change itself chose (the payment method was cleared) stays
+            $shown  = $announce !== null && $message === $default ? null : $message;
+            $data   = $this->viewData($this->service()->current(), $errors === [] ? $shown : null, $errors);
+            $status = view('IgniterShop\Cart\Views\Shop\_status', [
+                'totals'   => $data['totals'],
+                'announce' => $errors === [] ? $announce : null,
+            ], ['saveData' => false]);
+
+            // The live region is outside #cart (index.php): its text goes out
+            // of band, and is emptied by every other answer
+            return view(self::VIEW_CART, $data) . $status;
         }
 
         $redirect = redirect()->route('cart')->withCookies();

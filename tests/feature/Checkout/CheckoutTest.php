@@ -113,6 +113,22 @@ final class CheckoutTest extends DatabaseTestCase
         $this->assertStringNotContainsString('hx-swap-oob', $body);
     }
 
+    public function testChoosingShippingOrPaymentIsAnnouncedInTheLiveRegion(): void
+    {
+        $this->useCart($this->cart());
+
+        $page = $this->get('checkout');
+        $this->assertSame(1, preg_match('/<div id="cart-status"[^>]*aria-live="polite"[^>]*><\/div>/', (string) $page->response()->getBody()));
+
+        $result = $this->withHeaders(['HX-Request' => 'true'])
+            ->post('checkout/methods', $this->csrf(['shipping_method_code' => 'courier']));
+        $this->assertStringContainsString('id="cart-status" hx-swap-oob="innerHTML">' . esc(lang('Cart.announceShipping', [lang('Shipping.seed.courier.name'), format_money(2490)])) . '<', (string) $result->response()->getBody());
+
+        $result = $this->withHeaders(['HX-Request' => 'true'])
+            ->post('checkout/methods', $this->csrf(['shipping_method_code' => 'courier', 'payment_method_code' => 'cash_on_delivery']));
+        $this->assertStringContainsString('id="cart-status" hx-swap-oob="innerHTML">' . esc(lang('Cart.announcePayment', [lang('Payments.seed.cashOnDelivery.name'), format_money(2640)])) . '<', (string) $result->response()->getBody());
+    }
+
     public function testChoosingShippingUpdatesTheTotalOfTheBarOutOfBand(): void
     {
         $this->useCart($this->cart());
@@ -128,6 +144,16 @@ final class CheckoutTest extends DatabaseTestCase
             $this->assertSame(1, substr_count($body, 'id="' . $id . '"'), $id);
             $this->assertSame(1, preg_match('/id="' . $id . '"[^>]*hx-swap-oob="true"/', $body), $id);
         }
+    }
+
+    public function testFreeShippingIsLabelledInTheTotalsNotShownAsAZeroAmount(): void
+    {
+        $this->useCart($this->cart());
+
+        $result = $this->withHeaders(['HX-Request' => 'true'])
+            ->post('checkout/methods', $this->csrf(['shipping_method_code' => 'pickup', 'payment_method_code' => 'cash_on_delivery']));
+
+        $this->assertStringContainsString(lang('Checkout.shipping') . '</dt><dd>' . lang('Checkout.free') . '</dd>', (string) $result->response()->getBody());
     }
 
     public function testWithoutACartGoesBackToTheCart(): void

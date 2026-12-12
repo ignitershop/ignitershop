@@ -12,7 +12,7 @@
 <dl id="<?= esc($id ?? 'checkout-totals', 'attr'); ?>" class="mt-4 space-y-2 border-t-2 border-line pt-4 text-sm"<?= ($oob ?? false) ? ' hx-swap-oob="true"' : ''; ?>>
     <div class="flex justify-between"><dt><?= esc(lang('Checkout.subtotal')); ?></dt><dd><?= esc(format_money($totals->subtotalGross)); ?></dd></div>
     <?php if ($totals->shipping !== null) : ?>
-        <div class="flex justify-between"><dt><?= esc(lang('Checkout.shipping')); ?></dt><dd><?= esc(format_money($totals->shippingGross)); ?></dd></div>
+        <div class="flex justify-between"><dt><?= esc(lang('Checkout.shipping')); ?></dt><dd><?= esc($totals->shippingGross > 0 ? format_money($totals->shippingGross) : lang('Checkout.free')); ?></dd></div>
     <?php endif; ?>
     <?php if ($totals->paymentFeeGross > 0) : ?>
         <div class="flex justify-between"><dt><?= esc(lang('Checkout.paymentFee')); ?></dt><dd><?= esc(format_money($totals->paymentFeeGross)); ?></dd></div>
