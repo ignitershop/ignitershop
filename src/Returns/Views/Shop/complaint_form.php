@@ -28,8 +28,8 @@ $oldResolution = (string) old('desired_resolution');
         <?= csrf_field(); ?>
 
         <fieldset class="panel px-5 py-4">
-            <legend class="text-sm font-medium"><?= esc(lang('Returns.fields.item')); ?> *</legend>
-            <div class="mt-3 space-y-2">
+            <legend class="float-left w-full text-sm font-medium"><?= esc(lang('Returns.fields.item')); ?> *</legend>
+            <div class="clear-both space-y-2 pt-3">
                 <?php foreach ($items as $index => $item) : ?>
                     <label class="choice-card flex items-center gap-3">
                         <input type="radio" name="order_item_id" value="<?= esc((string) $item->id, 'attr'); ?>" class="top-1/2 -translate-y-1/2" required<?= $oldItem === (string) $item->id || ($oldItem === '' && $index === 0) ? ' checked' : ''; ?>>
@@ -53,8 +53,8 @@ $oldResolution = (string) old('desired_resolution');
         </div>
 
         <fieldset class="panel px-5 py-4">
-            <legend class="text-sm font-medium"><?= esc(lang('Returns.fields.desiredResolution')); ?> *</legend>
-            <div class="mt-3 grid gap-3 sm:grid-cols-2">
+            <legend class="float-left w-full text-sm font-medium"><?= esc(lang('Returns.fields.desiredResolution')); ?> *</legend>
+            <div class="clear-both grid gap-3 pt-3 sm:grid-cols-2">
                 <?php foreach ($resolutions as $index => $resolution) : ?>
                     <label class="choice-card">
                         <input type="radio" name="desired_resolution" value="<?= esc($resolution->value, 'attr'); ?>" required<?= $oldResolution === $resolution->value || ($oldResolution === '' && $index === 0) ? ' checked' : ''; ?>>

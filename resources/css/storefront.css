@@ -1005,6 +1005,15 @@
         }
     }
 
+    /*
+     * The floating menu button of phones would sit over a field being typed
+     * in (the on-screen keyboard is up, the page cannot scroll it away), so
+     * it steps aside while a text field, a text area or a select has focus.
+     */
+    body:has(textarea:focus, select:focus, input:focus:not([type="checkbox"], [type="radio"], [type="file"], [type="submit"], [type="button"])) [data-menu-button] {
+        display: none;
+    }
+
     /* A thin bar at the top of the window while htmx loads (shop-ui.js) */
     html[data-loading] body::before {
         content: "";
