@@ -58,16 +58,27 @@ class Auth extends ShieldAuth
     public int $email2FAMaxAttempts = 5;
 
     /**
-     * Wrong codes a user may enter in all, across codes, within
-     * $email2FAUserAttemptsWindow seconds before the pending login ends
-     * and the password is asked again.
+     * Tries a staff member has in all, across codes, before the pending
+     * login ends and the password is asked again (StaffEmail2FA).
      */
     public int $email2FAUserMaxAttempts = 15;
 
     /**
-     * Seconds after the last wrong code that the count above is kept.
+     * Seconds after the last wrong code that the count above starts over;
+     * a right code starts it over at once.
      */
     public int $email2FAUserAttemptsWindow = HOUR;
+
+    /**
+     * Seconds after a login code is mailed to a staff member before
+     * another one is sent. Counted per user, apart from AuthMailThrottle.
+     */
+    public int $email2FAMailCooldown = MINUTE;
+
+    /**
+     * Login codes mailed to one staff member a day at most.
+     */
+    public int $email2FAMailDailyLimit = 20;
 
     /**
      * Seconds an account activation code is valid after it is created.

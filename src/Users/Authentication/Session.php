@@ -128,6 +128,24 @@ final class Session extends ShieldSession
         return $has;
     }
 
+    /**
+     * Drops a login that is waiting for its action (the e-mailed code)
+     * and gives the session a new id. Unlike logout() it fires no
+     * `logout` event, as the user never got logged in. The rest of this
+     * request should only redirect.
+     */
+    public function endPendingLogin(): void
+    {
+        if (! $this->isPending()) {
+            return;
+        }
+
+        $this->removeSessionUserInfo();
+        session()->regenerate(true);
+        $this->user          = null;
+        $this->checkedUserId = null;
+    }
+
     #[Override]
     protected function rememberUser(User $user): void
     {

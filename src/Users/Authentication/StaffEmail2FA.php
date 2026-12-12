@@ -4,18 +4,19 @@ declare(strict_types=1);
 
 namespace IgniterShop\Users\Authentication;
 
+use CodeIgniter\Events\Events;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Authentication\Actions\ConditionalActionInterface;
 use CodeIgniter\Shield\Authentication\Actions\Email2FA;
-use CodeIgniter\Shield\Authentication\Authenticators\Session;
+use CodeIgniter\Shield\Authentication\Authenticators\Session as ShieldSession;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Entities\UserIdentity;
 use CodeIgniter\Shield\Exceptions\RuntimeException;
 use CodeIgniter\Shield\Models\UserIdentityModel;
 use IgniterShop\Users\Config\AuthGroups;
-use IgniterShop\Users\Libraries\AuthMailThrottle;
+use IgniterShop\Users\Libraries\StaffTwoFactorState;
 use Override;
 
 /**
@@ -23,19 +24,20 @@ use Override;
  *
  * Customers log in with their password alone; members of a staff group
  * (AuthGroups::STAFF_GROUPS) confirm the login with a six-digit code sent
- * to their e-mail. On top of Shield:
+ * to their e-mail. On top of Shield, with the counters in the database
+ * (StaffTwoFactorState):
  *
- * - a new code is mailed only as often as AuthMailThrottle allows for
- *   the address, and only a mailed code replaces one that is still
- *   valid. Opening the code page or logging in again keeps the code;
- * - a code is valid for Auth::$email2FALifetime seconds after it is sent
- *   and for Auth::$email2FAMaxAttempts wrong tries, after which the user
- *   has to request a new one. The tries are counted per user, not per
- *   session, and only a mailed code starts the count over;
- * - Auth::$email2FAUserMaxAttempts wrong codes within
- *   Auth::$email2FAUserAttemptsWindow seconds, whichever codes they were
- *   for, end the pending login: the user has to log in with the password
- *   again.
+ * - a new code is mailed only as often as Auth::$email2FAMailCooldown and
+ *   Auth::$email2FAMailDailyLimit allow for the user, and only a mailed
+ *   code replaces one that is still valid. Opening the code page or
+ *   logging in again keeps the code;
+ * - only the code last mailed is accepted, for Auth::$email2FALifetime
+ *   seconds and Auth::$email2FAMaxAttempts tries, after which the user
+ *   has to request a new one. Only a mailed code starts the count over;
+ * - Auth::$email2FAUserMaxAttempts tries in all, whichever codes they
+ *   were for, end the pending login: the user has to log in with the
+ *   password again. The count starts over after a right code, or
+ *   Auth::$email2FAUserAttemptsWindow seconds after the last wrong one.
  *
  * Logging in by id (loginById(), the development one-click login) does
  * not start login actions, so it never asks for a code.
@@ -44,6 +46,12 @@ use Override;
  */
 final class StaffEmail2FA extends Email2FA implements ConditionalActionInterface
 {
+    /**
+     * Fired when the wrong codes in all end a pending login, with the
+     * User and the client's IP address.
+     */
+    public const string LOCKED_EVENT = 'staff.twoFactorLocked';
+
     public function appliesTo(User $user): bool
     {
         return $user->inGroup(...AuthGroups::STAFF_GROUPS);
@@ -59,7 +67,7 @@ final class StaffEmail2FA extends Email2FA implements ConditionalActionInterface
     }
 
     /**
-     * Mails a new code, unless one was mailed to the address too recently;
+     * Mails a new code, unless one was mailed to the user too recently;
      * then the current code stays and nothing is sent.
      *
      * @return RedirectResponse|string
@@ -73,14 +81,14 @@ final class StaffEmail2FA extends Email2FA implements ConditionalActionInterface
             return parent::handle($request);
         }
 
-        if ($this->budgetUsed($user)) {
-            return $this->endLogin($user, $request);
+        if ($this->locked($user)) {
+            return $this->endLogin($user, $request, false);
         }
 
-        if (! (new AuthMailThrottle())->allow((string) $user->email)) {
-            $identity = $this->identity($user);
+        $state = new StaffTwoFactorState();
 
-            if ($identity instanceof UserIdentity && ! $this->expired($identity) && $this->mailed($user, $identity)) {
+        if (! $state->reserveMail((int) $user->id, (int) setting('Auth.email2FAMailCooldown'), (int) setting('Auth.email2FAMailDailyLimit'))) {
+            if ($this->mailedCode($user) instanceof UserIdentity) {
                 return $this->view(setting('Auth.views')['action_email_2fa_verify']);
             }
 
@@ -88,13 +96,19 @@ final class StaffEmail2FA extends Email2FA implements ConditionalActionInterface
         }
 
         $this->newCode($user);
-        cache()->delete($this->attemptsKey($user));
 
-        $response = parent::handle($request);
+        try {
+            $response = parent::handle($request);
+        } catch (RuntimeException) {
+            log_message('error', 'Staff 2FA: the code mail to user {id} could not be sent', ['id' => $user->id]);
+
+            return redirect()->route('auth-action-show')->with('error', lang('Users.twoFactor.notSent'));
+        }
+
         $identity = $this->identity($user);
 
         if ($identity instanceof UserIdentity) {
-            cache()->save($this->mailedKey($user), (int) $identity->id, (int) setting('Auth.email2FALifetime'));
+            $state->mailed((int) $user->id, (int) $identity->id);
         }
 
         return $response;
@@ -118,8 +132,9 @@ final class StaffEmail2FA extends Email2FA implements ConditionalActionInterface
     }
 
     /**
-     * Checks the code. An expired code, or too many wrong ones, send the
-     * user back to request a new code; too many wrong codes in all end
+     * Checks the code. Each try is counted before the code is compared.
+     * A code that was not mailed or has expired, or too many tries on it,
+     * send the user back to request a new code; too many tries in all end
      * the pending login.
      *
      * @return RedirectResponse|string
@@ -129,61 +144,55 @@ final class StaffEmail2FA extends Email2FA implements ConditionalActionInterface
     {
         $user = $this->pendingUser();
 
-        if ($this->budgetUsed($user)) {
-            return $this->endLogin($user, $request);
+        if ($this->locked($user)) {
+            return $this->endLogin($user, $request, false);
         }
 
-        if ($this->attempts($user) >= (int) setting('Auth.email2FAMaxAttempts')) {
+        $state = new StaffTwoFactorState();
+        $tries = $state->takeCodeTry((int) $user->id, (int) setting('Auth.email2FAMaxAttempts'));
+
+        if ($tries === null) {
             return $this->discard($user);
         }
 
-        $identity = $this->identity($user);
-
-        if (! $identity instanceof UserIdentity || $this->expired($identity)) {
+        if (! $this->mailedCode($user) instanceof UserIdentity) {
             return redirect()->route('auth-action-show')->with('error', lang('Users.twoFactor.expired'));
+        }
+
+        $failures = $state->takeBudget((int) $user->id, (int) setting('Auth.email2FAUserMaxAttempts'), (int) setting('Auth.email2FAUserAttemptsWindow'));
+
+        if ($failures === null) {
+            return $this->endLogin($user, $request, false);
         }
 
         $token = $request->getPost('token');
 
-        if (! is_string($token) || trim($token) === '') {
+        if (is_string($token) && trim($token) !== '') {
+            $response = parent::verify($request);
+
+            if (! $this->authenticator()->isPending()) {
+                $state->succeeded((int) $user->id);
+
+                // The session now carries a full login: give it a new id and CSRF token
+                session()->regenerate(true);
+                service('security')->generateHash();
+
+                return $response;
+            }
+        } else {
             session()->setFlashdata('error', lang('Auth.invalid2FAToken'));
-
-            return $this->failedAttempt($user, $request) ?? $this->view(setting('Auth.views')['action_email_2fa_verify']);
+            $response = $this->view(setting('Auth.views')['action_email_2fa_verify']);
         }
 
-        $response = parent::verify($request);
-
-        if ($this->authenticator()->isPending()) {
-            return $this->failedAttempt($user, $request) ?? $response;
+        if ($failures >= (int) setting('Auth.email2FAUserMaxAttempts')) {
+            return $this->endLogin($user, $request, true);
         }
 
-        cache()->delete($this->attemptsKey($user));
-        cache()->delete($this->budgetKey($user));
-
-        // The session now carries a full login: give it a new id and CSRF token
-        session()->regenerate(true);
-        service('security')->generateHash();
+        if ($tries >= (int) setting('Auth.email2FAMaxAttempts')) {
+            return $this->discard($user);
+        }
 
         return $response;
-    }
-
-    /**
-     * Counts a wrong code. Returns a redirect once the code, or the
-     * user's tries in all, are used up.
-     */
-    private function failedAttempt(User $user, IncomingRequest $request): ?RedirectResponse
-    {
-        $budget = (int) cache($this->budgetKey($user)) + 1;
-        cache()->save($this->budgetKey($user), $budget, (int) setting('Auth.email2FAUserAttemptsWindow'));
-
-        if ($this->budgetUsed($user)) {
-            return $this->endLogin($user, $request);
-        }
-
-        $attempts = $this->attempts($user) + 1;
-        cache()->save($this->attemptsKey($user), $attempts, DAY);
-
-        return $attempts < (int) setting('Auth.email2FAMaxAttempts') ? null : $this->discard($user);
     }
 
     /**
@@ -198,19 +207,52 @@ final class StaffEmail2FA extends Email2FA implements ConditionalActionInterface
 
     /**
      * Ends the pending login; the user has to log in with the password
-     * again.
+     * again. $first: this request used up the tries, so it is logged.
      */
-    private function endLogin(User $user, IncomingRequest $request): RedirectResponse
+    private function endLogin(User $user, IncomingRequest $request, bool $first): RedirectResponse
     {
-        log_message('warning', 'Staff 2FA: too many wrong codes for user {id} from {ip}, pending login ended', [
-            'id' => $user->id,
-            'ip' => $request->getIPAddress(),
-        ]);
+        if ($first) {
+            log_message('warning', 'Staff 2FA: too many wrong codes for user {id} from {ip}, pending login ended', [
+                'id' => $user->id,
+                'ip' => $request->getIPAddress(),
+            ]);
+            Events::trigger(self::LOCKED_EVENT, $user, $request->getIPAddress());
+        }
 
         model(UserIdentityModel::class)->deleteIdentitiesByType($user, $this->getType());
-        $this->authenticator()->logout();
+
+        $authenticator = $this->authenticator();
+
+        if ($authenticator instanceof Session) {
+            $authenticator->endPendingLogin();
+        } else {
+            $authenticator->logout();
+        }
 
         return redirect()->route('login')->with('error', lang('Users.twoFactor.loginAgain'));
+    }
+
+    private function locked(User $user): bool
+    {
+        return (new StaffTwoFactorState())->locked(
+            (int) $user->id,
+            (int) setting('Auth.email2FAUserMaxAttempts'),
+            (int) setting('Auth.email2FAUserAttemptsWindow'),
+        );
+    }
+
+    /**
+     * The user's code, if it is the one last mailed and still valid.
+     */
+    private function mailedCode(User $user): ?UserIdentity
+    {
+        $identity = $this->identity($user);
+
+        if (! $identity instanceof UserIdentity || $this->expired($identity)) {
+            return null;
+        }
+
+        return (new StaffTwoFactorState())->mailedIdentityId((int) $user->id) === (int) $identity->id ? $identity : null;
     }
 
     /**
@@ -228,39 +270,6 @@ final class StaffEmail2FA extends Email2FA implements ConditionalActionInterface
         }
 
         return $secret;
-    }
-
-    /**
-     * Whether this is the code last mailed to the user.
-     */
-    private function mailed(User $user, UserIdentity $identity): bool
-    {
-        return (int) cache($this->mailedKey($user)) === (int) $identity->id;
-    }
-
-    private function mailedKey(User $user): string
-    {
-        return 'staff-2fa-mailed-' . $user->id;
-    }
-
-    private function budgetUsed(User $user): bool
-    {
-        return (int) cache($this->budgetKey($user)) >= (int) setting('Auth.email2FAUserMaxAttempts');
-    }
-
-    private function attempts(User $user): int
-    {
-        return (int) cache($this->attemptsKey($user));
-    }
-
-    private function attemptsKey(User $user): string
-    {
-        return 'staff-2fa-attempts-' . $user->id;
-    }
-
-    private function budgetKey(User $user): string
-    {
-        return 'staff-2fa-failures-' . $user->id;
     }
 
     private function expired(UserIdentity $identity): bool
@@ -284,9 +293,9 @@ final class StaffEmail2FA extends Email2FA implements ConditionalActionInterface
         return $user;
     }
 
-    private function authenticator(): Session
+    private function authenticator(): ShieldSession
     {
-        /** @var Session */
+        /** @var ShieldSession */
         return auth('session')->getAuthenticator();
     }
 }

@@ -109,7 +109,7 @@ Entities are in `IgniterShop\Returns\Entities`, the status enums in `IgniterShop
 
 ## Staff
 
-Fired by `IgniterShop\Users\Services\StaffService` and, for `user.passwordSet` and `user.passwordChanged`, by `IgniterShop\Users\Services\PasswordService`.
+Fired by `IgniterShop\Users\Services\StaffService` (`staff.twoFactorLocked` by `IgniterShop\Users\Authentication\StaffEmail2FA`) and, for `user.passwordSet` and `user.passwordChanged`, by `IgniterShop\Users\Services\PasswordService`.
 
 | Event | Arguments | When | Listeners in the platform |
 |---|---|---|---|
@@ -119,6 +119,7 @@ Fired by `IgniterShop\Users\Services\StaffService` and, for `user.passwordSet` a
 | `staff.deactivated` | `User $user` | A staff account was deactivated (banned). | Audit |
 | `staff.activated` | `User $user` | A deactivated staff account was activated again. | Audit |
 | `staff.passwordResetForced` | `User $user` | A superadmin forced a password reset. | Audit |
+| `staff.twoFactorLocked` | `User $user`, `string $ip` | A staff member's pending login ended after too many wrong e-mailed codes (`StaffEmail2FA`). | Audit |
 | `user.passwordSet` | `User $user` | A user set a new password after a forced reset or an invite. | Audit (staff only) |
 | `user.passwordChanged` | `User $user` | A user changed their own password, with the current one (`PasswordService::change()`, `admin/profile`). | Audit (staff only) |
 

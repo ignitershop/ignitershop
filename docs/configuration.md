@@ -878,7 +878,11 @@ CodeIgniter's own `Config\Email` (`.env`: `email.*`) is where the default `env` 
 | `authenticators` | `array` | see class |  | Shield's authenticators, with a session authenticator that never remembers staff (a remembered device would skip their 2FA code) and that ends a user's other sessions when their password changes or a reset is forced. |
 | `actions` | `array` | see class |  | Shield actions: e-mail activation after registration (`ExpiringEmailActivator`), an e-mailed code for every staff login. |
 | `email2FALifetime` | `int` | `600` |  | Seconds an e-mailed login code is valid after it is sent. |
-| `email2FAMaxAttempts` | `int` | `5` |  | Wrong codes allowed before the code is discarded. |
+| `email2FAMaxAttempts` | `int` | `5` |  | Tries on one mailed code before it is discarded. Only a newly mailed code gives new tries. |
+| `email2FAUserMaxAttempts` | `int` | `15` |  | Tries a staff member has in all, across codes, before the pending login ends and the password is asked again. |
+| `email2FAUserAttemptsWindow` | `int` | `3600` |  | Seconds after the last wrong code that the count above starts over; a right code starts it over at once. |
+| `email2FAMailCooldown` | `int` | `60` |  | Seconds after a login code is mailed to a staff member before another one is sent. Counted per user, apart from `authMailCooldown`. |
+| `email2FAMailDailyLimit` | `int` | `20` |  | Login codes mailed to one staff member a day at most. |
 | `emailActivateLifetime` | `int` | `1800` |  | Seconds an account activation code is valid after it is created. |
 | `emailActivateMaxAttempts` | `int` | `5` |  | Wrong activation codes allowed before the code is discarded. Counted per user; only a newly mailed code gives new tries. |
 | `authMailCooldown` | `int` | `120` |  | Seconds after a login link or activation code is mailed to an address before another one is sent to it. Requests in between get the same answer but no mail. |
@@ -890,6 +894,8 @@ CodeIgniter's own `Config\Email` (`.env`: `email.*`) is where the default `env` 
 | `minimumPasswordLength` | `int` | `10` |  | Shortest accepted password. |
 | `passwordValidators` | `array` | see class |  | PwnedValidator checks the password against Have I Been Pwned using k-anonymity: only the first five characters of its SHA-1 hash leave the server. |
 | `userProvider` | `string` | `"IgniterShop\Users\Models\UserModel"` |  | The user model Shield uses (the platform's `UserModel`). |
+
+The staff login code counters are kept in the table `auth_staff_2fa`, not in the cache. When a staff member's tries in all are used up, the audit log shows `user.twoFactorLocked` with the IP address. The lock clears by itself about `email2FAUserAttemptsWindow` seconds (an hour) after the last wrong code; changing the password (or forcing a reset) stops further tries with the old one. To clear it at once, delete the user's row from `auth_staff_2fa`.
 
 ### AuthGroups
 

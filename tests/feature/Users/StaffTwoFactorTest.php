@@ -8,6 +8,7 @@ use CodeIgniter\Config\Services;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Shield\Authentication\Authenticators\Session;
 use CodeIgniter\Shield\Entities\User;
+use CodeIgniter\Shield\Entities\UserIdentity;
 use CodeIgniter\Shield\Models\UserIdentityModel;
 use CodeIgniter\Test\FeatureTestTrait;
 use CodeIgniter\Test\Mock\MockEmail;
@@ -16,6 +17,7 @@ use CodeIgniter\Test\TestResponse;
 use Config\Email;
 use IgniterShop\Testing\DatabaseTestCase;
 use IgniterShop\Users\Authentication\StaffEmail2FA;
+use IgniterShop\Users\Libraries\StaffTwoFactorState;
 use IgniterShop\Users\Models\UserModel;
 
 /**
@@ -219,13 +221,10 @@ final class StaffTwoFactorTest extends DatabaseTestCase
             Time::setTestNow();
         }
 
-        $result->assertRedirect();
+        $result->assertRedirectTo(url_to('auth-action-show'));
+        $result->assertSessionHas('error', lang('Users.twoFactor.tooManyAttempts'));
+        $this->assertTrue($this->auth()->isPending());
         $this->assertFalse($this->auth()->loggedIn());
-
-        if ($this->auth()->isPending()) {
-            $result->assertSessionHas('error', lang('Users.twoFactor.tooManyAttempts'));
-        }
-
         $this->assertSame(1, $this->email->sent);
     }
 
@@ -265,7 +264,7 @@ final class StaffTwoFactorTest extends DatabaseTestCase
         $this->assertSame(1, $this->email->sent);
         $this->assertSame($code, $this->code($admin));
 
-        Time::setTestNow(Time::now()->addSeconds((int) setting('Auth.authMailCooldown') + 1));
+        Time::setTestNow(Time::now()->addSeconds($this->pause()));
 
         try {
             $this->postForm('auth/a/handle', ['email' => $admin->email])->assertOK();
@@ -320,8 +319,7 @@ final class StaffTwoFactorTest extends DatabaseTestCase
 
         try {
             for ($tries = 0; $tries < $budget;) {
-                // Past the mail cooldown and the per-IP rate limit
-                $now = $now->addSeconds((int) setting('Auth.authMailCooldown') + 1);
+                $now = $now->addSeconds($this->pause());
                 Time::setTestNow($now);
 
                 $this->postForm('auth/a/handle', ['email' => $admin->email])->assertOK();
@@ -339,17 +337,146 @@ final class StaffTwoFactorTest extends DatabaseTestCase
             $this->assertFalse($this->auth()->loggedIn());
             $this->assertNull($this->code($admin));
             $this->assertLogContains('warning', 'Staff 2FA: too many wrong codes for user ' . $admin->id);
+            $this->assertSame(1, $this->auditCount($admin, 'user.twoFactorLocked'));
+            $this->assertSame(0, $this->auditCount($admin, 'user.logout'));
 
             // Logging in again does not start the count over
-            Time::setTestNow($now->addSeconds((int) setting('Auth.authMailCooldown') + 1));
+            Time::setTestNow($now->addSeconds($this->pause()));
             $sent = $this->email->sent;
             $this->login($admin);
             $this->postForm('auth/a/handle', ['email' => $admin->email])->assertRedirectTo(url_to('login'));
             $this->assertSame($sent, $this->email->sent);
             $this->assertFalse($this->auth()->isPending());
+            $this->assertSame(1, $this->auditCount($admin, 'user.twoFactorLocked'));
         } finally {
             Time::setTestNow();
         }
+    }
+
+    public function testARightCodeStartsTheCountInAllOver(): void
+    {
+        $admin = $this->user('admin');
+        $this->login($admin);
+        $this->sendCode($admin);
+        $wrong = $this->code($admin) === '111111' ? '222222' : '111111';
+
+        for ($i = 1; $i < (int) setting('Auth.email2FAMaxAttempts'); $i++) {
+            $this->postForm('auth/a/verify', ['token' => $wrong])->assertOK();
+        }
+
+        $this->assertSame(4, (int) $this->state($admin)['failures']);
+
+        $this->postForm('auth/a/verify', ['token' => $this->code($admin)])->assertRedirect();
+
+        $this->assertTrue($this->auth()->loggedIn());
+        $this->assertSame(0, (int) $this->state($admin)['failures']);
+        $this->assertSame(0, (int) $this->state($admin)['code_attempts']);
+    }
+
+    public function testLoggingInAgainKeepsTheMailedCodeAndItsTries(): void
+    {
+        $admin = $this->user('admin');
+        $this->login($admin);
+        $this->sendCode($admin);
+        $code  = (string) $this->code($admin);
+        $wrong = $code === '111111' ? '222222' : '111111';
+
+        $this->postForm('auth/a/verify', ['token' => $wrong])->assertOK();
+        $this->postForm('auth/a/verify', ['token' => $wrong])->assertOK();
+
+        // A new browser session
+        $_SESSION = [];
+        $this->login($admin)->assertRedirectTo(url_to('auth-action-show'));
+
+        $this->assertSame($code, $this->code($admin));
+        $this->assertSame(2, (int) $this->state($admin)['code_attempts']);
+
+        $this->postForm('auth/a/verify', ['token' => $code])->assertRedirect();
+        $this->assertTrue($this->auth()->loggedIn());
+        $this->assertSame(1, $this->email->sent);
+    }
+
+    public function testOnlyAMailedCodeIsAccepted(): void
+    {
+        $admin = $this->user('admin');
+        $this->login($admin);
+        $code = (string) $this->code($admin);
+
+        $result = $this->postForm('auth/a/verify', ['token' => $code]);
+
+        $result->assertRedirectTo(url_to('auth-action-show'));
+        $this->assertTrue($this->auth()->isPending());
+        $this->assertFalse($this->auth()->loggedIn());
+        $this->assertSame(0, $this->email->sent);
+    }
+
+    public function testACodeThatCouldNotBeMailedChangesNothing(): void
+    {
+        $admin = $this->user('admin');
+        $this->login($admin);
+        $this->sendCode($admin);
+        $wrong = $this->code($admin) === '111111' ? '222222' : '111111';
+        $this->postForm('auth/a/verify', ['token' => $wrong])->assertOK();
+        $mailed = $this->state($admin)['mailed_identity_id'];
+
+        Services::injectMock('email', new class (config(Email::class)) extends MockEmail {
+            public function send($autoClear = true)
+            {
+                return false;
+            }
+        });
+        Time::setTestNow(Time::now()->addSeconds($this->pause()));
+
+        try {
+            $result = $this->postForm('auth/a/handle', ['email' => $admin->email]);
+        } finally {
+            Time::setTestNow();
+        }
+
+        $result->assertRedirectTo(url_to('auth-action-show'));
+        $result->assertSessionHas('error', lang('Users.twoFactor.notSent'));
+        $this->assertSame(1, (int) $this->state($admin)['code_attempts']);
+        $this->assertSame($mailed, $this->state($admin)['mailed_identity_id']);
+        $this->assertTrue($this->auth()->isPending());
+    }
+
+    public function testTheCodeIsMailedAfterAMagicLink(): void
+    {
+        $admin = $this->user('admin');
+        $this->requestMagicLink($admin);
+        $this->assertSame(1, $this->email->sent);
+
+        $link = model(UserIdentityModel::class)->getIdentityByType($admin, Session::ID_TYPE_MAGIC_LINK);
+        $this->assertInstanceOf(UserIdentity::class, $link);
+
+        Services::resetSingle('auth');
+        $this->withSession($_SESSION)->get('login/verify-magic-link?token=' . $link->secret)->assertRedirectTo(url_to('auth-action-show'));
+        $this->assertTrue($this->auth()->isPending());
+
+        $this->sendCode($admin);
+        $this->assertSame(2, $this->email->sent);
+
+        $this->postForm('auth/a/verify', ['token' => $this->code($admin)])->assertRedirect();
+        $this->assertTrue($this->auth()->loggedIn());
+    }
+
+    public function testLoginLinkRequestsDoNotHoldBackTheCode(): void
+    {
+        $admin = $this->user('admin');
+
+        for ($i = 0; $i < 3; $i++) {
+            $this->requestMagicLink($admin);
+        }
+
+        $this->assertSame(1, $this->email->sent);
+
+        $_SESSION = [];
+        $this->login($admin);
+        $this->sendCode($admin);
+
+        $this->assertSame(2, $this->email->sent);
+        $this->postForm('auth/a/verify', ['token' => $this->code($admin)])->assertRedirect();
+        $this->assertTrue($this->auth()->loggedIn());
     }
 
     /**
@@ -364,6 +491,33 @@ final class StaffTwoFactorTest extends DatabaseTestCase
 
         $this->assertTrue(auth()->loggedIn());
         $this->assertNull($this->code($admin));
+    }
+
+    /**
+     * Seconds past the code mail cooldown and the per-IP rate limit of
+     * the auth routes.
+     */
+    private function pause(): int
+    {
+        return max((int) setting('Auth.email2FAMailCooldown'), MINUTE) + 1;
+    }
+
+    private function requestMagicLink(User $user): void
+    {
+        $this->postForm('login/magic-link', ['email' => $user->email])->assertOK();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function state(User $user): array
+    {
+        return db_connect()->table(StaffTwoFactorState::TABLE)->where('user_id', $user->id)->get()->getRowArray() ?? [];
+    }
+
+    private function auditCount(User $user, string $action): int
+    {
+        return db_connect()->table('audit_logs')->where('user_id', $user->id)->where('action', $action)->countAllResults();
     }
 
     private function login(User $user): TestResponse

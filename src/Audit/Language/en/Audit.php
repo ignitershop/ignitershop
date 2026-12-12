@@ -118,6 +118,7 @@ return [
             'login'               => 'Login',
             'logout'              => 'Logout',
             'loginFailed'         => 'Failed login',
+            'twoFactorLocked'     => 'Login ended after too many wrong codes',
         ],
     ],
 ];

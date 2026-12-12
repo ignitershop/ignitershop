@@ -22,6 +22,7 @@ return [
         'tooManyAttempts' => 'Príliš veľa nesprávnych kódov. Vyžiadajte si nový.',
         'wait'            => 'Kód sme vám práve poslali. Pozrite si e-mail alebo si o pár minút vyžiadajte nový.',
         'loginAgain'      => 'Príliš veľa nesprávnych kódov. Prihláste sa znova.',
+        'notSent'         => 'Kód sa nepodarilo odoslať. Skúste to znova o pár minút.',
     ],
     'activation' => [
         'expired'         => 'Kód už nie je platný. Nový vám posielame e-mailom; ak nepríde, o pár minút túto stránku obnovte.',

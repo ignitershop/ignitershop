@@ -143,6 +143,12 @@ Events::on('logout', static function (User $user): void {
     }
 });
 
+// The e-mailed staff login code was entered wrong too often and the
+// pending login ended (StaffEmail2FA). The entry carries the request's IP.
+Events::on('staff.twoFactorLocked', static function (User $user): void {
+    (new AuditLogger())->log('user.twoFactorLocked', 'user', (int) $user->id, [], (int) $user->id);
+});
+
 Events::on('failedLogin', static function (array $credentials): void {
     $email = $credentials['email'] ?? null;
 

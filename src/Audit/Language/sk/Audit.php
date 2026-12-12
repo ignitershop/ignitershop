@@ -118,6 +118,7 @@ return [
             'login'               => 'Prihlásenie',
             'logout'              => 'Odhlásenie',
             'loginFailed'         => 'Neúspešné prihlásenie',
+            'twoFactorLocked'     => 'Prihlásenie ukončené po priveľa nesprávnych kódoch',
         ],
     ],
 ];
