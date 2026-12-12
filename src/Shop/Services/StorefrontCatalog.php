@@ -283,6 +283,18 @@ final readonly class StorefrontCatalog
     }
 
     /**
+     * The ids of the visible categories from the top down to this one;
+     * empty when it is not visible. Reads no more than the tree the
+     * navigation has already loaded.
+     *
+     * @return list<int>
+     */
+    public function categoryTrailIds(int $categoryId): array
+    {
+        return $this->categories->trailIds($categoryId);
+    }
+
+    /**
      * The product's main category: the first of its categories that
      * customers can see. Null when none is visible.
      */
