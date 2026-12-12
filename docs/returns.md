@@ -55,3 +55,7 @@ The domain's texts describe the rules without citing an act ("by law the right o
 - **Calendar:** `IgniterShop\Core\Config\Calendar::$driver`, see [Working days](working-days.md).
 - **Events:** `withdrawal.statusChanged` and `complaint.statusChanged` fire on every status change (the audit log listens).
 - **Refunds:** go through the payment driver of the order (`OnlinePayments::refund`), see [Payments](payments.md#refunds).
+
+## Photo uploads and PHP limits
+
+A complaint takes up to `photoMaxCount` photos of `photoMaxBytes` each, so the default is a POST of about 50 MB. Set PHP to match: `post_max_size` of at least 52M, `upload_max_filesize` of at least 10M and `max_file_uploads` of at least 5. Over `post_max_size` PHP drops the whole request, and the customer sees the form-expired error, not a message about the photos. Run the `complaint_photos` migration in the same deploy as the code; until it has run, a complaint takes one photo and the admin reads it from `photo_path`.

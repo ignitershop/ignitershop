@@ -26,7 +26,7 @@ use IgniterShop\Returns\Enums\DesiredResolution;
  * @property int         $order_id
  * @property int|null    $order_item_id
  * @property string|null $order_number       joined in admin lists
- * @property string|null $photo_path
+ * @property string|null $photo_path         @deprecated the first photo only, kept for a rollback; read ComplaintPhotoModel::forComplaint()
  * @property string      $public_id
  * @property string|null $resolution
  * @property Time|null   $resolved_at
@@ -63,6 +63,9 @@ class Complaint extends Entity
         return DesiredResolution::from($this->desired_resolution);
     }
 
+    /**
+     * @deprecated use ComplaintPhotoModel::forComplaint(); this only knows the first photo
+     */
     public function hasPhoto(): bool
     {
         return $this->photo_path !== null && $this->photo_path !== '';

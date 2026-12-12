@@ -84,6 +84,17 @@ final class FakeUploads
         $this->setFiles($entries);
     }
 
+    /**
+     * A raw $_FILES for the next request, for what send() cannot build
+     * (a slot with no file chosen).
+     *
+     * @param array<string, mixed> $files
+     */
+    public function sendRaw(array $files): void
+    {
+        $this->setFiles($files);
+    }
+
     public function cleanUp(): void
     {
         $this->setFiles([]);

@@ -57,7 +57,7 @@ class ComplaintController extends BaseController
 
         return view('IgniterShop\Returns\Views\Admin\complaints\show', [
             'complaint' => $complaint,
-            'photos'    => model(ComplaintPhotoModel::class, false)->forComplaint($complaint->id),
+            'photos'    => model(ComplaintPhotoModel::class, false)->forComplaint($complaint->id, $complaint->photo_path),
             'order'     => $order,
             'next'      => $complaint->status()->next(),
             'refund'    => (new GatewayRefund())->form($order),
@@ -89,9 +89,9 @@ class ComplaintController extends BaseController
     public function photo(string $id): ResponseInterface
     {
         $complaint = $this->complaint($id);
-        $first     = model(ComplaintPhotoModel::class, false)->forComplaint($complaint->id)[0] ?? null;
+        $first     = model(ComplaintPhotoModel::class, false)->forComplaint($complaint->id, $complaint->photo_path)[0] ?? null;
 
-        return $this->image($complaint, $first?->path);
+        return $this->image($complaint, $first?->path, 1);
     }
 
     /**
@@ -101,9 +101,10 @@ class ComplaintController extends BaseController
     public function photoFile(string $id, string $photoId): ResponseInterface
     {
         $complaint = $this->complaint($id);
-        $photo     = model(ComplaintPhotoModel::class, false)->where('complaint_id', $complaint->id)->find((int) $photoId);
+        $model     = model(ComplaintPhotoModel::class, false);
+        $photo     = $model->isAvailable() ? $model->where('complaint_id', $complaint->id)->find((int) $photoId) : null;
 
-        return $this->image($complaint, $photo instanceof ComplaintPhoto ? $photo->path : null);
+        return $this->image($complaint, $photo instanceof ComplaintPhoto ? $photo->path : null, $photo instanceof ComplaintPhoto ? $photo->position + 1 : 1);
     }
 
     /**
@@ -176,7 +177,7 @@ class ComplaintController extends BaseController
         return is_string($value) ? mb_substr(trim($value), 0, 100) : '';
     }
 
-    private function image(Complaint $complaint, ?string $path): ResponseInterface
+    private function image(Complaint $complaint, ?string $path, int $number): ResponseInterface
     {
         $file = (new ComplaintPhotos())->file($path);
 
@@ -186,7 +187,7 @@ class ComplaintController extends BaseController
 
         return $this->response
             ->setHeader('Content-Type', 'image/jpeg')
-            ->setHeader('Content-Disposition', 'inline; filename="' . $complaint->number . '.jpg"')
+            ->setHeader('Content-Disposition', 'inline; filename="' . $complaint->number . '-' . $number . '.jpg"')
             ->setHeader('X-Content-Type-Options', 'nosniff')
             ->setHeader('Cache-Control', 'private, no-store')
             ->setBody((string) file_get_contents($file));

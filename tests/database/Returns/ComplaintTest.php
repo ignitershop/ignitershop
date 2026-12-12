@@ -40,7 +40,7 @@ final class ComplaintTest extends DatabaseTestCase
     use OrderFixtures;
     use ReturnsFixtures;
 
-    protected array $testsWithoutTransaction = ['testAFailedWriteDeletesTheStoredPhotos', 'testTheMigrationCopiesEachExistingPhotoOnceAndRollsBack'];
+    protected array $testsWithoutTransaction = ['testAFailedWriteDeletesTheStoredPhotos', 'testTheMigrationCopiesEachExistingPhotoOnceAndRollsBack', 'testBeforeTheMigrationOnlyTheFirstPhotoIsKept'];
     private MockEmail $email;
     private ImageFixtures $images;
     private ReturnsConfig $config;
@@ -128,7 +128,7 @@ final class ComplaintTest extends DatabaseTestCase
 
         $complaint = $this->service()->submit($order, $itemId, 'The leg is cracked.', 'repair', [$this->images->png(3000, 1500)], null, Locales::default());
 
-        $this->assertTrue($complaint->hasPhoto());
+        $this->assertNotNull($complaint->photo_path);
         $this->assertMatchesRegularExpression('/\A[0-9a-f]{2}\/[0-9a-f]{32}\.jpg\z/', (string) $complaint->photo_path);
 
         $file = (new ComplaintPhotos($this->config))->file($complaint->photo_path);
@@ -174,7 +174,7 @@ final class ComplaintTest extends DatabaseTestCase
         }
 
         $this->dontSeeInDatabase('complaints', ['order_id' => $order->id]);
-        $this->dontSeeInDatabase('complaint_photos', ['complaint_id' => 0]);
+        $this->seeNumRecords(0, 'complaint_photos', []);
         $this->assertSame([], $this->storedPhotoFiles());
     }
 
@@ -280,6 +280,34 @@ final class ComplaintTest extends DatabaseTestCase
         }
 
         return $files;
+    }
+
+    public function testBeforeTheMigrationOnlyTheFirstPhotoIsKept(): void
+    {
+        $order  = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+        $itemId = (int) $this->grabFromDatabase('order_items', 'id', ['order_id' => $order->id]);
+
+        $migration = new CreateComplaintPhotosTable();
+        $migration->down();
+
+        try {
+            // Code deployed ahead of the migration: one photo works, a clean error for more
+            $complaint = $this->service()->submit($order, $itemId, 'The leg is cracked.', 'repair', [$this->images->jpeg(40, 30, 'a.jpg')], null, Locales::default());
+            $this->assertNotNull($complaint->photo_path);
+
+            try {
+                $this->service()->submit($order, $itemId, 'The leg is cracked.', 'repair', [$this->images->jpeg(40, 30, 'b.jpg'), $this->images->jpeg(40, 30, 'c.jpg')], null, Locales::default());
+                $this->fail('Expected two photos to be refused');
+            } catch (ReturnsException $e) {
+                $this->assertSame(['photo' => lang('Returns.errors.photoTooMany', [1])], $e->getErrors());
+            }
+
+            $this->assertCount(1, model(ComplaintPhotoModel::class, false)->forComplaint($complaint->id, $complaint->photo_path));
+        } finally {
+            $migration->up();
+        }
+
+        $this->seeInDatabase('complaint_photos', ['complaint_id' => $complaint->id, 'path' => $complaint->photo_path]);
     }
 
     public function testUploadsThatAreNotImagesOrTooLargeAreRefused(): void

@@ -347,6 +347,45 @@ final class ReturnsPagesTest extends DatabaseTestCase
         }
     }
 
+    public function testAnEmptyPhotoSlotAndTheLegacySingleFieldAreHandled(): void
+    {
+        $images = new ImageFixtures();
+        $config = config(ReturnsConfig::class);
+        $path   = $config->photoPath;
+
+        $config->photoPath = $images->root() . 'complaints/';
+        $uploads           = new FakeUploads();
+
+        try {
+            $order  = $this->placeOrder([$this->makeVariant('A-1', 1000) => 1]);
+            $itemId = (int) $this->grabFromDatabase('order_items', 'id', ['order_id' => $order->id]);
+            $this->grantAccess($order);
+            $form = ['order_item_id' => (string) $itemId, 'description' => 'Noha je prasknutá.', 'desired_resolution' => 'repair'];
+
+            // What a browser sends for photo[] when nothing was chosen
+            $uploads->sendRaw(['photo' => ['name' => [''], 'type' => [''], 'tmp_name' => [''], 'error' => [UPLOAD_ERR_NO_FILE], 'size' => [0]]]);
+            $this->postForm('complaint/' . $order->public_id, $form)->assertRedirect();
+
+            $first = model(ComplaintModel::class, false)->where('order_id', $order->id)->first();
+            $this->assertInstanceOf(Complaint::class, $first);
+            $this->assertNull($first->photo_path);
+            $this->assertSame([], model(ComplaintPhotoModel::class, false)->forComplaint($first->id));
+
+            // An older form (or an override) that still posts one plain `photo`
+            $uploads->send(['photo' => $images->jpeg(40, 30, 'legacy.jpg')]);
+            $this->postForm('complaint/' . $order->public_id, $form)->assertRedirect();
+
+            $second = model(ComplaintModel::class, false)->where('order_id', $order->id)->orderBy('id', 'DESC')->first();
+            $this->assertInstanceOf(Complaint::class, $second);
+            $this->assertNotSame($first->id, $second->id);
+            $this->assertCount(1, model(ComplaintPhotoModel::class, false)->forComplaint($second->id));
+        } finally {
+            $config->photoPath = $path;
+            $uploads->cleanUp();
+            $images->cleanUp();
+        }
+    }
+
     public function testTheSentPagesLinkBackToTheOrder(): void
     {
         $user  = $this->makeUser();

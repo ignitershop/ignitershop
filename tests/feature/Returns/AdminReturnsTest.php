@@ -126,6 +126,26 @@ final class AdminReturnsTest extends AdminFeatureTestCase
         $this->actingAs($admin)->get('admin/complaints/' . $other->id . '/photos/' . $photos[0]->id);
     }
 
+    public function testAComplaintWithOnlyTheOldColumnStillShowsItsPhoto(): void
+    {
+        $complaint = $this->complaint();
+        $admin     = $this->admin();
+
+        // Submitted by the code from before the migration: no row, only photo_path
+        $path = (string) $complaint->photo_path;
+        db_connect()->table('complaint_photos')->where('complaint_id', $complaint->id)->delete();
+
+        $detail = $this->actingAs($admin)->get('admin/complaints/' . $complaint->id);
+        $detail->assertOK();
+        $this->assertSame(1, substr_count((string) $detail->getBody(), 'data-complaint-photo'));
+        $detail->assertSee('admin/complaints/' . $complaint->id . '/photo"');
+
+        $photo = $this->actingAs($admin)->get('admin/complaints/' . $complaint->id . '/photo');
+        $photo->assertOK();
+        $photo->assertHeader('Content-Type', 'image/jpeg');
+        $this->assertNotSame('', $path);
+    }
+
     public function testAnInlineStatusChangeAnswersWithTheList(): void
     {
         $withdrawal = $this->withdrawal();

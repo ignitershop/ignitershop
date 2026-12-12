@@ -89,8 +89,11 @@ final readonly class ComplaintService
             throw ReturnsException::forKey('desired_resolution', 'desiredResolution');
         }
 
-        if (count($photos) > $this->config->photoMaxCount) {
-            throw ReturnsException::withErrors(['photo' => lang('Returns.errors.photoTooMany', [$this->config->photoMaxCount])]);
+        // Code deployed before its migration: no table for more than the first photo
+        $limit = $this->photoRows->isAvailable() ? $this->config->photoMaxCount : min(1, $this->config->photoMaxCount);
+
+        if (count($photos) > $limit) {
+            throw ReturnsException::withErrors(['photo' => lang('Returns.errors.photoTooMany', [$limit])]);
         }
 
         $paths = $this->storePhotos($photos);
@@ -123,7 +126,7 @@ final readonly class ComplaintService
                     throw ReturnsException::withErrors($this->complaints->errors());
                 }
 
-                foreach ($paths as $position => $path) {
+                foreach ($this->photoRows->isAvailable() ? $paths : [] as $position => $path) {
                     if ($this->photoRows->insert(['complaint_id' => $id, 'path' => $path, 'position' => $position]) === false) {
                         throw ReturnsException::withErrors($this->photoRows->errors());
                     }
