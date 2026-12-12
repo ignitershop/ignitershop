@@ -85,4 +85,47 @@ final class AdminOrderSettingsTest extends AdminFeatureTestCase
             $this->assertSame(14, OrdersConfig::current()->unpaidOrderLifetime);
         }
     }
+
+    public function testSuperadminSetsTheDispatchTimeAndTheMadeToOrderText(): void
+    {
+        $this->assertNull(OrdersConfig::current()->shipWithinWorkingDays);
+        $this->assertStringContainsString('name="shipWithinWorkingDays"', (string) $this->actingAs($this->userInGroup('superadmin'))->get('admin/orders/settings')->response()->getBody());
+
+        $result = $this->postAs($this->userInGroup('superadmin'), 'admin/orders/settings', ['unpaidOrderLifetime' => '14', 'shipWithinWorkingDays' => '4', 'madeToOrderNote' => ' Made to order: +10 days. ']);
+
+        $result->assertRedirectTo(url_to('admin-order-settings'));
+        $this->assertSame(4, OrdersConfig::current()->shipWithinWorkingDays);
+        $this->assertSame('Made to order: +10 days.', OrdersConfig::current()->madeToOrderNote);
+
+        $this->postAs($this->userInGroup('superadmin'), 'admin/orders/settings', ['unpaidOrderLifetime' => '14', 'shipWithinWorkingDays' => '', 'madeToOrderNote' => '']);
+        $this->assertNull(OrdersConfig::current()->shipWithinWorkingDays);
+        $this->assertSame('', OrdersConfig::current()->madeToOrderNote);
+    }
+
+    public function testInvalidDispatchSettingsAreRefused(): void
+    {
+        foreach ([['shipWithinWorkingDays' => '-1'], ['shipWithinWorkingDays' => '366'], ['shipWithinWorkingDays' => 'abc'], ['madeToOrderNote' => str_repeat('x', 501)]] as $input) {
+            $result = $this->postAs($this->userInGroup('superadmin'), 'admin/orders/settings', ['unpaidOrderLifetime' => '14'] + $input);
+
+            $result->assertOK();
+            $result->assertSee(lang('Orders.settings.formHasErrors'));
+            $this->assertNull(OrdersConfig::current()->shipWithinWorkingDays);
+            $this->assertSame('', OrdersConfig::current()->madeToOrderNote);
+        }
+    }
+
+    public function testAFormWithoutAFieldLeavesItAsItIs(): void
+    {
+        $admin = $this->userInGroup('superadmin');
+        $this->postAs($admin, 'admin/orders/settings', ['unpaidOrderLifetime' => '14', 'linkLifetimeDays' => '7', 'shipWithinWorkingDays' => '3', 'madeToOrderNote' => 'Slow.']);
+
+        // An override form that predates the dispatch fields and the link field
+        $result = $this->postAs($admin, 'admin/orders/settings', ['unpaidOrderLifetime' => '10']);
+
+        $result->assertRedirectTo(url_to('admin-order-settings'));
+        $this->assertSame(10, OrdersConfig::current()->unpaidOrderLifetime);
+        $this->assertSame(7, OrdersConfig::current()->linkLifetimeDays);
+        $this->assertSame(3, OrdersConfig::current()->shipWithinWorkingDays);
+        $this->assertSame('Slow.', OrdersConfig::current()->madeToOrderNote);
+    }
 }
