@@ -36,7 +36,7 @@ final class BankAccountNoticeTest extends AdminFeatureTestCase
         $result->assertOK();
         $result->assertSee(lang('Payments.notice.title'));
         $result->assertSee(lang('Payments.notice.action'));
-        $result->assertSee('href="' . url_to('admin-settings') . '"');
+        $result->assertSee('href="' . url_to('admin-settings') . '#field-iban"');
     }
 
     public function testSaysNothingOnceThereIsAnAccount(): void

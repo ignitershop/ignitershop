@@ -8,8 +8,8 @@ use CodeIgniter\Config\Services;
 use IgniterShop\Payments\Config\Payments;
 
 /**
- * Puts the bank account of the shop in or out: the test environment has
- * one in `payments.bankIban` (phpunit.xml.dist), so a test of a shop
+ * Puts the bank account of the shop in or out: the test app has
+ * one in `payments.bankIban` (src/Testing/app/Config/Registrar.php), so a test of a shop
  * without an account takes it away. Call forgetBankAccount() in tearDown().
  */
 trait BankAccountFixtures

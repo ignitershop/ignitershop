@@ -95,7 +95,7 @@ final class BankTransferTest extends CIUnitTestCase
 
     public function testTheDefaultConfigHasNoIban(): void
     {
-        // The test environment sets payments.bankIban; the declared default is what a shop gets
+        // The test app sets payments.bankIban; the declared default is what a shop gets
         $this->assertSame('', (new ReflectionClass(Payments::class))->getDefaultProperties()['bankIban']);
     }
 

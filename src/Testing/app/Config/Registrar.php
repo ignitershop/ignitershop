@@ -54,4 +54,17 @@ class Registrar
             'countryCode' => 'SK',
         ];
     }
+
+    /**
+     * The demo shop has a bank account, so the fixtures can place orders
+     * with bank transfer, which is not offered without an IBAN.
+     *
+     * @return array<string, string>
+     */
+    public static function Payments(): array
+    {
+        return [
+            'bankIban' => 'DE89 3704 0044 0532 0130 00',
+        ];
+    }
 }

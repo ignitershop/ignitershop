@@ -43,6 +43,7 @@ use IgniterShop\Orders\Models\PaymentModel;
 use IgniterShop\Payments\Data\PaymentContext;
 use IgniterShop\Payments\Data\PaymentInstruction;
 use IgniterShop\Payments\Data\PaymentOption;
+use IgniterShop\Payments\Exceptions\UnknownPaymentMethodException;
 use IgniterShop\Payments\Services\PaymentService;
 use IgniterShop\Shipping\Data\PickupPoint;
 use IgniterShop\Shipping\Data\ShippingQuote;
@@ -468,13 +469,18 @@ final readonly class OrderPlacementService
             'status'              => PaymentStatus::Pending->value,
         ]);
 
-        $instruction = $this->payments->start($methodCode, new PaymentContext(
-            orderPublicId: $publicId,
-            orderNumber: $number,
-            amountGross: $amount,
-            email: $data->email,
-            locale: $data->locale,
-        ));
+        try {
+            $instruction = $this->payments->start($methodCode, new PaymentContext(
+                orderPublicId: $publicId,
+                orderNumber: $number,
+                amountGross: $amount,
+                email: $data->email,
+                locale: $data->locale,
+            ));
+        } catch (UnknownPaymentMethodException) {
+            // Not offered any more (no account) between the check and the start
+            throw OrderException::forPaymentMethod();
+        }
 
         $this->paymentRows->update($paymentId, [
             'provider_reference' => $instruction->providerReference,

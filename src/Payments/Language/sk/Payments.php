@@ -70,8 +70,8 @@ return [
         ],
     ],
     'notice' => [
-        'title'  => 'Platba prevodom nemá účet',
-        'text'   => 'Platba prevodom je zapnutá, ale nie je nastavený IBAN, preto ju zákazníci nemôžu vybrať. Zadajte IBAN v Nastaveniach (alebo nastavte payments.bankIban v .env).',
+        'title'  => 'Bankový prevod nemá nastavený účet',
+        'text'   => 'Bankový prevod je zapnutý, ale nie je nastavený IBAN, preto ho zákazníci nemôžu vybrať. Zadajte IBAN v časti Nastavenia › Firemné údaje (alebo nastavte payments.bankIban v .env).',
         'action' => 'Nastaviť IBAN',
     ],
     'coverage' => [

@@ -16,8 +16,6 @@
     </testsuites>
     <php>
         <server name="app.baseURL" value="https://example.com/"/>
-        <!-- Bank transfer is only offered with an account; tests that need it have one -->
-        <server name="payments.bankIban" value="DE89 3704 0044 0532 0130 00"/>
     </php>
     <source>
         <include>

@@ -41,7 +41,7 @@ final readonly class BankAccountNotice implements DashboardNoticeProviderInterfa
             new DashboardNotice(
                 lang('Payments.notice.title'),
                 lang('Payments.notice.text'),
-                url_to('admin-settings'),
+                url_to('admin-settings') . '#field-iban',
                 lang('Payments.notice.action'),
                 DashboardNotice::WARNING,
                 'credit-card',
