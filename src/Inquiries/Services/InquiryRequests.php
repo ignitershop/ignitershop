@@ -197,13 +197,19 @@ class InquiryRequests
      */
     private function create(array $row, array $clean, array $photos, ?int $userId, ?string $ipAddress, string $locale): Inquiry
     {
-        if (count($photos) > $this->config->maxPhotos) {
-            throw InquiryException::forKey('photos', 'tooManyPhotos', [$this->config->maxPhotos]);
+        // A photo refused without decoding it costs nothing and is not counted
+        $this->photos->checkAll($photos);
+
+        $budgets = $this->budgets($userId, mb_strtolower($clean['email']));
+        $this->checkBudget($budgets);
+
+        try {
+            $stored = $this->photos->storeAll($photos);
+        } catch (Throwable $e) {
+            $this->countFailedAttempt($budgets);
+
+            throw $e;
         }
-
-        $this->checkBudget($userId, mb_strtolower($clean['email']));
-
-        $stored = $this->photos->storeAll($photos);
 
         try {
             $id = $this->transaction($this->db, function () use ($row, $clean, $stored, $userId, $ipAddress, $locale): int {
@@ -233,6 +239,7 @@ class InquiryRequests
             });
         } catch (Throwable $e) {
             $this->photos->deleteAll($stored);
+            $this->countFailedAttempt($budgets);
 
             throw $e;
         }
@@ -249,40 +256,91 @@ class InquiryRequests
     }
 
     /**
-     * Refuses a request over the shop-wide budget of anonymous requests or
-     * the budget of its e-mail address (Inquiries::$anonymousPerHour,
-     * $anonymousPerDay, $perEmailPerDay), with one neutral message, before
-     * any photo is stored or e-mail queued.
+     * The budgets a request of this visitor counts against, each with its
+     * limit, the stored requests it counts and the window in seconds
+     * (Inquiries::$anonymousPerHour, $anonymousPerDay, $perEmailPerDay);
+     * the ones turned off are left out.
      *
-     * @throws InquiryException
+     * @return list<array{key: string, limit: int, where: array<string, mixed>, seconds: int}>
      */
-    private function checkBudget(?int $userId, string $email): void
+    private function budgets(?int $userId, string $email): array
     {
-        $now = Time::now();
-
-        $limits = [
-            [$this->config->perEmailPerDay, ['email' => $email], $now->subDays(1)],
+        $budgets = [
+            ['email-' . hash('xxh128', $email), $this->config->perEmailPerDay, ['email' => $email], DAY],
         ];
 
         if ($userId === null) {
-            $limits[] = [$this->config->anonymousPerHour, ['user_id' => null], $now->subHours(1)];
-            $limits[] = [$this->config->anonymousPerDay, ['user_id' => null], $now->subDays(1)];
+            $budgets[] = ['anonymous-hour', $this->config->anonymousPerHour, ['user_id' => null], HOUR];
+            $budgets[] = ['anonymous-day', $this->config->anonymousPerDay, ['user_id' => null], DAY];
         }
 
-        foreach ($limits as [$limit, $where, $since]) {
-            if ($limit === null) {
-                continue;
-            }
+        $active = [];
 
+        foreach ($budgets as [$key, $limit, $where, $seconds]) {
+            if ($limit !== null) {
+                $active[] = ['key' => 'inquiry-failed-' . $key, 'limit' => $limit, 'where' => $where, 'seconds' => $seconds];
+            }
+        }
+
+        return $active;
+    }
+
+    /**
+     * Refuses a request over a budget, with one neutral message, before
+     * any photo is decoded or e-mail queued. A budget counts the stored
+     * requests (in the database) and the attempts that failed after this
+     * check: a photo that passed checkAll() but could not be decoded, or a
+     * request that could not be stored (in the cache, for the same window).
+     * The cache counter is best effort: it is not atomic, and when the
+     * cache is unavailable or cleared only the stored requests count.
+     *
+     * @param list<array{key: string, limit: int, where: array<string, mixed>, seconds: int}> $budgets
+     *
+     * @throws InquiryException
+     */
+    private function checkBudget(array $budgets): void
+    {
+        $now = Time::now();
+
+        foreach ($budgets as $budget) {
             $count = $this->db->table('inquiries')
-                ->where($where)
-                ->where('submitted_at >=', $since->toDateTimeString())
+                ->where($budget['where'])
+                ->where('submitted_at >=', $now->subSeconds($budget['seconds'])->toDateTimeString())
                 ->countAllResults();
 
-            if ($count >= $limit) {
+            if ($count + $this->failedAttempts($budget['key'])[0] >= $budget['limit']) {
                 throw InquiryException::forKey('form', 'busy');
             }
         }
+    }
+
+    /**
+     * Counts a request that passed checkBudget() but was not stored.
+     *
+     * @param list<array{key: string, limit: int, where: array<string, mixed>, seconds: int}> $budgets
+     */
+    private function countFailedAttempt(array $budgets): void
+    {
+        $now = Time::now()->getTimestamp();
+
+        foreach ($budgets as $budget) {
+            [$count, $until] = $this->failedAttempts($budget['key']);
+            $until           = $count === 0 ? $now + $budget['seconds'] : $until;
+
+            service('cache')->save($budget['key'], [$count + 1, $until], max(1, $until - $now));
+        }
+    }
+
+    /**
+     * Failed attempts of a budget and when they stop counting.
+     *
+     * @return array{int, int}
+     */
+    private function failedAttempts(string $key): array
+    {
+        $value = service('cache')->get($key);
+
+        return is_array($value) && is_int($value[0] ?? null) && is_int($value[1] ?? null) && $value[1] > Time::now()->getTimestamp() ? [$value[0], $value[1]] : [0, 0];
     }
 
     private static function locale(string $locale): string

@@ -120,6 +120,26 @@ final readonly class ImageFixtures
     }
 
     /**
+     * A PNG cut off halfway: its type and header pass every check that
+     * reads no pixels, but it cannot be decoded.
+     */
+    public function truncatedPng(int $width, int $height): string
+    {
+        $image = $this->canvas($width, $height);
+
+        for ($x = 0; $x < $width; $x++) {
+            imagesetpixel($image, $x, $x % $height, random_int(0, 0xFFFFFF));
+        }
+
+        $path = $this->root . 'in/truncated.png';
+        imagepng($image, $path);
+        $png = (string) file_get_contents($path);
+        file_put_contents($path, substr($png, 0, intdiv(strlen($png), 2)));
+
+        return $path;
+    }
+
+    /**
      * A PHP script under an image name.
      */
     public function phpRenamedAsJpeg(): string

@@ -138,10 +138,11 @@ final readonly class ReviewService
             throw ReviewException::forKey('photos', 'photosTooMany', [$this->config->maxPhotos]);
         }
 
-        // Processed before anything is stored: a bad photo stops the review
-        $stored = $this->storePhotos($photos);
-        $now    = Time::now();
-        $live   = $this->config->autoApprove;
+        $now  = Time::now();
+        $live = $this->config->autoApprove;
+        // Processed before anything is stored: a bad photo stops the review.
+        // A review that waits for moderation gets them outside the web root.
+        $stored = $this->storePhotos($photos, $live);
 
         try {
             $this->db->transStart();
@@ -181,9 +182,6 @@ final readonly class ReviewService
 
         if ($live) {
             $this->stats->refresh($review->product_id);
-        } else {
-            // Not public until a moderator approves the review
-            $this->movePhotos($review, false);
         }
 
         Events::trigger(self::EVENT, $review, 'submitted');
@@ -347,7 +345,8 @@ final readonly class ReviewService
 
     /**
      * Each upload checked and re-encoded (ImageProcessor); on any failure
-     * the files already written are removed.
+     * the files already written are removed. The renditions go to the
+     * public folder only for a published review (ReviewPhotoFiles).
      *
      * @param list<string> $files
      *
@@ -355,9 +354,9 @@ final readonly class ReviewService
      *
      * @throws ReviewException
      */
-    private function storePhotos(array $files): array
+    private function storePhotos(array $files, bool $public): array
     {
-        $processor = new ImageProcessor(config(ReviewPhotos::class));
+        $processor = (new ReviewPhotoFiles())->processor($public);
         $stored    = [];
 
         foreach ($files as $file) {
