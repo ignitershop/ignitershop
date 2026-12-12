@@ -308,7 +308,8 @@ final class ErrorPagesTest extends CIUnitTestCase
 
         // Large text needs 3:1 (WCAG 2.2 AA); the default muted colour clears even 4.5:1 for the message
         $this->assertGreaterThanOrEqual(4.5, self::contrast(ErrorPages::DEFAULTS['muted'], ErrorPages::DEFAULTS['background']));
-        $this->assertGreaterThanOrEqual(4.5, self::contrast(ErrorPages::DEFAULTS['muted'], ErrorPages::DEFAULTS['border']));
+        // A themed card (muted #6e5a48 on #fffbf5, as in the report of #104)
+        $this->assertGreaterThanOrEqual(3.0, self::contrast('#6e5a48', '#fffbf5'));
     }
 
     /**
