@@ -6,6 +6,7 @@
  * @var list<\IgniterShop\Orders\Entities\OrderItem>               $items
  * @var list<\IgniterShop\Returns\Enums\DesiredResolution>         $resolutions
  * @var int                                                    $complaintDays
+ * @var int                                                    $photoMaxCount
  * @var array<int, string>                                     $itemImages image URL by order item id
  * @var bool                                                   $owner      the signed-in owner, on the account layout
  * @var string                                                 $orderUrl   the order page
@@ -66,12 +67,12 @@ $oldResolution = (string) old('desired_resolution');
         </fieldset>
 
         <div class="panel px-5 py-4">
-            <label for="complaint-photo" class="block text-sm font-medium"><?= esc(lang('Returns.fields.photo')); ?></label>
-            <?php // A plain file input in a dashed drop area: a file dropped on it is picked natively, and it works without JS ?>
-            <input type="file" id="complaint-photo" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="complaint-photo-hint"
+            <label for="complaint-photo" class="block text-sm font-medium"><?= esc(lang('Returns.fields.photos')); ?></label>
+            <?php // A plain file input in a dashed drop area: files dropped on it are picked natively, and it works without JS ?>
+            <input type="file" id="complaint-photo" name="photo[]" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="complaint-photo-hint"
                 class="mt-2 block w-full cursor-pointer rounded-card border-2 border-dashed border-line bg-surface-muted px-4 py-8 text-center text-sm text-ink-muted file:mr-3 file:cursor-pointer file:rounded-control file:border-0 file:bg-accent file:px-3 file:py-1.5 file:text-sm file:font-bold file:text-on-accent hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2">
             <p class="mt-2 text-sm font-medium"><?= esc(lang('Returns.complaint.photoDrop')); ?></p>
-            <p id="complaint-photo-hint" class="mt-1 text-sm text-stone-600"><?= esc(lang('Returns.complaint.photoHint')); ?></p>
+            <p id="complaint-photo-hint" class="mt-1 text-sm text-stone-600"><?= esc(lang('Returns.complaint.photoHint', [$photoMaxCount])); ?></p>
         </div>
 
         <p class="text-sm text-stone-700"><?= esc(lang('Returns.complaint.confirmationTo', [$order->email])); ?></p>
