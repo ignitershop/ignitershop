@@ -205,6 +205,27 @@
         // until closed. The timer waits while the pointer or the focus is on
         // the toast. An htmx answer adds the toast itself (_htmx_feedback), so
         // the element may be the toast.
+        //
+        // A live region announces what is added to it, not what it already
+        // holds when the page appears, so the "Saved." the server rendered
+        // after a redirect would stay silent. When the page brings its own
+        // #admin-toasts, the success and info toasts in it are taken out and
+        // put back after a short tick, which the screen readers announce.
+        // Without JavaScript they simply stay as visible content. An error is
+        // role="alert" and is announced on its own, so it stays where it is
+        // and is not announced twice.
+        const container = element.id === 'admin-toasts' ? element : element.querySelector('#admin-toasts');
+        const held = container === null ? [] : Array.from(container.querySelectorAll(':scope > .toast[data-autohide]:not([role="alert"])'));
+
+        held.forEach((toast) => toast.remove());
+
+        if (held.length > 0) {
+            window.requestAnimationFrame(() => window.setTimeout(() => {
+                container.prepend(...held);
+                held.forEach(autohide);
+            }, 100));
+        }
+
         const toasts = element.matches('.toast[data-autohide]') ? [element] : element.querySelectorAll('.toast[data-autohide]');
 
         toasts.forEach(autohide);
