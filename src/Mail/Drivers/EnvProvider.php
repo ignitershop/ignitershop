@@ -38,9 +38,13 @@ class EnvProvider implements MailProviderInterface
         return [];
     }
 
+    /**
+     * Only the SMTP greeting, which Config\Email has no key for: set it with
+     * mail.heloHostname in .env.
+     */
     #[Override]
     public function emailConfig(array $settings): array
     {
-        return [];
+        return $settings['heloHostname'] !== '' ? ['heloHostname' => $settings['heloHostname']] : [];
     }
 }

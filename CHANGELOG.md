@@ -4,6 +4,10 @@ All notable changes to IgniterShop are documented in this file. The format is ba
 
 ## [Unreleased]
 
+### Fixed
+
+- E-mails sent by CLI jobs (queues, tasks) no longer greet the SMTP server with the container's or machine's host name, which relays such as Google Workspace's reject: without a `heloHostname`, `Libraries\Mailer` greets with the host of `app.baseURL`, and the default `env` provider now takes `mail.heloHostname` from `.env`, so a shop configured from the environment can set the greeting too ([#165](https://github.com/ignitershop/ignitershop/issues/165)).
+
 ## [0.2.0] - 2026-12-12
 
 Hardening and fixes from setting up the first production shop; a shop on 0.1.0 should follow [Upgrading from 0.1 to 0.2](docs/upgrading.md) when it updates.

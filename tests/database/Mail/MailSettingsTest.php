@@ -8,6 +8,7 @@ use CodeIgniter\Config\Services;
 use CodeIgniter\Events\Events;
 use Config\Email as EmailConfig;
 use Config\Encryption;
+use IgniterShop\Mail\Config\Mail as MailConfig;
 use IgniterShop\Mail\Libraries\Mailer;
 use IgniterShop\Mail\Services\MailSettings;
 use IgniterShop\Shop\Config\Shop;
@@ -50,6 +51,23 @@ final class MailSettingsTest extends DatabaseTestCase
         $config = $settings->emailConfig();
         $this->assertSame($email->fromEmail, $config['fromEmail']);
         $this->assertSame($email->fromName !== '' ? $email->fromName : config(Shop::class)->name, $config['fromName']);
+        $this->assertArrayNotHasKey('SMTPHost', $config);
+    }
+
+    public function testTheEnvProviderTakesTheGreetingFromTheEnvironment(): void
+    {
+        // mail.heloHostname in .env sets Config\Mail, which the settings fall back to
+        $mail               = config(MailConfig::class);
+        $original           = $mail->heloHostname;
+        $mail->heloHostname = 'shop.example.com';
+
+        try {
+            $config = (new MailSettings())->emailConfig();
+        } finally {
+            $mail->heloHostname = $original;
+        }
+
+        $this->assertSame('shop.example.com', $config['heloHostname']);
         $this->assertArrayNotHasKey('SMTPHost', $config);
     }
 

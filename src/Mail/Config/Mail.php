@@ -68,9 +68,10 @@ class Mail extends BaseConfig
     public string $password = '';
 
     /**
-     * The name the shop gives in the SMTP greeting (EHLO). Empty: the
-     * request's host name, which is missing in CLI jobs (queues, tasks), so
-     * set it when a relay checks it.
+     * The name the shop gives in the SMTP greeting (EHLO), with every
+     * provider including `env` (mail.heloHostname in .env). Empty: the host
+     * of app.baseURL, then CI4's choice (the request's host, which CLI jobs
+     * lack, then the machine's name).
      */
     public string $heloHostname = '';
 
