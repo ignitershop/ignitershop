@@ -6,11 +6,21 @@ The `Mail` domain decides how the shop sends e-mail. An admin picks a provider i
 
 | Id | Class | What it needs |
 |---|---|---|
-| `env` (default) | `Drivers\EnvProvider` | nothing; Config\Email as set in `.env` (`email.*`) |
+| `env` (default) | `Drivers\EnvProvider` | nothing; Config\Email as set in `.env` (`email.*`), and the EHLO domain from `mail.heloHostname` |
 | `smtp` | `Drivers\SmtpProvider` | host, port, encryption (STARTTLS, TLS, none), optional username and password, optional EHLO domain |
 | `google_workspace` | `Drivers\GoogleWorkspaceRelayProvider` | the EHLO domain; optional username and app password |
 
 `env` is the default, so an installation that never opens the page sends exactly as before.
+
+### The SMTP greeting (EHLO)
+
+The shop greets the SMTP server with `heloHostname`; when it is empty, with the host of `app.baseURL`, and only without one with CodeIgniter's choice (the request's host, then the machine's name). CLI jobs (queues, tasks) have no request, so without `app.baseURL` they would greet with the server's or container's name, which relays such as Google Workspace's reject. With the `env` provider, set the name in `.env`:
+
+```ini
+mail.heloHostname = shop.example.com
+```
+
+A provider can also be preset from the environment before anyone can sign in to the admin (`mail.provider = google_workspace` with `mail.heloHostname`); the admin's own settings win once they are saved.
 
 ### Google Workspace SMTP relay
 
@@ -21,7 +31,7 @@ The provider sends through `smtp-relay.gmail.com:587` with STARTTLS. In the Goog
 3. Authentication: only accept mail from the specified IP addresses, with the production server's public IP. Turn on SMTP authentication instead only when the server has no fixed IP; then fill in a user's address and an app password in the shop.
 4. Encryption: require TLS.
 
-The sender address must exist in Workspace (a user, an alias or a group), e.g. `noreply@` as an alias. Google rejects a greeting from `localhost`, and CLI jobs (queues, tasks) have no request host, so the **EHLO domain is required**: use the shop's domain. The relay allows about 10,000 recipients a day per licence.
+The sender address must exist in Workspace (a user, an alias or a group), e.g. `noreply@` as an alias. Google rejects a greeting from `localhost`, and CLI jobs (queues, tasks) have no request host, so the **EHLO domain is required**: use the shop's domain (see [the SMTP greeting](#the-smtp-greeting-ehlo)). The relay allows about 10,000 recipients a day per licence.
 
 ## Defaults per environment
 

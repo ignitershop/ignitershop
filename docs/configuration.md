@@ -539,7 +539,7 @@ A value that is not valid falls back to the default. The web fonts are the one t
 | `encryption` | `string` | `"tls"` | Settings | `tls` (STARTTLS), `ssl` (implicit TLS, usually port 465) or `none`. |
 | `username` | `string` | `''` | Settings | SMTP login. |
 | `password` | `string` | `''` | Settings | The SMTP password, encrypted with the app's encryption key (Libraries\SecretCipher). |
-| `heloHostname` | `string` | `''` | Settings | The name the shop gives in the SMTP greeting (EHLO). |
+| `heloHostname` | `string` | `''` | Settings | The name the shop gives in the SMTP greeting (EHLO); the `env` provider uses it too. Empty: the host of `app.baseURL`. |
 | `fromEmail` | `string` | `''` | Settings | Sender. |
 | `fromName` | `string` | `''` | Settings | Sender name. |
 | `replyTo` | `string` | `''` | Settings | Where customers' replies go. |

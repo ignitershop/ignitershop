@@ -33,7 +33,7 @@ return [
         'port'         => 'Zvyčajne 587 so šifrovaním STARTTLS, alebo 465 s TLS.',
         'username'     => 'Prázdne: server sa neprihlasuje (napríklad relay, ktorý dôveruje IP adrese servera).',
         'password'     => 'Uloží sa zašifrované a už sa nezobrazí.',
-        'heloHostname' => 'Doména, ktorou sa e-shop predstaví SMTP serveru, napríklad doména e-shopu. Prázdne: názov servera.',
+        'heloHostname' => 'Doména, ktorou sa e-shop predstaví SMTP serveru, napríklad doména e-shopu. Prázdne: doména adresy e-shopu.',
         'fromEmail'    => 'Prázdne: {0}',
         'fromName'     => 'Prázdne: {0}',
         'replyTo'      => 'Kam prídu odpovede zákazníkov. Prázdne: na adresu odosielateľa.',

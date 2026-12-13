@@ -20,7 +20,15 @@ final class MailProvidersTest extends CIUnitTestCase
         $provider = new EnvProvider();
 
         $this->assertSame([], $provider->fields());
-        $this->assertSame([], $provider->emailConfig($this->connection()));
+        $this->assertSame([], $provider->emailConfig($this->connection(heloHostname: '')));
+    }
+
+    public function testEnvProviderPassesTheGreetingFromTheEnvironment(): void
+    {
+        // mail.heloHostname in .env reaches the settings through Config\Mail
+        $config = (new EnvProvider())->emailConfig($this->connection(heloHostname: 'shop.example.com'));
+
+        $this->assertSame(['heloHostname' => 'shop.example.com'], $config);
     }
 
     public function testGoogleWorkspaceRelayUsesTheRelayWithoutLogin(): void
@@ -90,7 +98,7 @@ final class MailProvidersTest extends CIUnitTestCase
     /**
      * @return array{host: string, port: int, encryption: string, username: string, password: string, heloHostname: string, timeout: int}
      */
-    private function connection(string $host = '', int $port = 587, string $encryption = 'tls', string $username = '', string $password = ''): array
+    private function connection(string $host = '', int $port = 587, string $encryption = 'tls', string $username = '', string $password = '', string $heloHostname = 'shop.example.com'): array
     {
         return [
             'host'         => $host,
@@ -98,7 +106,7 @@ final class MailProvidersTest extends CIUnitTestCase
             'encryption'   => $encryption,
             'username'     => $username,
             'password'     => $password,
-            'heloHostname' => 'shop.example.com',
+            'heloHostname' => $heloHostname,
             'timeout'      => 10,
         ];
     }

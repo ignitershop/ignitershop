@@ -33,7 +33,7 @@ return [
         'port'         => 'Usually 587 with STARTTLS, or 465 with TLS.',
         'username'     => 'Empty: no login (for example a relay that trusts the server\'s IP address).',
         'password'     => 'Stored encrypted and never shown again.',
-        'heloHostname' => 'The domain the shop greets the SMTP server with, for example the shop\'s domain. Empty: the server name.',
+        'heloHostname' => 'The domain the shop greets the SMTP server with, for example the shop\'s domain. Empty: the domain of the shop\'s address.',
         'fromEmail'    => 'Empty: {0}',
         'fromName'     => 'Empty: {0}',
         'replyTo'      => 'Where customers\' replies go. Empty: the sender address.',
